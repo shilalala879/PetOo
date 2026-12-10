@@ -1,0 +1,640 @@
+import { relations } from 'drizzle-orm';
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  time,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+export const userRoleEnum = pgEnum('user_role', [
+  'pet_owner',
+  'veterinarian',
+  'business_owner',
+  'admin',
+]);
+
+export const accountStatusEnum = pgEnum('account_status', [
+  'active',
+  'pending_verification',
+  'suspended',
+]);
+
+export const verificationStatusEnum = pgEnum('verification_status', [
+  'pending',
+  'verified',
+  'rejected',
+]);
+
+export const appointmentStatusEnum = pgEnum('appointment_status', [
+  'scheduled',
+  'confirmed',
+  'completed',
+  'cancelled',
+]);
+
+export const bookingStatusEnum = pgEnum('booking_status', [
+  'pending',
+  'confirmed',
+  'completed',
+  'cancelled',
+]);
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    firebaseUid: text('firebase_uid').notNull().unique(),
+    email: text('email').notNull(),
+    fullName: text('full_name').notNull().default('PetOo Member'),
+    phone: text('phone'),
+    avatarUrl: text('avatar_url'),
+    role: userRoleEnum('role').notNull().default('pet_owner'),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    accountStatus: accountStatusEnum('account_status').notNull().default('active'),
+    preferredLocale: text('preferred_locale').notNull().default('en'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('users_email_idx').on(table.email),
+    index('users_role_idx').on(table.role),
+  ],
+);
+
+export const species = pgTable(
+  'species',
+  {
+    id: serial('id').primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    category: text('category').notNull(),
+    careDomain: text('care_domain').notNull(),
+    description: text('description').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    metadataSchema: jsonb('metadata_schema').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('species_active_idx').on(table.isActive)],
+);
+
+export const pets = pgTable(
+  'pets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerId: uuid('owner_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    speciesId: integer('species_id').references(() => species.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    category: text('category').notNull().default('Dogs'),
+    species: text('species').notNull().default('Dog'),
+    breed: text('breed'),
+    gender: text('gender'),
+    sex: text('sex'),
+    dateOfBirth: text('date_of_birth'),
+    birthDate: text('birth_date'),
+    approximateAge: text('approximate_age'),
+    color: text('color'),
+    weight: text('weight'),
+    weightKg: numeric('weight_kg', { precision: 6, scale: 2 }),
+    microchipId: text('microchip_id'),
+    acquisitionType: text('acquisition_type'),
+    acquisitionDate: text('acquisition_date'),
+    previousOwnerInfo: text('previous_owner_info'),
+    foodPreferences: text('food_preferences'),
+    dietaryRestrictions: text('dietary_restrictions'),
+    allergies: text('allergies'),
+    specialCareRequirements: text('special_care_requirements'),
+    activityLevel: text('activity_level'),
+    description: text('description'),
+    sterilizationStatus: text('sterilization_status'),
+    emergencyContact: text('emergency_contact'),
+    petStatus: text('pet_status').notNull().default('Active'),
+    photoUrl: text('photo_url'),
+    careNotes: text('care_notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('pets_owner_idx').on(table.ownerId),
+    index('pets_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('pets_category_idx').on(table.category),
+    index('pets_species_idx').on(table.speciesId),
+  ],
+);
+
+export const petSpecies = pgTable(
+  'pet_species',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    category: text('category').notNull(),
+    speciesName: text('species_name').notNull(),
+    defaultBreeds: jsonb('default_breeds').$type<string[]>().default([]).notNull(),
+    careHints: jsonb('care_hints')
+      .$type<{
+        supportsMicrochip: boolean;
+        supportsSterilization: boolean;
+        weightUnit: string;
+        activityLabel: string;
+        habitatHint?: string;
+      }>()
+      .default({
+        supportsMicrochip: true,
+        supportsSterilization: true,
+        weightUnit: 'kg',
+        activityLabel: 'Activity Level',
+      })
+      .notNull(),
+    isCustom: boolean('is_custom').notNull().default(false),
+    createdByFirebaseUid: text('created_by_firebase_uid'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('pet_species_category_idx').on(table.category),
+    index('pet_species_active_idx').on(table.isActive),
+  ],
+);
+
+export const petPhotos = pgTable(
+  'pet_photos',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    storagePath: text('storage_path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    byteSize: integer('byte_size').notNull().default(0),
+    isPrimary: boolean('is_primary').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('pet_photos_pet_idx').on(table.petId),
+    index('pet_photos_owner_uid_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const petDocuments = pgTable(
+  'pet_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    documentName: text('document_name').notNull(),
+    documentType: text('document_type').notNull(),
+    storagePath: text('storage_path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    byteSize: integer('byte_size').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('pet_documents_pet_idx').on(table.petId),
+    index('pet_documents_owner_uid_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const storageObjects = pgTable('storage_objects', {
+  storagePath: text('storage_path').primaryKey(),
+  ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+  mimeType: text('mime_type').notNull(),
+  byteSize: integer('byte_size').notNull(),
+  dataBase64: text('data_base64').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const clinics = pgTable('clinics', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  address: text('address'),
+  city: text('city'),
+  phone: text('phone'),
+  email: text('email'),
+  website: text('website'),
+  licenseNumber: text('license_number'),
+  verificationStatus: verificationStatusEnum('verification_status').notNull().default('pending'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const veterinarians = pgTable(
+  'veterinarians',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull()
+      .unique(),
+    clinicId: uuid('clinic_id').references(() => clinics.id, { onDelete: 'set null' }),
+    licenseNumber: text('license_number'),
+    specialization: text('specialization').default('General Companion Medicine'),
+    yearsExperience: integer('years_experience').default(0),
+    bio: text('bio'),
+    verificationStatus: verificationStatusEnum('verification_status').notNull().default('pending'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('vets_verification_idx').on(table.verificationStatus)],
+);
+
+export const businesses = pgTable(
+  'businesses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerId: uuid('owner_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    name: text('name').notNull(),
+    businessType: text('business_type').notNull().default('Pet Care & Grooming'),
+    description: text('description'),
+    address: text('address'),
+    city: text('city'),
+    phone: text('phone'),
+    email: text('email'),
+    website: text('website'),
+    registrationNumber: text('registration_number'),
+    verificationStatus: verificationStatusEnum('verification_status').notNull().default('pending'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('businesses_owner_idx').on(table.ownerId),
+    index('businesses_verification_idx').on(table.verificationStatus),
+  ],
+);
+
+export const services = pgTable(
+  'services',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    name: text('name').notNull(),
+    category: text('category').notNull(),
+    description: text('description'),
+    durationMinutes: integer('duration_minutes').notNull().default(60),
+    priceCents: integer('price_cents').notNull().default(0),
+    currency: text('currency').notNull().default('USD'),
+    supportedSpeciesSlugs: jsonb('supported_species_slugs').$type<string[]>().default([]).notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('services_business_idx').on(table.businessId)],
+);
+
+export const petHealthRecords = pgTable(
+  'pet_health_records',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    recordedByUserId: uuid('recorded_by_user_id')
+      .references(() => users.id, { onDelete: 'set null' }),
+    veterinarianId: uuid('veterinarian_id')
+      .references(() => veterinarians.id, { onDelete: 'set null' }),
+    recordType: text('record_type').notNull(),
+    title: text('title').notNull(),
+    diagnosis: text('diagnosis'),
+    treatmentNotes: text('treatment_notes'),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('health_records_pet_idx').on(table.petId)],
+);
+
+export const vaccinations = pgTable(
+  'vaccinations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    administeredByVetId: uuid('administered_by_vet_id')
+      .references(() => veterinarians.id, { onDelete: 'set null' }),
+    vaccineName: text('vaccine_name').notNull(),
+    batchNumber: text('batch_number'),
+    administeredDate: text('administered_date').notNull(),
+    nextDueDate: text('next_due_date'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('vaccinations_pet_idx').on(table.petId)],
+);
+
+export interface CareScheduleRepeatRule {
+  intervalDays?: number;
+  weekdays?: number[]; // 0 (Sunday) through 6 (Saturday)
+  dayOfMonth?: number; // 1 through 31
+}
+
+export const careSchedules = pgTable(
+  'care_schedules',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    taskTitle: text('task_title'),
+    taskType: text('task_type').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    scheduledTime: time('scheduled_time'),
+    priority: text('priority').notNull().default('Medium'),
+    frequency: text('frequency'),
+    repeatFrequency: text('repeat_frequency').notNull(),
+    repeatRule: jsonb('repeat_rule').$type<CareScheduleRepeatRule>().default({}).notNull(),
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }),
+    nextDueAt: timestamp('next_due_at', { withTimezone: true }),
+    timezone: text('timezone').notNull().default('UTC'),
+    isActive: boolean('is_active').notNull().default(true),
+    isCompleted: boolean('is_completed').notNull().default(false),
+    reminderEnabled: boolean('reminder_enabled').notNull().default(false),
+    reminderMinutesBefore: integer('reminder_minutes_before').notNull().default(30),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_schedules_owner_idx').on(table.ownerId),
+    index('care_schedules_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('care_schedules_pet_idx').on(table.petId),
+    index('care_schedules_active_idx').on(table.isActive),
+  ],
+);
+
+export const careTasks = pgTable(
+  'care_tasks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    taskType: text('task_type').notNull(),
+    scheduledDate: date('scheduled_date', { mode: 'string' }).notNull(),
+    scheduledTime: time('scheduled_time'),
+    timezone: text('timezone').notNull().default('UTC'),
+    priority: text('priority').notNull().default('Medium'),
+    status: text('status').notNull().default('pending'),
+    scheduleId: uuid('schedule_id').references(() => careSchedules.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_tasks_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('care_tasks_pet_idx').on(table.petId),
+    index('care_tasks_date_idx').on(table.scheduledDate),
+    index('care_tasks_status_idx').on(table.status),
+    uniqueIndex('care_tasks_schedule_date_uidx').on(table.scheduleId, table.scheduledDate),
+  ],
+);
+
+export const careTaskCompletions = pgTable(
+  'care_task_completions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    taskId: uuid('task_id')
+      .references(() => careTasks.id, { onDelete: 'cascade' })
+      .notNull(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }).defaultNow().notNull(),
+    notes: text('notes'),
+  },
+  (table) => [
+    index('care_task_completions_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('care_task_completions_pet_idx').on(table.petId),
+    index('care_task_completions_task_idx').on(table.taskId),
+    index('care_task_completions_completed_at_idx').on(table.completedAt),
+  ],
+);
+
+export const careReminders = pgTable(
+  'care_reminders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    taskId: uuid('task_id')
+      .references(() => careTasks.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    reminderTime: timestamp('reminder_time', { withTimezone: true }).notNull(),
+    notificationEnabled: boolean('notification_enabled').notNull().default(true),
+    reminderStatus: text('reminder_status').notNull().default('pending'),
+    channel: text('channel').notNull().default('in_app'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_reminders_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('care_reminders_task_idx').on(table.taskId),
+    index('care_reminders_time_idx').on(table.reminderTime),
+  ],
+);
+
+export const careTemplates = pgTable(
+  'care_templates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    speciesCategory: text('species_category').notNull(),
+    speciesName: text('species_name').notNull(),
+    taskType: text('task_type').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    defaultPriority: text('default_priority').notNull().default('Medium'),
+    suggestedFrequency: text('suggested_frequency'),
+    isCustom: boolean('is_custom').notNull().default(false),
+    ownerFirebaseUid: text('owner_firebase_uid'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('care_templates_category_idx').on(table.speciesCategory),
+    index('care_templates_owner_uid_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const appointments = pgTable(
+  'appointments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerId: uuid('owner_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    veterinarianId: uuid('veterinarian_id')
+      .references(() => veterinarians.id, { onDelete: 'cascade' })
+      .notNull(),
+    clinicId: uuid('clinic_id').references(() => clinics.id, { onDelete: 'set null' }),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
+    reason: text('reason').notNull(),
+    status: appointmentStatusEnum('status').notNull().default('scheduled'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('appointments_owner_idx').on(table.ownerId),
+    index('appointments_vet_idx').on(table.veterinarianId),
+  ],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    serviceId: uuid('service_id')
+      .references(() => services.id, { onDelete: 'cascade' })
+      .notNull(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    customerId: uuid('customer_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
+    status: bookingStatusEnum('status').notNull().default('pending'),
+    totalPriceCents: integer('total_price_cents').notNull().default(0),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('bookings_business_idx').on(table.businessId),
+    index('bookings_customer_idx').on(table.customerId),
+  ],
+);
+
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    authorId: uuid('author_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    businessId: uuid('business_id').references(() => businesses.id, { onDelete: 'cascade' }),
+    veterinarianId: uuid('veterinarian_id').references(() => veterinarians.id, { onDelete: 'cascade' }),
+    rating: integer('rating').notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('reviews_business_idx').on(table.businessId)],
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    category: text('category').notNull().default('system'),
+    isRead: boolean('is_read').notNull().default(false),
+    actionUrl: text('action_url'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('notifications_user_idx').on(table.userId)],
+);
+
+export const aiConversations = pgTable(
+  'ai_conversations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    title: text('title').notNull().default('Pet Care Consultation'),
+    messagesJson: jsonb('messages_json').$type<Array<{ role: string; text: string; at: string }>>().default([]).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('ai_conversations_user_idx').on(table.userId)],
+);
+
+export const platformSettings = pgTable('platform_settings', {
+  id: serial('id').primaryKey(),
+  settingKey: text('setting_key').notNull().unique(),
+  settingValue: jsonb('setting_value').$type<Record<string, unknown>>().default({}).notNull(),
+  description: text('description'),
+  updatedByUserId: uuid('updated_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const contactInquiries = pgTable('contact_inquiries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  fullName: text('full_name').notNull(),
+  email: text('email').notNull(),
+  roleInterest: text('role_interest').notNull().default('pet_owner'),
+  message: text('message').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  pets: many(pets),
+  veterinarianProfile: one(veterinarians, {
+    fields: [users.id],
+    references: [veterinarians.userId],
+  }),
+  businesses: many(businesses),
+  notifications: many(notifications),
+  aiConversations: many(aiConversations),
+}));
+
+export const veterinariansRelations = relations(veterinarians, ({ one }) => ({
+  user: one(users, {
+    fields: [veterinarians.userId],
+    references: [users.id],
+  }),
+  clinic: one(clinics, {
+    fields: [veterinarians.clinicId],
+    references: [clinics.id],
+  }),
+}));
+
+export const businessesRelations = relations(businesses, ({ one, many }) => ({
+  owner: one(users, {
+    fields: [businesses.ownerId],
+    references: [users.id],
+  }),
+  services: many(services),
+}));
+
+export type UserRecord = typeof users.$inferSelect;
+export type UserRole = 'pet_owner' | 'veterinarian' | 'business_owner' | 'admin';
+export type SpeciesRecord = typeof species.$inferSelect;

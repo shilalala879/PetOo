@@ -1,0 +1,559 @@
+import { desc, eq, sql } from 'drizzle-orm';
+import { db } from './index.ts';
+import {
+  businesses,
+  clinics,
+  contactInquiries,
+  notifications,
+  pets,
+  species,
+  users,
+  veterinarians,
+  type UserRecord,
+  type UserRole,
+} from './schema.ts';
+import { ensureDefaultSpecies } from './seed.ts';
+
+export type PublicRegistrableRole = 'pet_owner' | 'veterinarian' | 'business_owner';
+
+export interface SyncUserInput {
+  firebaseUid: string;
+  email: string;
+  emailVerified: boolean;
+  fullName?: string;
+  avatarUrl?: string;
+  requestedRole?: PublicRegistrableRole;
+  phone?: string;
+  clinicName?: string;
+  licenseNumber?: string;
+  specialization?: string;
+  businessName?: string;
+  businessType?: string;
+  city?: string;
+}
+
+export async function getUserByFirebaseUid(firebaseUid: string): Promise<UserRecord | null> {
+  try {
+    const rows = await db
+      .select()
+      .from(users)
+      .where(eq(users.firebaseUid, firebaseUid))
+      .limit(1);
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Database query failed in getUserByFirebaseUid:', error);
+    throw new Error('Unable to retrieve user profile.', { cause: error });
+  }
+}
+
+export async function syncAuthenticatedUser(input: SyncUserInput) {
+  try {
+    const adminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+    const isConfiguredAdmin =
+      Boolean(adminEmail) &&
+      input.email.trim().toLowerCase() === adminEmail &&
+      input.emailVerified;
+
+    const existing = await getUserByFirebaseUid(input.firebaseUid);
+
+    if (!existing) {
+      const assignedRole: UserRole = isConfiguredAdmin
+        ? 'admin'
+        : input.requestedRole ?? 'pet_owner';
+
+      const inserted = await db
+        .insert(users)
+        .values({
+          firebaseUid: input.firebaseUid,
+          email: input.email,
+          fullName: input.fullName?.trim() || input.email.split('@')[0] || 'PetOo Member',
+          phone: input.phone?.trim() || null,
+          avatarUrl: input.avatarUrl || null,
+          role: assignedRole,
+          emailVerified: input.emailVerified,
+          accountStatus: 'active',
+        })
+        .onConflictDoUpdate({
+          target: users.firebaseUid,
+          set: {
+            email: input.email,
+            emailVerified: input.emailVerified,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+
+      const user = inserted[0];
+
+      if (assignedRole === 'veterinarian') {
+        let clinicId: string | null = null;
+        if (input.clinicName?.trim()) {
+          const clinicRows = await db
+            .insert(clinics)
+            .values({
+              name: input.clinicName.trim(),
+              city: input.city?.trim() || null,
+              email: input.email,
+              licenseNumber: input.licenseNumber?.trim() || null,
+              verificationStatus: 'pending',
+            })
+            .returning();
+          clinicId = clinicRows[0]?.id ?? null;
+        }
+
+        await db
+          .insert(veterinarians)
+          .values({
+            userId: user.id,
+            clinicId,
+            licenseNumber: input.licenseNumber?.trim() || null,
+            specialization: input.specialization?.trim() || 'General Companion Medicine',
+            verificationStatus: 'pending',
+          })
+          .onConflictDoNothing({ target: veterinarians.userId });
+      } else if (assignedRole === 'business_owner') {
+        await db.insert(businesses).values({
+          ownerId: user.id,
+          name: input.businessName?.trim() || `${user.fullName}'s Pet Care`,
+          businessType: input.businessType?.trim() || 'Pet Care & Grooming',
+          city: input.city?.trim() || null,
+          email: input.email,
+          verificationStatus: 'pending',
+        });
+      }
+
+      await db.insert(notifications).values({
+        userId: user.id,
+        title: 'Welcome to PetOo',
+        message:
+          assignedRole === 'pet_owner'
+            ? 'Your PetOo account is ready. Phase 2 pet profiles and care tools are queued next.'
+            : assignedRole === 'admin'
+              ? 'Administrator console access is active.'
+              : 'Your partner profile is saved and queued for administrator verification.',
+        category: 'onboarding',
+        actionUrl: '/dashboard',
+      });
+
+      return await getUserWithRoleDetails(user.firebaseUid);
+    }
+
+    const updated = await db
+      .update(users)
+      .set({
+        email: input.email,
+        emailVerified: input.emailVerified,
+        ...(isConfiguredAdmin && existing.role !== 'admin' ? { role: 'admin' as UserRole } : {}),
+        ...(input.avatarUrl && !existing.avatarUrl ? { avatarUrl: input.avatarUrl } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.firebaseUid, input.firebaseUid))
+      .returning();
+
+    return await getUserWithRoleDetails(updated[0].firebaseUid);
+  } catch (error) {
+    console.error('Database user sync failed:', error);
+    throw new Error('Unable to sync user account with the main database.', { cause: error });
+  }
+}
+
+export async function getUserWithRoleDetails(firebaseUid: string) {
+  try {
+    const user = await getUserByFirebaseUid(firebaseUid);
+    if (!user) return null;
+
+    let veterinarianProfile = null;
+    let businessProfile = null;
+
+    if (user.role === 'veterinarian') {
+      const vetRows = await db
+        .select({
+          id: veterinarians.id,
+          licenseNumber: veterinarians.licenseNumber,
+          specialization: veterinarians.specialization,
+          yearsExperience: veterinarians.yearsExperience,
+          bio: veterinarians.bio,
+          verificationStatus: veterinarians.verificationStatus,
+          clinicName: clinics.name,
+          clinicCity: clinics.city,
+        })
+        .from(veterinarians)
+        .leftJoin(clinics, eq(veterinarians.clinicId, clinics.id))
+        .where(eq(veterinarians.userId, user.id))
+        .limit(1);
+      veterinarianProfile = vetRows[0] ?? null;
+    }
+
+    if (user.role === 'business_owner') {
+      const bizRows = await db
+        .select()
+        .from(businesses)
+        .where(eq(businesses.ownerId, user.id))
+        .limit(1);
+      businessProfile = bizRows[0] ?? null;
+    }
+
+    const userNotifications = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, user.id))
+      .orderBy(desc(notifications.createdAt))
+      .limit(10);
+
+    return {
+      user,
+      veterinarianProfile,
+      businessProfile,
+      notifications: userNotifications,
+    };
+  } catch (error) {
+    console.error('Database query failed in getUserWithRoleDetails:', error);
+    throw new Error('Unable to load user profile details.', { cause: error });
+  }
+}
+
+export async function updateOwnProfile(
+  firebaseUid: string,
+  updates: { fullName?: string; phone?: string; preferredLocale?: string },
+) {
+  try {
+    const existing = await getUserByFirebaseUid(firebaseUid);
+    if (!existing) {
+      return null;
+    }
+
+    const rows = await db
+      .update(users)
+      .set({
+        ...(updates.fullName !== undefined ? { fullName: updates.fullName.trim() } : {}),
+        ...(updates.phone !== undefined ? { phone: updates.phone.trim() || null } : {}),
+        ...(updates.preferredLocale !== undefined
+          ? { preferredLocale: updates.preferredLocale.trim() }
+          : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.firebaseUid, firebaseUid))
+      .returning();
+
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Database update failed in updateOwnProfile:', error);
+    throw new Error('Unable to update profile settings.', { cause: error });
+  }
+}
+
+export async function updatePartnerDetails(
+  user: UserRecord,
+  updates: {
+    clinicName?: string;
+    licenseNumber?: string;
+    specialization?: string;
+    bio?: string;
+    businessName?: string;
+    businessType?: string;
+    city?: string;
+    description?: string;
+  },
+) {
+  try {
+    if (user.role === 'veterinarian') {
+      const existingVet = await db
+        .select()
+        .from(veterinarians)
+        .where(eq(veterinarians.userId, user.id))
+        .limit(1);
+
+      if (existingVet[0]) {
+        await db
+          .update(veterinarians)
+          .set({
+            ...(updates.licenseNumber !== undefined ? { licenseNumber: updates.licenseNumber.trim() || null } : {}),
+            ...(updates.specialization !== undefined ? { specialization: updates.specialization.trim() } : {}),
+            ...(updates.bio !== undefined ? { bio: updates.bio.trim() || null } : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(veterinarians.id, existingVet[0].id));
+
+        if (updates.clinicName !== undefined && existingVet[0].clinicId) {
+          await db
+            .update(clinics)
+            .set({
+              name: updates.clinicName.trim(),
+              ...(updates.city !== undefined ? { city: updates.city.trim() || null } : {}),
+              updatedAt: new Date(),
+            })
+            .where(eq(clinics.id, existingVet[0].clinicId));
+        } else if (updates.clinicName?.trim() && !existingVet[0].clinicId) {
+          const createdClinic = await db
+            .insert(clinics)
+            .values({
+              name: updates.clinicName.trim(),
+              city: updates.city?.trim() || null,
+              email: user.email,
+              verificationStatus: 'pending',
+            })
+            .returning();
+          if (createdClinic[0]) {
+            await db
+              .update(veterinarians)
+              .set({ clinicId: createdClinic[0].id, updatedAt: new Date() })
+              .where(eq(veterinarians.id, existingVet[0].id));
+          }
+        }
+      }
+    } else if (user.role === 'business_owner') {
+      const existingBiz = await db
+        .select()
+        .from(businesses)
+        .where(eq(businesses.ownerId, user.id))
+        .limit(1);
+
+      if (existingBiz[0]) {
+        await db
+          .update(businesses)
+          .set({
+            ...(updates.businessName !== undefined ? { name: updates.businessName.trim() } : {}),
+            ...(updates.businessType !== undefined ? { businessType: updates.businessType.trim() } : {}),
+            ...(updates.city !== undefined ? { city: updates.city.trim() || null } : {}),
+            ...(updates.description !== undefined ? { description: updates.description.trim() || null } : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(businesses.id, existingBiz[0].id));
+      }
+    }
+
+    return await getUserWithRoleDetails(user.firebaseUid);
+  } catch (error) {
+    console.error('Database update failed in updatePartnerDetails:', error);
+    throw new Error('Unable to update partner profile.', { cause: error });
+  }
+}
+
+export async function getActiveSpeciesList() {
+  try {
+    await ensureDefaultSpecies();
+    return await db.select().from(species).orderBy(species.id);
+  } catch (error) {
+    console.error('Database query failed in getActiveSpeciesList:', error);
+    throw new Error('Unable to load supported species directory.', { cause: error });
+  }
+}
+
+export async function createContactInquiry(input: {
+  fullName: string;
+  email: string;
+  roleInterest: string;
+  message: string;
+}) {
+  try {
+    const rows = await db
+      .insert(contactInquiries)
+      .values({
+        fullName: input.fullName.trim(),
+        email: input.email.trim(),
+        roleInterest: input.roleInterest,
+        message: input.message.trim(),
+      })
+      .returning();
+    return rows[0];
+  } catch (error) {
+    console.error('Database insert failed in createContactInquiry:', error);
+    throw new Error('Unable to submit your inquiry right now.', { cause: error });
+  }
+}
+
+export async function getDashboardOverview(user: UserRecord) {
+  try {
+    await ensureDefaultSpecies();
+    const speciesCountRows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(species)
+      .where(eq(species.isActive, true));
+    const speciesCount = speciesCountRows[0]?.count ?? 0;
+
+    if (user.role === 'admin') {
+      const [userCountRow, pendingVetsRow, pendingBizRow, inquiryCountRow] = await Promise.all([
+        db.select({ count: sql<number>`count(*)::int` }).from(users),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(veterinarians)
+          .where(eq(veterinarians.verificationStatus, 'pending')),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(businesses)
+          .where(eq(businesses.verificationStatus, 'pending')),
+        db.select({ count: sql<number>`count(*)::int` }).from(contactInquiries),
+      ]);
+
+      return {
+        speciesCount,
+        totalUsers: userCountRow[0]?.count ?? 0,
+        pendingVetVerifications: pendingVetsRow[0]?.count ?? 0,
+        pendingBusinessVerifications: pendingBizRow[0]?.count ?? 0,
+        totalInquiries: inquiryCountRow[0]?.count ?? 0,
+      };
+    }
+
+    const petCountRows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(pets)
+      .where(eq(pets.ownerId, user.id));
+
+    return {
+      speciesCount,
+      petCount: petCountRows[0]?.count ?? 0,
+    };
+  } catch (error) {
+    console.error('Database query failed in getDashboardOverview:', error);
+    throw new Error('Unable to load dashboard summary.', { cause: error });
+  }
+}
+
+export async function listAllUsersForAdmin() {
+  try {
+    return await db.select().from(users).orderBy(desc(users.createdAt)).limit(100);
+  } catch (error) {
+    console.error('Database query failed in listAllUsersForAdmin:', error);
+    throw new Error('Unable to list platform users.', { cause: error });
+  }
+}
+
+export async function adminUpdateUserRoleAndStatus(
+  targetUserId: string,
+  updates: { role?: UserRole; accountStatus?: 'active' | 'pending_verification' | 'suspended' },
+) {
+  try {
+    const rows = await db
+      .update(users)
+      .set({
+        ...(updates.role ? { role: updates.role } : {}),
+        ...(updates.accountStatus ? { accountStatus: updates.accountStatus } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, targetUserId))
+      .returning();
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Database update failed in adminUpdateUserRoleAndStatus:', error);
+    throw new Error('Unable to update user permissions.', { cause: error });
+  }
+}
+
+export async function listVerificationQueuesForAdmin() {
+  try {
+    const [vetRows, bizRows, inquiryRows] = await Promise.all([
+      db
+        .select({
+          id: veterinarians.id,
+          userId: veterinarians.userId,
+          fullName: users.fullName,
+          email: users.email,
+          licenseNumber: veterinarians.licenseNumber,
+          specialization: veterinarians.specialization,
+          verificationStatus: veterinarians.verificationStatus,
+          clinicName: clinics.name,
+          createdAt: veterinarians.createdAt,
+        })
+        .from(veterinarians)
+        .innerJoin(users, eq(veterinarians.userId, users.id))
+        .leftJoin(clinics, eq(veterinarians.clinicId, clinics.id))
+        .orderBy(desc(veterinarians.createdAt)),
+      db
+        .select({
+          id: businesses.id,
+          ownerId: businesses.ownerId,
+          ownerName: users.fullName,
+          ownerEmail: users.email,
+          name: businesses.name,
+          businessType: businesses.businessType,
+          city: businesses.city,
+          verificationStatus: businesses.verificationStatus,
+          createdAt: businesses.createdAt,
+        })
+        .from(businesses)
+        .innerJoin(users, eq(businesses.ownerId, users.id))
+        .orderBy(desc(businesses.createdAt)),
+      db.select().from(contactInquiries).orderBy(desc(contactInquiries.createdAt)).limit(50),
+    ]);
+
+    return {
+      veterinarians: vetRows,
+      businesses: bizRows,
+      inquiries: inquiryRows,
+    };
+  } catch (error) {
+    console.error('Database query failed in listVerificationQueuesForAdmin:', error);
+    throw new Error('Unable to load verification queues.', { cause: error });
+  }
+}
+
+export async function adminVerifyVeterinarian(
+  vetId: string,
+  status: 'verified' | 'rejected' | 'pending',
+) {
+  try {
+    const rows = await db
+      .update(veterinarians)
+      .set({
+        verificationStatus: status,
+        verifiedAt: status === 'verified' ? new Date() : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(veterinarians.id, vetId))
+      .returning();
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Database update failed in adminVerifyVeterinarian:', error);
+    throw new Error('Unable to update veterinarian verification status.', { cause: error });
+  }
+}
+
+export async function adminVerifyBusiness(
+  businessId: string,
+  status: 'verified' | 'rejected' | 'pending',
+) {
+  try {
+    const rows = await db
+      .update(businesses)
+      .set({
+        verificationStatus: status,
+        verifiedAt: status === 'verified' ? new Date() : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(businesses.id, businessId))
+      .returning();
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Database update failed in adminVerifyBusiness:', error);
+    throw new Error('Unable to update business verification status.', { cause: error });
+  }
+}
+
+export async function adminCreateSpecies(input: {
+  slug: string;
+  name: string;
+  category: string;
+  careDomain: string;
+  description: string;
+}) {
+  try {
+    const rows = await db
+      .insert(species)
+      .values({
+        slug: input.slug.trim().toLowerCase(),
+        name: input.name.trim(),
+        category: input.category.trim(),
+        careDomain: input.careDomain.trim(),
+        description: input.description.trim(),
+        isActive: true,
+        metadataSchema: { customSpecies: true },
+      })
+      .returning();
+    return rows[0];
+  } catch (error) {
+    console.error('Database insert failed in adminCreateSpecies:', error);
+    throw new Error('Unable to create new species entry. Ensure the slug is unique.', {
+      cause: error,
+    });
+  }
+}

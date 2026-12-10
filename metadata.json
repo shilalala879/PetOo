@@ -1,0 +1,6 @@
+{
+  "name": "PetOo",
+  "description": "One Platform. Every Pet. Smarter Care. An AI-powered all-in-one pet care platform connecting pet owners, veterinarians, pet-care businesses, and administrators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
