@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { ImageWithFallback, PetOoWordmark } from '../components/BrandMark';
 import { useAuth } from '../context/AuthContext';
+import { extractErrorMessage } from '../lib/firebase';
+import { listPlatformSpeciesFs, submitContactInquiryFs } from '../lib/firestore-service';
 import type { SpeciesItem } from '../types/petoo';
 
 const HERO_IMG = '/src/assets/images/hero_petoo_care_1796891676850.jpg';
@@ -147,11 +149,10 @@ export function LandingPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/species')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.species?.length) {
-          setSpeciesList(data.species);
+    listPlatformSpeciesFs()
+      .then((list) => {
+        if (active && list.length > 0) {
+          setSpeciesList(list);
         }
       })
       .catch(() => {
@@ -193,26 +194,18 @@ export function LandingPage() {
 
     setContactSubmitting(true);
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: contactName,
-          email: contactEmail,
-          roleInterest: contactRole,
-          message: contactMessage,
-        }),
+      await submitContactInquiryFs({
+        fullName: contactName,
+        email: contactEmail,
+        roleInterest: contactRole,
+        message: contactMessage,
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error || 'Could not submit inquiry.');
-      }
       setContactSuccess(true);
       setContactName('');
       setContactEmail('');
       setContactMessage('');
     } catch (err) {
-      setContactError(err instanceof Error ? err.message : 'Submission failed.');
+      setContactError(extractErrorMessage(err, 'Submission failed.'));
     } finally {
       setContactSubmitting(false);
     }
@@ -622,7 +615,7 @@ export function LandingPage() {
                   Sync Role Profile &amp; Credentials
                 </h4>
                 <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  Your identity syncs automatically to our main relational PostgreSQL database with
+                  Your identity syncs automatically to our Cloud Firestore database with
                   strict role permissions and partner verification queues.
                 </p>
               </div>
@@ -820,7 +813,7 @@ export function LandingPage() {
               <div className="mt-8 space-y-4 border-t border-slate-200 pt-6 text-sm text-slate-600">
                 <div>
                   <span className="font-semibold text-slate-900 block">Platform Architecture</span>
-                  <span>Firebase Authentication identity + dedicated relational PostgreSQL database</span>
+                  <span>Firebase Authentication identity + Cloud Firestore real-time persistence</span>
                 </div>
                 <div>
                   <span className="font-semibold text-slate-900 block">Onboarding Support</span>

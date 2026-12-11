@@ -11,7 +11,18 @@ import {
 } from 'lucide-react';
 import { AccountSettingsPanel } from '../../components/AccountSettingsPanel';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
-import { authFetch } from '../../lib/firebase';
+import { useAuth } from '../../context/AuthContext';
+import { extractErrorMessage } from '../../lib/firebase';
+import {
+  adminCreatePlatformSpeciesFs,
+  adminUpdateUserRoleAndStatusFs,
+  adminVerifyBusinessFs,
+  adminVerifyVeterinarianFs,
+  getFirestoreDashboardOverview,
+  listAdminUsersFs,
+  listAdminVerificationQueuesFs,
+  listPlatformSpeciesFs,
+} from '../../lib/firestore-service';
 import type { DashboardOverviewData, SpeciesItem, UserProfile, UserRole } from '../../types/petoo';
 
 const ADMIN_NAV: DashboardNavItem[] = [
@@ -55,6 +66,7 @@ interface ContactInquiryRow {
 }
 
 export function AdminDashboard() {
+  const { profile } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
   const [overview, setOverview] = useState<DashboardOverviewData | null>(null);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
@@ -74,92 +86,76 @@ export function AdminDashboard() {
   const [creatingSpecies, setCreatingSpecies] = useState(false);
 
   const loadAdminData = useCallback(async () => {
+    if (!profile?.user) return;
     setLoading(true);
     try {
-      const [ovRes, usersRes, verRes, spRes] = await Promise.all([
-        authFetch('/api/dashboard/overview'),
-        authFetch('/api/admin/users'),
-        authFetch('/api/admin/verifications'),
-        fetch('/api/species'),
+      const [ovData, usersData, verData, spData] = await Promise.all([
+        getFirestoreDashboardOverview(profile.user),
+        listAdminUsersFs(),
+        listAdminVerificationQueuesFs(),
+        listPlatformSpeciesFs(),
       ]);
 
-      if (ovRes.ok) setOverview((await ovRes.json()).overview);
-      if (usersRes.ok) setUsersList((await usersRes.json()).users ?? []);
-      if (verRes.ok) {
-        const verData = await verRes.json();
-        setVets(verData.veterinarians ?? []);
-        setBusinesses(verData.businesses ?? []);
-        setInquiries(verData.inquiries ?? []);
-      }
-      if (spRes.ok) setSpeciesList((await spRes.json()).species ?? []);
+      setOverview(ovData);
+      setUsersList(usersData);
+      setVets(verData.veterinarians);
+      setBusinesses(verData.businesses);
+      setInquiries(verData.inquiries);
+      setSpeciesList(spData);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to load admin data.');
+      setActionError(extractErrorMessage(err, 'Unable to load admin data.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [profile?.user]);
 
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
 
   const handleRoleChange = async (userId: string, role: UserRole) => {
+    if (!profile?.user) return;
     setActionError(null);
-    const res = await authFetch(`/api/admin/users/${userId}/role`, {
-      method: 'PATCH',
-      body: JSON.stringify({ role }),
-    });
-    if (!res.ok) {
-      const b = await res.json().catch(() => ({}));
-      setActionError(b.error || 'Failed to update role.');
-      return;
+    try {
+      await adminUpdateUserRoleAndStatusFs(profile.user.firebaseUid, userId, { role });
+      await loadAdminData();
+    } catch (err) {
+      setActionError(extractErrorMessage(err, 'Failed to update role.'));
     }
-    await loadAdminData();
   };
 
   const handleStatusChange = async (
     userId: string,
     accountStatus: 'active' | 'pending_verification' | 'suspended',
   ) => {
+    if (!profile?.user) return;
     setActionError(null);
-    const res = await authFetch(`/api/admin/users/${userId}/role`, {
-      method: 'PATCH',
-      body: JSON.stringify({ accountStatus }),
-    });
-    if (!res.ok) {
-      const b = await res.json().catch(() => ({}));
-      setActionError(b.error || 'Failed to update status.');
-      return;
+    try {
+      await adminUpdateUserRoleAndStatusFs(profile.user.firebaseUid, userId, { accountStatus });
+      await loadAdminData();
+    } catch (err) {
+      setActionError(extractErrorMessage(err, 'Failed to update status.'));
     }
-    await loadAdminData();
   };
 
   const handleVerifyVet = async (vetId: string, status: 'verified' | 'rejected') => {
     setActionError(null);
-    const res = await authFetch(`/api/admin/verifications/vet/${vetId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
-    if (!res.ok) {
-      const b = await res.json().catch(() => ({}));
-      setActionError(b.error || 'Verification update failed.');
-      return;
+    try {
+      await adminVerifyVeterinarianFs(vetId, status);
+      await loadAdminData();
+    } catch (err) {
+      setActionError(extractErrorMessage(err, 'Verification update failed.'));
     }
-    await loadAdminData();
   };
 
   const handleVerifyBusiness = async (businessId: string, status: 'verified' | 'rejected') => {
     setActionError(null);
-    const res = await authFetch(`/api/admin/verifications/business/${businessId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
-    if (!res.ok) {
-      const b = await res.json().catch(() => ({}));
-      setActionError(b.error || 'Verification update failed.');
-      return;
+    try {
+      await adminVerifyBusinessFs(businessId, status);
+      await loadAdminData();
+    } catch (err) {
+      setActionError(extractErrorMessage(err, 'Verification update failed.'));
     }
-    await loadAdminData();
   };
 
   const handleAddSpecies = async (e: FormEvent) => {
@@ -167,20 +163,13 @@ export function AdminDashboard() {
     setActionError(null);
     setCreatingSpecies(true);
     try {
-      const res = await authFetch('/api/admin/species', {
-        method: 'POST',
-        body: JSON.stringify({
-          slug: newSlug,
-          name: newName,
-          category: newCategory,
-          careDomain: newCareDomain,
-          description: newDescription,
-        }),
+      await adminCreatePlatformSpeciesFs({
+        slug: newSlug,
+        name: newName,
+        category: newCategory,
+        careDomain: newCareDomain,
+        description: newDescription,
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Failed to create species.');
-      }
       setNewSlug('');
       setNewName('');
       setNewCategory('');
@@ -188,7 +177,7 @@ export function AdminDashboard() {
       setNewDescription('');
       await loadAdminData();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not add species.');
+      setActionError(extractErrorMessage(err, 'Could not add species.'));
     } finally {
       setCreatingSpecies(false);
     }
@@ -210,7 +199,7 @@ export function AdminDashboard() {
               PetOo Governance Console
             </h2>
             <p className="mt-2 text-sm text-slate-600 max-w-2xl">
-              Real-time totals queried from PostgreSQL across registered users, partner verification
+              Real-time totals queried from Cloud Firestore across registered users, partner verification
               queues, supported animal species, and public inquiries.
             </p>
 
@@ -249,7 +238,7 @@ export function AdminDashboard() {
           <div className="p-6 border-b border-slate-200">
             <h2 className="font-display text-xl font-semibold text-slate-900">User Management</h2>
             <p className="mt-1 text-sm text-slate-600">
-              Assign roles and account status directly in the main PostgreSQL users table.
+              Assign roles and account status directly in the Cloud Firestore users collection.
             </p>
           </div>
           <div className="overflow-x-auto">

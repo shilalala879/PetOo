@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Layers } from 'lucide-react';
 import { getRoleLabel, useAuth } from '../context/AuthContext';
-import { authFetch } from '../lib/firebase';
+import { auth, extractErrorMessage } from '../lib/firebase';
+import { updateFirestoreProfile } from '../lib/firestore-service';
 
 export function PhaseModuleNotice({
   title,
@@ -21,7 +22,7 @@ export function PhaseModuleNotice({
       <h2 className="mt-3 font-display text-2xl font-bold text-slate-900">{title}</h2>
       <p className="mt-2 text-sm text-slate-600 leading-relaxed max-w-2xl">{description}</p>
       <div className="mt-6 pt-5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
-        <span>PostgreSQL Entity: <strong className="font-mono text-slate-800">{databaseModel}</strong></span>
+        <span>Data Collection: <strong className="font-mono text-slate-800">{databaseModel}</strong></span>
         <span aria-hidden="true">·</span>
         <span>Phase 1 Authentication &amp; Role Guard Active</span>
       </div>
@@ -44,24 +45,21 @@ export function AccountSettingsPanel() {
     e.preventDefault();
     setError(null);
     setSavedMessage(null);
+    if (!auth.currentUser) {
+      setError('You must be signed in to update settings.');
+      return;
+    }
     setSaving(true);
     try {
-      const response = await authFetch('/api/profile', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          fullName,
-          phone,
-          preferredLocale,
-        }),
+      await updateFirestoreProfile(auth.currentUser, {
+        fullName,
+        phone,
+        preferredLocale,
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error || 'Could not update profile settings.');
-      }
       await refreshProfile();
-      setSavedMessage('Account settings saved to the main database.');
+      setSavedMessage('Account settings saved to Cloud Firestore.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      setError(extractErrorMessage(err, 'Save failed.'));
     } finally {
       setSaving(false);
     }
@@ -72,7 +70,7 @@ export function AccountSettingsPanel() {
       <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
         <h2 className="font-display text-xl font-semibold text-slate-900">Account &amp; Profile Settings</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Personal details below are stored in PetOo’s main PostgreSQL database, linked to your Firebase UID.
+          Personal details below are stored in PetOo’s Cloud Firestore database, linked to your Firebase UID.
         </p>
 
         <form onSubmit={handleSave} className="mt-6 space-y-4 max-w-xl">

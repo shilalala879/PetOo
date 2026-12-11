@@ -53,6 +53,8 @@ import {
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   ALLOWED_IMAGE_MIME_TYPES,
+  createSignedMediaUrl,
+  deletePetMediaObject,
   detectValidatedMimeType,
   getStoredBinaryObject,
   MAX_DOCUMENT_BYTES,
@@ -867,6 +869,145 @@ app.get('/api/storage/signed', async (req, res) => {
   } catch (error) {
     console.error('Failed to stream signed media object:', error);
     res.status(500).json({ error: 'Unable to retrieve media file.' });
+  }
+});
+
+// Standalone authenticated binary media upload & management routes (for Firestore-backed metadata)
+app.post(
+  '/api/storage/upload-photo',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    photoUploadMiddleware.single('photo')(req, res, (err: unknown) => {
+      if (err) {
+        const msg =
+          err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+            ? 'Photo must be 5 MB or smaller.'
+            : 'Invalid file upload request.';
+        res.status(400).json({ error: msg });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    const petId = typeof req.body?.['petId'] === 'string' ? req.body['petId'].trim() : '';
+    if (!petId || !/^[a-zA-Z0-9_-]{1,128}$/.test(petId)) {
+      res.status(400).json({ error: 'Invalid pet identifier.' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select an image file to upload.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_IMAGE_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({
+        error: 'Unsupported image format. Please upload a valid JPEG, PNG, WebP, or GIF image.',
+      });
+      return;
+    }
+    try {
+      const uploaded = await uploadPetMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        petId,
+        folder: 'photos',
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const signedUrl = await createSignedMediaUrl(uploaded.storagePath);
+      res.status(201).json({
+        storagePath: uploaded.storagePath,
+        mimeType: detectedMime,
+        byteSize: req.file.size,
+        signedUrl,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to upload photo';
+      res.status(500).json({ error: message });
+    }
+  },
+);
+
+app.post(
+  '/api/storage/upload-document',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    documentUploadMiddleware.single('document')(req, res, (err: unknown) => {
+      if (err) {
+        const msg =
+          err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+            ? 'Document must be 8 MB or smaller.'
+            : 'Invalid document upload request.';
+        res.status(400).json({ error: msg });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    const petId = typeof req.body?.['petId'] === 'string' ? req.body['petId'].trim() : '';
+    if (!petId || !/^[a-zA-Z0-9_-]{1,128}$/.test(petId)) {
+      res.status(400).json({ error: 'Invalid pet identifier.' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select a file to upload.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_DOCUMENT_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({
+        error: 'Unsupported document format. Allowed formats: PDF, JPEG, PNG, or WebP.',
+      });
+      return;
+    }
+    try {
+      const uploaded = await uploadPetMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        petId,
+        folder: 'documents',
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const signedUrl = await createSignedMediaUrl(uploaded.storagePath);
+      res.status(201).json({
+        storagePath: uploaded.storagePath,
+        mimeType: detectedMime,
+        byteSize: req.file.size,
+        signedUrl,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to upload document';
+      res.status(500).json({ error: message });
+    }
+  },
+);
+
+app.post('/api/storage/refresh-urls', requireAuth, async (req: AuthRequest, res) => {
+  const paths = Array.isArray(req.body?.paths) ? req.body.paths : [];
+  const safeUid = req.user!.uid.replace(/[^a-zA-Z0-9_-]/g, '');
+  const urls: Record<string, string> = {};
+  for (const p of paths.slice(0, 100)) {
+    if (typeof p === 'string' && p.startsWith(`${safeUid}/`)) {
+      urls[p] = await createSignedMediaUrl(p);
+    }
+  }
+  res.json({ urls });
+});
+
+app.delete('/api/storage/object', requireAuth, async (req: AuthRequest, res) => {
+  const storagePath = typeof req.body?.storagePath === 'string' ? req.body.storagePath : '';
+  const safeUid = req.user!.uid.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!storagePath || !storagePath.startsWith(`${safeUid}/`)) {
+    res.status(403).json({ error: 'Unauthorized storage path.' });
+    return;
+  }
+  try {
+    await deletePetMediaObject(storagePath);
+    res.json({ deleted: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to delete storage object';
+    res.status(500).json({ error: message });
   }
 });
 

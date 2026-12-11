@@ -19,7 +19,17 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { authFetch } from '../../lib/firebase';
+import { extractErrorMessage } from '../../lib/firebase';
+import {
+  deleteOwnerPetFs,
+  getOwnerPetByIdFs,
+  removePetDocumentFs,
+  removePetPhotoFs,
+  setPrimaryPetPhotoFs,
+  updateOwnerPetFs,
+  uploadPetDocumentFs,
+  uploadPetPhotoFs,
+} from '../../lib/firestore-service';
 import { PetAvatar } from '../SpeciesIllustration';
 import {
   PET_STATUS_OPTIONS,
@@ -77,6 +87,7 @@ export function PetProfileView({
   onUpdated,
 }: PetProfileViewProps) {
   const { profile } = useAuth();
+  const uid = profile?.user.firebaseUid ?? '';
   const [detail, setDetail] = useState<PetDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,21 +113,23 @@ export function PetProfileView({
   const [deletingPet, setDeletingPet] = useState(false);
 
   const loadPetDetail = useCallback(async () => {
+    if (!uid) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await authFetch(`/api/pets/${petId}`);
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Could not load pet profile.');
+      const data = await getOwnerPetByIdFs(uid, petId);
+      if (!data) {
+        setDetail(null);
+        setError('Pet profile could not be found.');
+      } else {
+        setDetail(data);
       }
-      setDetail(body as PetDetailResponse);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load pet profile.');
+      setError(extractErrorMessage(err, 'Unable to load pet profile.'));
     } finally {
       setLoading(false);
     }
-  }, [petId]);
+  }, [uid, petId]);
 
   useEffect(() => {
     loadPetDetail();
@@ -128,7 +141,7 @@ export function PetProfileView({
   ) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || !uid) return;
 
     const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowed.includes(file.type)) {
@@ -144,23 +157,12 @@ export function PetProfileView({
     setFeedback(null);
     setUploadingPhoto(true);
     try {
-      const formData = new FormData();
-      formData.append('photo', file);
-      formData.append('replacePrimary', replacePrimary ? 'true' : 'false');
-
-      const res = await authFetch(`/api/pets/${petId}/photos`, {
-        method: 'POST',
-        body: formData,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Failed to upload photo.');
-      }
+      await uploadPetPhotoFs(uid, petId, file, replacePrimary);
       await loadPetDetail();
       onUpdated();
       setFeedback(replacePrimary ? 'Profile photo updated.' : 'Photo added to pet gallery.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not upload photo.');
+      setError(extractErrorMessage(err, 'Could not upload photo.'));
     } finally {
       setUploadingPhoto(false);
     }
@@ -171,18 +173,12 @@ export function PetProfileView({
     setFeedback(null);
     setPhotoBusyId(photo.id);
     try {
-      const res = await authFetch(`/api/pets/${petId}/photos/${photo.id}/primary`, {
-        method: 'PATCH',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Unable to set primary photo.');
-      }
+      await setPrimaryPetPhotoFs(petId, photo.id);
       await loadPetDetail();
       onUpdated();
       setFeedback('Primary profile photo updated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update primary photo.');
+      setError(extractErrorMessage(err, 'Unable to update primary photo.'));
     } finally {
       setPhotoBusyId(null);
     }
@@ -193,42 +189,31 @@ export function PetProfileView({
     setFeedback(null);
     setPhotoBusyId(photo.id);
     try {
-      const res = await authFetch(`/api/pets/${petId}/photos/${photo.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Unable to delete photo.');
-      }
+      await removePetPhotoFs(petId, photo.id);
       await loadPetDetail();
       onUpdated();
       setFeedback('Photo removed.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to remove photo.');
+      setError(extractErrorMessage(err, 'Unable to remove photo.'));
     } finally {
       setPhotoBusyId(null);
     }
   };
 
   const handleStatusChange = async (newStatus: PetStatus) => {
-    if (!detail || detail.pet.petStatus === newStatus) return;
+    if (!detail || !uid || detail.pet.petStatus === newStatus) return;
     setError(null);
     setFeedback(null);
     setUpdatingStatus(true);
     try {
-      const res = await authFetch(`/api/pets/${petId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ petStatus: newStatus }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Could not update pet status.');
+      const updated = await updateOwnerPetFs(uid, petId, { petStatus: newStatus });
+      if (updated) {
+        setDetail(updated);
       }
-      setDetail(body as PetDetailResponse);
       onUpdated();
       setFeedback(`Pet status updated to ${newStatus}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update status.');
+      setError(extractErrorMessage(err, 'Could not update status.'));
     } finally {
       setUpdatingStatus(false);
     }
@@ -236,6 +221,7 @@ export function PetProfileView({
 
   const handleDocumentUpload = async (e: FormEvent) => {
     e.preventDefault();
+    if (!uid) return;
     if (!docFile) {
       setError('Please choose a PDF or image file to upload.');
       return;
@@ -254,26 +240,20 @@ export function PetProfileView({
     setFeedback(null);
     setUploadingDoc(true);
     try {
-      const formData = new FormData();
-      formData.append('document', docFile);
-      formData.append('documentName', docName.trim() || docFile.name);
-      formData.append('documentType', docType);
-
-      const res = await authFetch(`/api/pets/${petId}/documents`, {
-        method: 'POST',
-        body: formData,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Could not upload document.');
-      }
+      await uploadPetDocumentFs(
+        uid,
+        petId,
+        docFile,
+        docName.trim() || docFile.name,
+        docType,
+      );
       setDocFile(null);
       setDocName('');
       setShowDocUpload(false);
       await loadPetDetail();
       setFeedback('Document uploaded securely.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Document upload failed.');
+      setError(extractErrorMessage(err, 'Document upload failed.'));
     } finally {
       setUploadingDoc(false);
     }
@@ -284,37 +264,26 @@ export function PetProfileView({
     setFeedback(null);
     setDocBusyId(doc.id);
     try {
-      const res = await authFetch(`/api/pets/${petId}/documents/${doc.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Unable to delete document.');
-      }
+      await removePetDocumentFs(petId, doc.id);
       await loadPetDetail();
       setFeedback('Document removed.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete document.');
+      setError(extractErrorMessage(err, 'Unable to delete document.'));
     } finally {
       setDocBusyId(null);
     }
   };
 
   const handleDeletePetConfirm = async () => {
+    if (!uid) return;
     setDeletingPet(true);
     setError(null);
     try {
-      const res = await authFetch(`/api/pets/${petId}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Could not delete pet profile.');
-      }
+      await deleteOwnerPetFs(uid, petId);
       setConfirmDeleteOpen(false);
       onDeleted();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete pet profile.');
+      setError(extractErrorMessage(err, 'Unable to delete pet profile.'));
       setDeletingPet(false);
     }
   };

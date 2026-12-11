@@ -13,7 +13,8 @@ import {
 import { AccountSettingsPanel, PhaseModuleNotice } from '../../components/AccountSettingsPanel';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
 import { useAuth } from '../../context/AuthContext';
-import { authFetch } from '../../lib/firebase';
+import { auth, extractErrorMessage } from '../../lib/firebase';
+import { updateFirestoreProfile } from '../../lib/firestore-service';
 
 const BUSINESS_NAV: DashboardNavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -43,27 +44,21 @@ export function BusinessDashboard() {
 
   const handleSaveBusiness = async (e: FormEvent) => {
     e.preventDefault();
+    if (!auth.currentUser) return;
     setSaving(true);
     setSavedMsg(null);
     setError(null);
     try {
-      const response = await authFetch('/api/profile', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          businessName,
-          businessType,
-          city,
-          description,
-        }),
+      await updateFirestoreProfile(auth.currentUser, {
+        businessName,
+        businessType,
+        city,
+        description,
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error || 'Could not update business profile.');
-      }
       await refreshProfile();
-      setSavedMsg('Business profile updated in PostgreSQL.');
+      setSavedMsg('Business profile updated in Cloud Firestore.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      setError(extractErrorMessage(err, 'Save failed.'));
     } finally {
       setSaving(false);
     }
@@ -79,7 +74,7 @@ export function BusinessDashboard() {
               {biz?.name || user?.fullName}
             </h2>
             <p className="mt-2 text-sm text-slate-600 max-w-2xl">
-              Your business account is synced in PetOo’s main PostgreSQL database and ready for service catalogs and bookings in Phase 2.
+              Your business account is synced in PetOo’s Cloud Firestore database and ready for service catalogs and bookings in Phase 2.
             </p>
 
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-slate-200/80">
@@ -172,7 +167,7 @@ export function BusinessDashboard() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
           <h2 className="font-display text-xl font-semibold text-slate-900">Business Profile</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Update your business details stored in the PostgreSQL database.
+            Update your business details stored in Cloud Firestore.
           </p>
 
           <form onSubmit={handleSaveBusiness} className="mt-6 space-y-4 max-w-xl">

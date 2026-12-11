@@ -8,7 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { auth, authFetch, logOut } from '../lib/firebase';
+import { auth, extractErrorMessage, logOut } from '../lib/firebase';
+import { getFirestoreUserProfile, syncFirestoreUser } from '../lib/firestore-service';
 import type { AuthMeResponse, UserRole } from '../types/petoo';
 
 export interface SyncProfilePayload {
@@ -78,44 +79,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     pendingOnboardingRef.current = payload;
   }, []);
 
-  const fetchBackendProfile = useCallback(async (user: FirebaseUser): Promise<AuthMeResponse | null> => {
-    try {
-      const token = await user.getIdToken();
-      const pendingPayload = pendingOnboardingRef.current;
-
-      const response = pendingPayload
-        ? await fetch('/api/auth/sync', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(pendingPayload),
-          })
-        : await fetch('/api/auth/me', {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
-
-      if (pendingPayload) {
-        pendingOnboardingRef.current = null;
+  const fetchFirestoreProfile = useCallback(
+    async (user: FirebaseUser): Promise<AuthMeResponse | null> => {
+      try {
+        const pendingPayload = pendingOnboardingRef.current;
+        if (pendingPayload) {
+          pendingOnboardingRef.current = null;
+        }
+        const data = pendingPayload
+          ? await syncFirestoreUser(user, pendingPayload)
+          : await getFirestoreUserProfile(user);
+        setProfile(data);
+        setError(null);
+        return data;
+      } catch (err) {
+        const msg = extractErrorMessage(err, 'Unable to load user profile from Firestore.');
+        setError(msg);
+        return null;
       }
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || 'Unable to load user profile from database.');
-      }
-      const data = (await response.json()) as AuthMeResponse;
-      setProfile(data);
-      setError(null);
-      return data;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Profile fetch error';
-      setError(msg);
-      return null;
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -128,38 +112,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       setLoading(true);
-      await fetchBackendProfile(user);
+      await fetchFirestoreProfile(user);
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [fetchBackendProfile]);
+  }, [fetchFirestoreProfile]);
 
   const refreshProfile = useCallback(async () => {
     if (!auth.currentUser) return null;
-    return fetchBackendProfile(auth.currentUser);
-  }, [fetchBackendProfile]);
+    return fetchFirestoreProfile(auth.currentUser);
+  }, [fetchFirestoreProfile]);
 
   const syncProfileWithBackend = useCallback(async (payload?: SyncProfilePayload) => {
     setSyncing(true);
     setError(null);
     pendingOnboardingRef.current = null;
     try {
-      const response = await authFetch('/api/auth/sync', {
-        method: 'POST',
-        body: JSON.stringify(payload ?? {}),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || 'Failed to save user profile.');
+      await auth.authStateReady();
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error('You must be signed in to complete this action.');
       }
-      const data = (await response.json()) as AuthMeResponse;
+      const data = await syncFirestoreUser(user, payload);
       setProfile(data);
       return data;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Profile sync error';
+      const msg = extractErrorMessage(err, 'Failed to save user profile.');
       setError(msg);
-      throw err;
+      throw new Error(msg);
     } finally {
       setSyncing(false);
     }

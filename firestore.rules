@@ -1,0 +1,1072 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Deny all access by default unless explicitly permitted below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HELPER FUNCTIONS
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'nidhikumari8781@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function reqStr(data, key, minLen, maxLen) {
+      return key in data &&
+        data[key] is string &&
+        data[key].size() >= minLen &&
+        data[key].size() <= maxLen;
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) ||
+        data[key] == null ||
+        (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function optTimestamp(data, key) {
+      return !(key in data) ||
+        data[key] == null ||
+        data[key] is timestamp;
+    }
+
+    function isPetOwner(petId) {
+      return isEmailVerified() &&
+        exists(/databases/$(database)/documents/pets/$(petId)) &&
+        get(/databases/$(database)/documents/pets/$(petId)).data.ownerFirebaseUid == request.auth.uid;
+    }
+
+    function isTaskOwner(taskId) {
+      return isEmailVerified() &&
+        exists(/databases/$(database)/documents/careTasks/$(taskId)) &&
+        get(/databases/$(database)/documents/careTasks/$(taskId)).data.ownerFirebaseUid == request.auth.uid;
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION HELPERS
+    // =========================================================================
+
+    function isValidUserPayload(userId) {
+      return incoming().keys().hasAll([
+          'firebaseUid',
+          'email',
+          'fullName',
+          'role',
+          'emailVerified',
+          'accountStatus',
+          'preferredLocale',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'firebaseUid',
+          'email',
+          'fullName',
+          'phone',
+          'avatarUrl',
+          'role',
+          'emailVerified',
+          'accountStatus',
+          'preferredLocale',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().firebaseUid == userId &&
+        reqStr(incoming(), 'firebaseUid', 1, 128) &&
+        reqStr(incoming(), 'email', 1, 180) &&
+        reqStr(incoming(), 'fullName', 1, 120) &&
+        optStr(incoming(), 'phone', 40) &&
+        optStr(incoming(), 'avatarUrl', 1000) &&
+        incoming().role in ['pet_owner', 'veterinarian', 'business_owner', 'admin'] &&
+        incoming().emailVerified is bool &&
+        incoming().accountStatus in ['active', 'pending_verification', 'suspended'] &&
+        reqStr(incoming(), 'preferredLocale', 2, 16) &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidVetPayload(vetId) {
+      return incoming().keys().hasAll([
+          'userId',
+          'userEmail',
+          'fullName',
+          'verificationStatus',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId',
+          'userEmail',
+          'fullName',
+          'clinicName',
+          'clinicCity',
+          'licenseNumber',
+          'specialization',
+          'yearsExperience',
+          'bio',
+          'verificationStatus',
+          'verifiedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().userId == vetId &&
+        reqStr(incoming(), 'userId', 1, 128) &&
+        reqStr(incoming(), 'userEmail', 1, 180) &&
+        reqStr(incoming(), 'fullName', 1, 120) &&
+        optStr(incoming(), 'clinicName', 150) &&
+        optStr(incoming(), 'clinicCity', 100) &&
+        optStr(incoming(), 'licenseNumber', 80) &&
+        optStr(incoming(), 'specialization', 120) &&
+        (!('yearsExperience' in incoming()) || incoming().yearsExperience == null ||
+          (incoming().yearsExperience is number && incoming().yearsExperience >= 0 && incoming().yearsExperience <= 100)) &&
+        optStr(incoming(), 'bio', 1000) &&
+        incoming().verificationStatus in ['pending', 'verified', 'rejected'] &&
+        optTimestamp(incoming(), 'verifiedAt') &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidBusinessPayload(bizId) {
+      return incoming().keys().hasAll([
+          'ownerId',
+          'ownerName',
+          'ownerEmail',
+          'name',
+          'businessType',
+          'verificationStatus',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId',
+          'ownerName',
+          'ownerEmail',
+          'name',
+          'businessType',
+          'description',
+          'address',
+          'city',
+          'phone',
+          'email',
+          'website',
+          'registrationNumber',
+          'verificationStatus',
+          'verifiedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().ownerId == bizId &&
+        reqStr(incoming(), 'ownerId', 1, 128) &&
+        reqStr(incoming(), 'ownerName', 1, 120) &&
+        reqStr(incoming(), 'ownerEmail', 1, 180) &&
+        reqStr(incoming(), 'name', 1, 150) &&
+        reqStr(incoming(), 'businessType', 1, 100) &&
+        optStr(incoming(), 'description', 1000) &&
+        optStr(incoming(), 'address', 300) &&
+        optStr(incoming(), 'city', 100) &&
+        optStr(incoming(), 'phone', 40) &&
+        optStr(incoming(), 'email', 180) &&
+        optStr(incoming(), 'website', 300) &&
+        optStr(incoming(), 'registrationNumber', 80) &&
+        incoming().verificationStatus in ['pending', 'verified', 'rejected'] &&
+        optTimestamp(incoming(), 'verifiedAt') &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidSpeciesPayload(speciesSlug) {
+      return incoming().keys().hasAll([
+          'slug',
+          'name',
+          'category',
+          'careDomain',
+          'description',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'slug',
+          'name',
+          'category',
+          'careDomain',
+          'description',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().slug == speciesSlug &&
+        reqStr(incoming(), 'slug', 2, 50) &&
+        incoming().slug.matches('^[a-z0-9-]+$') &&
+        reqStr(incoming(), 'name', 2, 80) &&
+        reqStr(incoming(), 'category', 2, 60) &&
+        reqStr(incoming(), 'careDomain', 4, 200) &&
+        reqStr(incoming(), 'description', 10, 500) &&
+        incoming().isActive is bool &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidCustomPetSpeciesPayload() {
+      return incoming().keys().hasAll([
+          'category',
+          'speciesName',
+          'defaultBreeds',
+          'isCustom',
+          'createdByFirebaseUid',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'category',
+          'speciesName',
+          'defaultBreeds',
+          'isCustom',
+          'createdByFirebaseUid',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        reqStr(incoming(), 'category', 2, 80) &&
+        reqStr(incoming(), 'speciesName', 2, 100) &&
+        incoming().defaultBreeds is list &&
+        incoming().defaultBreeds.size() <= 20 &&
+        incoming().isCustom == true &&
+        incoming().createdByFirebaseUid == request.auth.uid &&
+        incoming().isActive is bool &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidPetPayload() {
+      return incoming().keys().hasAll([
+          'ownerId',
+          'ownerFirebaseUid',
+          'name',
+          'category',
+          'species',
+          'petStatus',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId',
+          'ownerFirebaseUid',
+          'name',
+          'category',
+          'species',
+          'breed',
+          'gender',
+          'dateOfBirth',
+          'approximateAge',
+          'color',
+          'weight',
+          'microchipId',
+          'acquisitionType',
+          'acquisitionDate',
+          'previousOwnerInfo',
+          'foodPreferences',
+          'dietaryRestrictions',
+          'allergies',
+          'specialCareRequirements',
+          'activityLevel',
+          'description',
+          'sterilizationStatus',
+          'emergencyContact',
+          'petStatus',
+          'primaryPhotoUrl',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        reqStr(incoming(), 'name', 1, 100) &&
+        reqStr(incoming(), 'category', 1, 80) &&
+        reqStr(incoming(), 'species', 1, 100) &&
+        optStr(incoming(), 'breed', 120) &&
+        optStr(incoming(), 'gender', 40) &&
+        optStr(incoming(), 'dateOfBirth', 30) &&
+        optStr(incoming(), 'approximateAge', 60) &&
+        optStr(incoming(), 'color', 80) &&
+        optStr(incoming(), 'weight', 40) &&
+        optStr(incoming(), 'microchipId', 80) &&
+        optStr(incoming(), 'acquisitionType', 60) &&
+        optStr(incoming(), 'acquisitionDate', 30) &&
+        optStr(incoming(), 'previousOwnerInfo', 500) &&
+        optStr(incoming(), 'foodPreferences', 500) &&
+        optStr(incoming(), 'dietaryRestrictions', 500) &&
+        optStr(incoming(), 'allergies', 500) &&
+        optStr(incoming(), 'specialCareRequirements', 1000) &&
+        optStr(incoming(), 'activityLevel', 60) &&
+        optStr(incoming(), 'description', 2000) &&
+        optStr(incoming(), 'sterilizationStatus', 60) &&
+        optStr(incoming(), 'emergencyContact', 200) &&
+        incoming().petStatus in ['Active', 'In Treatment', 'Recovering', 'Rehomed', 'Deceased'] &&
+        optStr(incoming(), 'primaryPhotoUrl', 1000) &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidPetPhotoPayload(petId) {
+      return incoming().keys().hasAll([
+          'petId',
+          'ownerFirebaseUid',
+          'storagePath',
+          'mimeType',
+          'byteSize',
+          'isPrimary',
+          'signedUrl',
+          'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'petId',
+          'ownerFirebaseUid',
+          'storagePath',
+          'mimeType',
+          'byteSize',
+          'isPrimary',
+          'signedUrl',
+          'createdAt'
+        ]) &&
+        incoming().petId == petId &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        reqStr(incoming(), 'storagePath', 1, 500) &&
+        reqStr(incoming(), 'mimeType', 1, 60) &&
+        incoming().byteSize is number &&
+        incoming().byteSize > 0 &&
+        incoming().byteSize <= 5242880 &&
+        incoming().isPrimary is bool &&
+        reqStr(incoming(), 'signedUrl', 1, 1000) &&
+        incoming().createdAt is timestamp;
+    }
+
+    function isValidPetDocPayload(petId) {
+      return incoming().keys().hasAll([
+          'petId',
+          'ownerFirebaseUid',
+          'documentName',
+          'documentType',
+          'storagePath',
+          'mimeType',
+          'byteSize',
+          'signedUrl',
+          'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'petId',
+          'ownerFirebaseUid',
+          'documentName',
+          'documentType',
+          'storagePath',
+          'mimeType',
+          'byteSize',
+          'signedUrl',
+          'createdAt'
+        ]) &&
+        incoming().petId == petId &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        reqStr(incoming(), 'documentName', 1, 120) &&
+        reqStr(incoming(), 'documentType', 1, 60) &&
+        reqStr(incoming(), 'storagePath', 1, 500) &&
+        reqStr(incoming(), 'mimeType', 1, 60) &&
+        incoming().byteSize is number &&
+        incoming().byteSize > 0 &&
+        incoming().byteSize <= 8388608 &&
+        reqStr(incoming(), 'signedUrl', 1, 1000) &&
+        incoming().createdAt is timestamp;
+    }
+
+    function isValidRepeatRule(rule) {
+      return rule is map &&
+        rule.keys().hasOnly(['intervalDays', 'weekdays', 'dayOfMonth']) &&
+        (!('intervalDays' in rule) || (rule.intervalDays is int && rule.intervalDays >= 1 && rule.intervalDays <= 365)) &&
+        (!('weekdays' in rule) || (rule.weekdays is list && rule.weekdays.size() <= 7)) &&
+        (!('dayOfMonth' in rule) || (rule.dayOfMonth is int && rule.dayOfMonth >= 1 && rule.dayOfMonth <= 31));
+    }
+
+    function isValidCareSchedulePayload() {
+      return incoming().keys().hasAll([
+          'petId',
+          'ownerFirebaseUid',
+          'taskType',
+          'title',
+          'priority',
+          'repeatFrequency',
+          'repeatRule',
+          'startDate',
+          'timezone',
+          'isActive',
+          'reminderEnabled',
+          'reminderMinutesBefore',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'petId',
+          'ownerFirebaseUid',
+          'taskType',
+          'title',
+          'description',
+          'scheduledTime',
+          'priority',
+          'repeatFrequency',
+          'repeatRule',
+          'startDate',
+          'endDate',
+          'timezone',
+          'isActive',
+          'reminderEnabled',
+          'reminderMinutesBefore',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        reqStr(incoming(), 'petId', 1, 128) &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        reqStr(incoming(), 'taskType', 1, 80) &&
+        reqStr(incoming(), 'title', 1, 140) &&
+        optStr(incoming(), 'description', 1500) &&
+        optStr(incoming(), 'scheduledTime', 16) &&
+        incoming().priority in ['Low', 'Medium', 'High', 'Urgent'] &&
+        incoming().repeatFrequency in ['daily', 'weekly', 'monthly', 'custom_interval', 'weekdays'] &&
+        isValidRepeatRule(incoming().repeatRule) &&
+        reqStr(incoming(), 'startDate', 10, 10) &&
+        incoming().startDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        (!('endDate' in incoming()) || incoming().endDate == null ||
+          (incoming().endDate is string && incoming().endDate.size() == 10 && incoming().endDate.matches('^\\d{4}-\\d{2}-\\d{2}$'))) &&
+        reqStr(incoming(), 'timezone', 1, 80) &&
+        incoming().isActive is bool &&
+        incoming().reminderEnabled is bool &&
+        incoming().reminderMinutesBefore is number &&
+        incoming().reminderMinutesBefore >= 0 &&
+        incoming().reminderMinutesBefore <= 10080 &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidCareTaskPayload() {
+      return incoming().keys().hasAll([
+          'petId',
+          'ownerFirebaseUid',
+          'title',
+          'taskType',
+          'scheduledDate',
+          'timezone',
+          'priority',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'petId',
+          'ownerFirebaseUid',
+          'title',
+          'description',
+          'taskType',
+          'scheduledDate',
+          'scheduledTime',
+          'timezone',
+          'priority',
+          'status',
+          'scheduleId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        reqStr(incoming(), 'petId', 1, 128) &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        reqStr(incoming(), 'title', 1, 140) &&
+        optStr(incoming(), 'description', 1500) &&
+        reqStr(incoming(), 'taskType', 1, 80) &&
+        reqStr(incoming(), 'scheduledDate', 10, 10) &&
+        incoming().scheduledDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        optStr(incoming(), 'scheduledTime', 16) &&
+        reqStr(incoming(), 'timezone', 1, 80) &&
+        incoming().priority in ['Low', 'Medium', 'High', 'Urgent'] &&
+        incoming().status in ['pending', 'completed'] &&
+        optStr(incoming(), 'scheduleId', 128) &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidCareCompletionPayload() {
+      return incoming().keys().hasAll([
+          'taskId',
+          'petId',
+          'ownerFirebaseUid',
+          'completedAt',
+          'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'taskId',
+          'petId',
+          'ownerFirebaseUid',
+          'completedAt',
+          'notes',
+          'createdAt'
+        ]) &&
+        reqStr(incoming(), 'taskId', 1, 128) &&
+        reqStr(incoming(), 'petId', 1, 128) &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        incoming().completedAt is timestamp &&
+        optStr(incoming(), 'notes', 1500) &&
+        incoming().createdAt is timestamp;
+    }
+
+    function isValidCareReminderPayload() {
+      return incoming().keys().hasAll([
+          'taskId',
+          'ownerFirebaseUid',
+          'reminderTime',
+          'notificationEnabled',
+          'reminderStatus',
+          'channel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'taskId',
+          'ownerFirebaseUid',
+          'reminderTime',
+          'notificationEnabled',
+          'reminderStatus',
+          'channel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        reqStr(incoming(), 'taskId', 1, 128) &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        incoming().reminderTime is timestamp &&
+        incoming().notificationEnabled is bool &&
+        incoming().reminderStatus in ['pending', 'dismissed', 'completed', 'disabled'] &&
+        incoming().channel in ['in_app', 'push', 'email'] &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidCareTemplatePayload() {
+      return incoming().keys().hasAll([
+          'speciesCategory',
+          'speciesName',
+          'taskType',
+          'title',
+          'defaultPriority',
+          'isCustom',
+          'ownerFirebaseUid',
+          'isActive',
+          'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'speciesCategory',
+          'speciesName',
+          'taskType',
+          'title',
+          'description',
+          'defaultPriority',
+          'suggestedFrequency',
+          'isCustom',
+          'ownerFirebaseUid',
+          'isActive',
+          'createdAt'
+        ]) &&
+        reqStr(incoming(), 'speciesCategory', 1, 80) &&
+        reqStr(incoming(), 'speciesName', 1, 100) &&
+        reqStr(incoming(), 'taskType', 1, 80) &&
+        reqStr(incoming(), 'title', 1, 140) &&
+        optStr(incoming(), 'description', 1000) &&
+        incoming().defaultPriority in ['Low', 'Medium', 'High', 'Urgent'] &&
+        (!('suggestedFrequency' in incoming()) || incoming().suggestedFrequency == null ||
+          incoming().suggestedFrequency in ['daily', 'weekly', 'monthly']) &&
+        incoming().isCustom == true &&
+        incoming().ownerFirebaseUid == request.auth.uid &&
+        incoming().isActive is bool &&
+        incoming().createdAt is timestamp;
+    }
+
+    function isValidNotificationPayload(targetUid) {
+      return incoming().keys().hasAll([
+          'userId',
+          'title',
+          'message',
+          'category',
+          'isRead',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId',
+          'title',
+          'message',
+          'category',
+          'isRead',
+          'actionUrl',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        incoming().userId == targetUid &&
+        reqStr(incoming(), 'title', 1, 140) &&
+        reqStr(incoming(), 'message', 1, 500) &&
+        reqStr(incoming(), 'category', 1, 60) &&
+        incoming().isRead is bool &&
+        optStr(incoming(), 'actionUrl', 200) &&
+        incoming().createdAt is timestamp &&
+        incoming().updatedAt is timestamp;
+    }
+
+    function isValidContactInquiryPayload() {
+      return incoming().keys().hasAll([
+          'fullName',
+          'email',
+          'roleInterest',
+          'message',
+          'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'fullName',
+          'email',
+          'roleInterest',
+          'message',
+          'createdAt'
+        ]) &&
+        reqStr(incoming(), 'fullName', 2, 120) &&
+        reqStr(incoming(), 'email', 5, 180) &&
+        incoming().roleInterest in ['pet_owner', 'veterinarian', 'business_owner', 'partner'] &&
+        reqStr(incoming(), 'message', 10, 2000) &&
+        incoming().createdAt == request.time;
+    }
+
+    // =========================================================================
+    // COLLECTION MATCH RULES
+    // =========================================================================
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isAdmin() &&
+        incoming().keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        incoming().uid == userId &&
+        reqStr(incoming(), 'grantedBy', 1, 128) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserPayload(userId) &&
+        incoming().accountStatus == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().role in ['pet_owner', 'veterinarian', 'business_owner']);
+      allow update: if isValidId(userId) &&
+        isValidUserPayload(userId) &&
+        incoming().firebaseUid == existing().firebaseUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().accountStatus == existing().accountStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'email',
+              'fullName',
+              'phone',
+              'avatarUrl',
+              'emailVerified',
+              'preferredLocale',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /veterinarians/{vetId} {
+      allow get: if isValidId(vetId) && (isOwner(vetId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(vetId) &&
+        isOwner(vetId) &&
+        isValidVetPayload(vetId) &&
+        incoming().verificationStatus == 'pending' &&
+        (!('verifiedAt' in incoming()) || incoming().verifiedAt == null) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(vetId) &&
+        isValidVetPayload(vetId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'verificationStatus',
+              'verifiedAt',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(vetId) &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'userEmail',
+              'fullName',
+              'clinicName',
+              'clinicCity',
+              'licenseNumber',
+              'specialization',
+              'yearsExperience',
+              'bio',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(vetId) && isAdmin();
+    }
+
+    match /businesses/{bizId} {
+      allow get: if isValidId(bizId) && (isOwner(bizId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(bizId) &&
+        isOwner(bizId) &&
+        isValidBusinessPayload(bizId) &&
+        incoming().verificationStatus == 'pending' &&
+        (!('verifiedAt' in incoming()) || incoming().verifiedAt == null) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(bizId) &&
+        isValidBusinessPayload(bizId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'verificationStatus',
+              'verifiedAt',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(bizId) &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName',
+              'ownerEmail',
+              'name',
+              'businessType',
+              'description',
+              'address',
+              'city',
+              'phone',
+              'email',
+              'website',
+              'registrationNumber',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(bizId) && isAdmin();
+    }
+
+    match /species/{speciesSlug} {
+      allow get: if isValidId(speciesSlug);
+      allow list: if true;
+      allow create: if isValidId(speciesSlug) &&
+        isAdmin() &&
+        isValidSpeciesPayload(speciesSlug) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(speciesSlug) &&
+        isAdmin() &&
+        isValidSpeciesPayload(speciesSlug) &&
+        incoming().slug == existing().slug &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(speciesSlug) && isAdmin();
+    }
+
+    match /petSpecies/{speciesId} {
+      allow get: if isValidId(speciesId) &&
+        isEmailVerified() &&
+        existing().createdByFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().createdByFirebaseUid == request.auth.uid;
+      allow create: if isValidId(speciesId) &&
+        isEmailVerified() &&
+        isValidCustomPetSpeciesPayload() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(speciesId) &&
+        isEmailVerified() &&
+        existing().createdByFirebaseUid == request.auth.uid &&
+        isValidCustomPetSpeciesPayload() &&
+        incoming().createdByFirebaseUid == existing().createdByFirebaseUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(speciesId) &&
+        isEmailVerified() &&
+        existing().createdByFirebaseUid == request.auth.uid;
+    }
+
+    match /pets/{petId} {
+      allow get: if isValidId(petId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow create: if isValidId(petId) &&
+        isEmailVerified() &&
+        isValidPetPayload() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(petId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid &&
+        isValidPetPayload() &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerFirebaseUid == existing().ownerFirebaseUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(petId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+
+      match /photos/{photoId} {
+        allow get: if isValidId(petId) &&
+          isValidId(photoId) &&
+          isPetOwner(petId);
+        allow list: if isValidId(petId) &&
+          isPetOwner(petId);
+        allow create: if isValidId(petId) &&
+          isValidId(photoId) &&
+          isPetOwner(petId) &&
+          isValidPetPhotoPayload(petId) &&
+          incoming().createdAt == request.time;
+        allow update: if isValidId(petId) &&
+          isValidId(photoId) &&
+          isPetOwner(petId) &&
+          isValidPetPhotoPayload(petId) &&
+          incoming().petId == existing().petId &&
+          incoming().ownerFirebaseUid == existing().ownerFirebaseUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPrimary', 'signedUrl']);
+        allow delete: if isValidId(petId) &&
+          isValidId(photoId) &&
+          isPetOwner(petId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isValidId(petId) &&
+          isValidId(docId) &&
+          isPetOwner(petId);
+        allow list: if isValidId(petId) &&
+          isPetOwner(petId);
+        allow create: if isValidId(petId) &&
+          isValidId(docId) &&
+          isPetOwner(petId) &&
+          isValidPetDocPayload(petId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(petId) &&
+          isValidId(docId) &&
+          isPetOwner(petId);
+      }
+    }
+
+    match /careSchedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow create: if isValidId(scheduleId) &&
+        isEmailVerified() &&
+        isValidCareSchedulePayload() &&
+        isPetOwner(incoming().petId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(scheduleId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid &&
+        isValidCareSchedulePayload() &&
+        isPetOwner(incoming().petId) &&
+        incoming().ownerFirebaseUid == existing().ownerFirebaseUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(scheduleId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+    }
+
+    match /careTasks/{taskId} {
+      allow get: if isValidId(taskId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow create: if isValidId(taskId) &&
+        isEmailVerified() &&
+        isValidCareTaskPayload() &&
+        isPetOwner(incoming().petId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid &&
+        isValidCareTaskPayload() &&
+        isPetOwner(incoming().petId) &&
+        incoming().ownerFirebaseUid == existing().ownerFirebaseUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(taskId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+    }
+
+    match /careTaskCompletions/{completionId} {
+      allow get: if isValidId(completionId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow create: if isValidId(completionId) &&
+        isEmailVerified() &&
+        isValidCareCompletionPayload() &&
+        isTaskOwner(incoming().taskId) &&
+        isPetOwner(incoming().petId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(completionId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid &&
+        isValidCareCompletionPayload() &&
+        incoming().taskId == existing().taskId &&
+        incoming().petId == existing().petId &&
+        incoming().ownerFirebaseUid == existing().ownerFirebaseUid &&
+        incoming().completedAt == existing().completedAt &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['notes']);
+      allow delete: if isValidId(completionId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+    }
+
+    match /careReminders/{reminderId} {
+      allow get: if isValidId(reminderId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow create: if isValidId(reminderId) &&
+        isEmailVerified() &&
+        isValidCareReminderPayload() &&
+        isTaskOwner(incoming().taskId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reminderId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid &&
+        isValidCareReminderPayload() &&
+        incoming().taskId == existing().taskId &&
+        incoming().ownerFirebaseUid == existing().ownerFirebaseUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(reminderId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+    }
+
+    match /careTemplates/{templateId} {
+      allow get: if isValidId(templateId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow list: if isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+      allow create: if isValidId(templateId) &&
+        isEmailVerified() &&
+        isValidCareTemplatePayload() &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(templateId) &&
+        isEmailVerified() &&
+        existing().ownerFirebaseUid == request.auth.uid;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) &&
+        isSignedIn() &&
+        existing().userId == request.auth.uid;
+      allow list: if isSignedIn() &&
+        existing().userId == request.auth.uid;
+      allow create: if isValidId(notificationId) &&
+        isSignedIn() &&
+        (isOwner(incoming().userId) || isAdmin()) &&
+        isValidNotificationPayload(incoming().userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(notificationId) &&
+        isSignedIn() &&
+        existing().userId == request.auth.uid &&
+        isValidNotificationPayload(existing().userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'updatedAt']);
+      allow delete: if isValidId(notificationId) &&
+        isSignedIn() &&
+        existing().userId == request.auth.uid;
+    }
+
+    match /contactInquiries/{inquiryId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidContactInquiryPayload();
+    }
+  }
+}

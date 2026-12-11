@@ -1,11 +1,12 @@
 {
-  "projectId": "modified-light-1lhpf",
-  "appId": "1:672925611367:web:21e900db24d475af066bc2",
-  "apiKey": "AIzaSyBM31h8-mgZ1Mr3CPAqkkqR21qhJmyOJ-Y",
-  "authDomain": "modified-light-1lhpf.firebaseapp.com",
-  "storageBucket": "modified-light-1lhpf.firebasestorage.app",
-  "messagingSenderId": "672925611367",
+  "projectId": "green-buckeye-bv4kj",
+  "appId": "1:161164825879:web:d556b162cde76c794f9352",
+  "apiKey": "AIzaSyAsbNLqFSU2BLN70iqvv8Odyz_vckqhElQ",
+  "authDomain": "green-buckeye-bv4kj.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-petoo-8ec47095-14de-40d3-82ef-9bbbde8f32c6",
+  "storageBucket": "green-buckeye-bv4kj.firebasestorage.app",
+  "messagingSenderId": "161164825879",
   "measurementId": "",
-  "oAuthClientId": "672925611367-menp15k2pgjcv0cdhf06h2qv0vaur8m0.apps.googleusercontent.com",
+  "oAuthClientId": "161164825879-2pdr4e9fnbcdse83jl7uhtveqcsi7gn9.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

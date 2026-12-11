@@ -1,6 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Bell, Calendar, CheckCircle2, Repeat, X } from 'lucide-react';
-import { authFetch } from '../../lib/firebase';
+import { useAuth } from '../../context/AuthContext';
+import { extractErrorMessage } from '../../lib/firebase';
+import {
+  createCareScheduleFs,
+  createCareTaskFs,
+  updateCareScheduleFs,
+  updateCareTaskFs,
+} from '../../lib/firestore-service';
 import {
   CARE_PRIORITIES,
   type CarePriority,
@@ -58,6 +65,8 @@ export function CareTaskFormModal({
   onClose,
   onSaved,
 }: CareTaskFormModalProps) {
+  const { profile } = useAuth();
+  const uid = profile?.user.firebaseUid ?? '';
   const isEditing = Boolean(editingTask || editingSchedule);
   const [entryKind, setEntryKind] = useState<'task' | 'schedule'>(
     editingSchedule ? 'schedule' : editingTask ? 'task' : initialMode,
@@ -174,6 +183,10 @@ export function CareTaskFormModal({
     e.preventDefault();
     setError(null);
 
+    if (!uid) {
+      setError('You must be signed in to save care routines.');
+      return;
+    }
     if (!petId) {
       setError('Please select a pet.');
       return;
@@ -212,15 +225,10 @@ export function CareTaskFormModal({
           reminderChannel: 'in_app' as const,
         };
 
-        const url = editingTask ? `/api/care/tasks/${editingTask.id}` : '/api/care/tasks';
-        const method = editingTask ? 'PATCH' : 'POST';
-        const res = await authFetch(url, {
-          method,
-          body: JSON.stringify(payload),
-        });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(body.error || 'Unable to save care task.');
+        if (editingTask) {
+          await updateCareTaskFs(uid, editingTask.id, payload);
+        } else {
+          await createCareTaskFs(uid, payload);
         }
         onSaved(editingTask ? 'Care task updated.' : 'Care task scheduled.');
       } else {
@@ -256,17 +264,10 @@ export function CareTaskFormModal({
           reminderMinutesBefore,
         };
 
-        const url = editingSchedule
-          ? `/api/care/schedules/${editingSchedule.id}`
-          : '/api/care/schedules';
-        const method = editingSchedule ? 'PATCH' : 'POST';
-        const res = await authFetch(url, {
-          method,
-          body: JSON.stringify(payload),
-        });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(body.error || 'Unable to save recurring care schedule.');
+        if (editingSchedule) {
+          await updateCareScheduleFs(uid, editingSchedule.id, payload);
+        } else {
+          await createCareScheduleFs(uid, payload);
         }
         onSaved(
           editingSchedule
@@ -275,7 +276,7 @@ export function CareTaskFormModal({
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save.');
+      setError(extractErrorMessage(err, 'Unable to save.'));
       setSubmitting(false);
     }
   };

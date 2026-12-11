@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ArrowLeft, Camera, CheckCircle2, Plus, Upload, X } from 'lucide-react';
-import { authFetch } from '../../lib/firebase';
+import { useAuth } from '../../context/AuthContext';
+import { extractErrorMessage } from '../../lib/firebase';
+import {
+  createCustomPetSpeciesFs,
+  createOwnerPetFs,
+  updateOwnerPetFs,
+  uploadPetPhotoFs,
+} from '../../lib/firestore-service';
 import {
   ANIMAL_CATEGORIES,
   PET_STATUS_OPTIONS,
@@ -48,6 +55,9 @@ export function PetFormView({
   onSuccess,
   onCancel,
 }: PetFormViewProps) {
+  const { profile } = useAuth();
+  const uid = profile?.user.firebaseUid ?? '';
+
   const [name, setName] = useState(initialPet?.name ?? '');
   const [category, setCategory] = useState(initialPet?.category ?? 'Dogs');
   const [species, setSpecies] = useState(initialPet?.species ?? 'Dog');
@@ -174,23 +184,20 @@ export function PetFormView({
       setError('Enter a name for your custom species.');
       return;
     }
+    if (!uid) {
+      setError('You must be signed in to add a custom species.');
+      return;
+    }
     setError(null);
     setSavingCustomSpecies(true);
     try {
-      const response = await authFetch('/api/pet-species', {
-        method: 'POST',
-        body: JSON.stringify({
-          category,
-          speciesName: newSpeciesName.trim(),
-          defaultBreeds: newSpeciesBreed.trim() ? [newSpeciesBreed.trim()] : [],
-        }),
+      const created = await createCustomPetSpeciesFs(uid, {
+        category,
+        speciesName: newSpeciesName.trim(),
+        defaultBreeds: newSpeciesBreed.trim() ? [newSpeciesBreed.trim()] : [],
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error || 'Could not add custom species.');
-      }
-      onSpeciesAdded(body.species);
-      setSpecies(body.species.speciesName);
+      onSpeciesAdded(created);
+      setSpecies(created.speciesName);
       if (newSpeciesBreed.trim()) {
         setBreedSelect(newSpeciesBreed.trim());
         setCustomBreed('');
@@ -199,7 +206,7 @@ export function PetFormView({
       setNewSpeciesBreed('');
       setAddingCustomSpecies(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save custom species.');
+      setError(extractErrorMessage(err, 'Unable to save custom species.'));
     } finally {
       setSavingCustomSpecies(false);
     }
@@ -209,6 +216,10 @@ export function PetFormView({
     e.preventDefault();
     setError(null);
 
+    if (!uid) {
+      setError('You must be signed in to save a pet profile.');
+      return;
+    }
     if (!name.trim()) {
       setError('Please enter your pet’s name.');
       return;
@@ -248,40 +259,31 @@ export function PetFormView({
         petStatus,
       };
 
-      const endpoint = mode === 'create' ? '/api/pets' : `/api/pets/${initialPet!.id}`;
-      const method = mode === 'create' ? 'POST' : 'PATCH';
-
-      const res = await authFetch(endpoint, {
-        method,
-        body: JSON.stringify(payload),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Could not save pet profile.');
+      let savedPetId: string;
+      if (mode === 'create') {
+        const createdPet = await createOwnerPetFs(uid, payload);
+        savedPetId = createdPet.id;
+      } else {
+        const updated = await updateOwnerPetFs(uid, initialPet!.id, payload);
+        savedPetId = updated?.pet.id ?? initialPet!.id;
       }
 
-      const savedPetId: string = body.pet?.id ?? initialPet!.id;
-
       if (photoFile) {
-        const formData = new FormData();
-        formData.append('photo', photoFile);
-        formData.append('replacePrimary', mode === 'edit' ? 'true' : 'false');
-
-        const photoRes = await authFetch(`/api/pets/${savedPetId}/photos`, {
-          method: 'POST',
-          body: formData,
-        });
-        if (!photoRes.ok) {
-          const photoErr = await photoRes.json().catch(() => ({}));
+        try {
+          await uploadPetPhotoFs(uid, savedPetId, photoFile, mode === 'edit');
+        } catch (photoErr) {
           throw new Error(
-            photoErr.error || 'Pet saved, but photo upload failed. You can upload it from the profile page.',
+            extractErrorMessage(
+              photoErr,
+              'Pet saved, but photo upload failed. You can upload it from the profile page.',
+            ),
           );
         }
       }
 
       onSuccess(savedPetId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save pet profile.');
+      setError(extractErrorMessage(err, 'Unable to save pet profile.'));
       setSubmitting(false);
     }
   };

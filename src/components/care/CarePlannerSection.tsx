@@ -20,7 +20,21 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { authFetch } from '../../lib/firebase';
+import { useAuth } from '../../context/AuthContext';
+import { extractErrorMessage } from '../../lib/firebase';
+import {
+  completeCareTaskFs,
+  createCustomCareTemplateFs,
+  deleteCareScheduleFs,
+  deleteCareTaskFs,
+  deleteCustomCareTemplateFs,
+  getCarePlannerDashboardFs,
+  listCareTemplatesFs,
+  reopenCareTaskAsPendingFs,
+  updateCareReminderFs,
+  updateCareScheduleFs,
+  updateCompletionNotesFs,
+} from '../../lib/firestore-service';
 import { PetAvatar } from '../SpeciesIllustration';
 import {
   ANIMAL_CATEGORIES,
@@ -61,6 +75,8 @@ type PlannerTab =
 type QueueFilter = 'all' | 'today' | 'overdue' | 'upcoming' | 'pending' | 'completed';
 
 export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionProps) {
+  const { profile } = useAuth();
+  const uid = profile?.user.firebaseUid ?? '';
   const timezone = useMemo(() => getBrowserTimezone(), []);
   const [selectedPetId, setSelectedPetId] = useState<string>('all');
   const [activeSubTab, setActiveSubTab] = useState<PlannerTab>('overview');
@@ -116,44 +132,35 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
   const [deleting, setDeleting] = useState(false);
 
   const loadPlanner = useCallback(async () => {
+    if (!uid) return;
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams();
-      params.set('timezone', timezone);
-      if (selectedPetId !== 'all') params.set('petId', selectedPetId);
-      if (windowRange.start) params.set('windowStart', windowRange.start);
-      if (windowRange.end) params.set('windowEnd', windowRange.end);
-
-      const [plannerRes, tplRes] = await Promise.all([
-        authFetch(`/api/care/planner?${params.toString()}`),
-        authFetch('/api/care/templates'),
+      const [plannerDataRes, tplList] = await Promise.all([
+        getCarePlannerDashboardFs(uid, {
+          timezone,
+          petId: selectedPetId !== 'all' ? selectedPetId : undefined,
+          windowStart: windowRange.start,
+          windowEnd: windowRange.end,
+        }),
+        listCareTemplatesFs(uid),
       ]);
-
-      const pBody = await plannerRes.json().catch(() => ({}));
-      if (!plannerRes.ok) {
-        throw new Error(pBody.error || 'Could not load Smart Care Planner.');
-      }
-      setPlannerData(pBody as CarePlannerDashboardResponse);
-
-      if (tplRes.ok) {
-        const tBody = await tplRes.json().catch(() => ({}));
-        setTemplates((tBody.templates ?? []) as CareTemplateItem[]);
-      }
+      setPlannerData(plannerDataRes);
+      setTemplates(tplList);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load care planner.');
+      setError(extractErrorMessage(err, 'Unable to load care planner.'));
     } finally {
       setLoading(false);
     }
-  }, [timezone, selectedPetId, windowRange.start, windowRange.end]);
+  }, [uid, timezone, selectedPetId, windowRange.start, windowRange.end]);
 
   useEffect(() => {
-    if (pets.length > 0) {
+    if (pets.length > 0 && uid) {
       loadPlanner();
     } else {
       setLoading(false);
     }
-  }, [pets.length, loadPlanner]);
+  }, [pets.length, uid, loadPlanner]);
 
   const selectedPet = useMemo(
     () => pets.find((p) => p.id === selectedPetId) ?? null,
@@ -209,57 +216,39 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
   const handleConfirmCompletion = async (e?: FormEvent) => {
     if (e) e.preventDefault();
-    if (!completingTask) return;
+    if (!completingTask || !uid) return;
     setSavingCompletion(true);
     setError(null);
     try {
-      const res = await authFetch(`/api/care/tasks/${completingTask.id}/complete`, {
-        method: 'POST',
-        body: JSON.stringify({ notes: completionNotes.trim() || null }),
-      });
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}));
-        throw new Error(b.error || 'Could not complete task.');
-      }
+      await completeCareTaskFs(uid, completingTask.id, completionNotes.trim() || null);
       setCompletingTask(null);
       setCompletionNotes('');
       setFeedback('Care task marked completed.');
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to complete task.');
+      setError(extractErrorMessage(err, 'Unable to complete task.'));
     } finally {
       setSavingCompletion(false);
     }
   };
 
   const handleReopenTask = async (task: CareTaskItem) => {
+    if (!uid) return;
     setError(null);
     try {
-      const res = await authFetch(`/api/care/tasks/${task.id}/reopen`, {
-        method: 'POST',
-      });
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}));
-        throw new Error(b.error || 'Could not reopen task.');
-      }
+      await reopenCareTaskAsPendingFs(uid, task.id);
       setFeedback(`Moved "${task.title}" back to pending.`);
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reopen task.');
+      setError(extractErrorMessage(err, 'Unable to reopen task.'));
     }
   };
 
   const handleToggleScheduleActive = async (schedule: CareScheduleItem) => {
+    if (!uid) return;
     setError(null);
     try {
-      const res = await authFetch(`/api/care/schedules/${schedule.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: !schedule.isActive }),
-      });
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}));
-        throw new Error(b.error || 'Could not update schedule.');
-      }
+      await updateCareScheduleFs(uid, schedule.id, { isActive: !schedule.isActive });
       setFeedback(
         schedule.isActive
           ? `Paused recurring schedule "${schedule.title}".`
@@ -267,7 +256,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       );
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update schedule.');
+      setError(extractErrorMessage(err, 'Unable to update schedule.'));
     }
   };
 
@@ -276,20 +265,13 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
     if (!editingCompletion) return;
     setError(null);
     try {
-      const res = await authFetch(`/api/care/completions/${editingCompletion.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ notes: editCompletionText.trim() || null }),
-      });
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}));
-        throw new Error(b.error || 'Could not update completion notes.');
-      }
+      await updateCompletionNotesFs(editingCompletion.id, editCompletionText.trim() || null);
       setEditingCompletion(null);
       setEditCompletionText('');
       setFeedback('Completion note updated.');
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save note.');
+      setError(extractErrorMessage(err, 'Unable to save note.'));
     }
   };
 
@@ -305,18 +287,11 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
   ) => {
     setError(null);
     try {
-      const res = await authFetch(`/api/care/reminders/${reminder.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ ...payload, timezone }),
-      });
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}));
-        throw new Error(b.error || 'Could not update reminder.');
-      }
+      await updateCareReminderFs(reminder.id, { ...payload, timezone });
       setFeedback(successMsg);
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update reminder.');
+      setError(extractErrorMessage(err, 'Unable to update reminder.'));
     }
   };
 
@@ -338,60 +313,48 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
   const handleCreateTemplate = async (e: FormEvent) => {
     e.preventDefault();
-    if (!tplTitle.trim()) return;
+    if (!tplTitle.trim() || !uid) return;
     setSavingTemplate(true);
     setError(null);
     try {
-      const res = await authFetch('/api/care/templates', {
-        method: 'POST',
-        body: JSON.stringify({
-          speciesCategory: tplCategory,
-          speciesName: tplSpeciesName.trim() || tplCategory,
-          taskType: tplTaskType,
-          title: tplTitle.trim(),
-          description: tplDescription.trim() || null,
-          defaultPriority: tplPriority,
-          suggestedFrequency: tplFrequency || null,
-        }),
+      await createCustomCareTemplateFs(uid, {
+        speciesCategory: tplCategory,
+        speciesName: tplSpeciesName.trim() || tplCategory,
+        taskType: tplTaskType,
+        title: tplTitle.trim(),
+        description: tplDescription.trim() || null,
+        defaultPriority: tplPriority,
+        suggestedFrequency: tplFrequency || null,
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || 'Could not save custom template.');
-      }
       setTplTitle('');
       setTplDescription('');
       setShowTemplateCreator(false);
       setFeedback('Custom care template saved.');
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save template.');
+      setError(extractErrorMessage(err, 'Unable to save template.'));
     } finally {
       setSavingTemplate(false);
     }
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !uid) return;
     setDeleting(true);
     setError(null);
     try {
-      const endpoint =
-        deleteTarget.kind === 'task'
-          ? `/api/care/tasks/${deleteTarget.id}`
-          : deleteTarget.kind === 'schedule'
-            ? `/api/care/schedules/${deleteTarget.id}`
-            : `/api/care/templates/${deleteTarget.id}`;
-
-      const res = await authFetch(endpoint, { method: 'DELETE' });
-      if (!res.ok) {
-        const b = await res.json().catch(() => ({}));
-        throw new Error(b.error || 'Could not delete item.');
+      if (deleteTarget.kind === 'task') {
+        await deleteCareTaskFs(uid, deleteTarget.id);
+      } else if (deleteTarget.kind === 'schedule') {
+        await deleteCareScheduleFs(uid, deleteTarget.id);
+      } else {
+        await deleteCustomCareTemplateFs(deleteTarget.id);
       }
       setDeleteTarget(null);
       setFeedback(`Deleted "${deleteTarget.label}".`);
       await loadPlanner();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete item.');
+      setError(extractErrorMessage(err, 'Unable to delete item.'));
     } finally {
       setDeleting(false);
     }
@@ -1460,8 +1423,8 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
         <div className="space-y-6">
           <div className="bg-[#FAFBF9] border border-slate-200 rounded-2xl p-4 text-xs text-slate-600">
             In-app reminders track upcoming and overdue care tasks directly in your Smart Care
-            Planner. Reminder preferences (`in_app`, `push`, `email` channel support) are stored in
-            PostgreSQL to support future push and email delivery without blocking current
+            Planner. Reminder preferences (`in_app`, `push`, `email` channel support) are persisted
+            to your account to support future push and email delivery without blocking current
             in-app alerts.
           </div>
 

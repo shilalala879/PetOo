@@ -21,11 +21,17 @@ import { PetFormView } from '../../components/pets/PetFormView';
 import { PetProfileView } from '../../components/pets/PetProfileView';
 import { getCategoryIcon, PetAvatar } from '../../components/SpeciesIllustration';
 import { useAuth } from '../../context/AuthContext';
-import { authFetch } from '../../lib/firebase';
+import { extractErrorMessage } from '../../lib/firebase';
+import {
+  getFirestoreDashboardOverview,
+  getOwnerPetByIdFs,
+  listOwnerPetsFs,
+  listPetSpeciesCatalogFs,
+  listPlatformSpeciesFs,
+} from '../../lib/firestore-service';
 import {
   ANIMAL_CATEGORIES,
   type DashboardOverviewData,
-  type PetDetailResponse,
   type PetRecord,
   type PetsListResponse,
   type PetSpeciesCatalogItem,
@@ -56,25 +62,28 @@ function EditPetRoute({
   onCancel: (petId: string) => void;
 }) {
   const { petId } = useParams<{ petId: string }>();
+  const { profile } = useAuth();
+  const uid = profile?.user.firebaseUid;
   const [pet, setPet] = useState<PetRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!petId) return;
+    if (!petId || !uid) return;
     let active = true;
     setLoading(true);
-    authFetch(`/api/pets/${petId}`)
-      .then(async (res) => {
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error || 'Could not load pet profile.');
-        return body as PetDetailResponse;
-      })
+    setError(null);
+    getOwnerPetByIdFs(uid, petId)
       .then((detail) => {
-        if (active) setPet(detail.pet);
+        if (!active) return;
+        if (!detail) {
+          setError('Pet profile could not be found.');
+        } else {
+          setPet(detail.pet);
+        }
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load pet.');
+        if (active) setError(extractErrorMessage(err, 'Unable to load pet.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -83,7 +92,7 @@ function EditPetRoute({
     return () => {
       active = false;
     };
-  }, [petId]);
+  }, [petId, uid]);
 
   if (!petId) {
     return <Navigate to="/dashboard/owner/pets" replace />;
@@ -186,37 +195,29 @@ export function PetOwnerDashboard() {
     }
   };
 
+  const ownerUser = profile?.user;
+  const uid = ownerUser?.firebaseUid;
+
   // Load initial overview + species directory + Phase 2 dynamic species catalog + unfiltered pets for planner
   const loadFoundationData = useCallback(async () => {
+    if (!ownerUser || !uid) return;
     try {
-      const [ovRes, spRes, catalogRes, allPetsRes] = await Promise.all([
-        authFetch('/api/dashboard/overview'),
-        fetch('/api/species'),
-        authFetch('/api/pet-species'),
-        authFetch('/api/pets'),
+      const [ovData, spList, catalogList, allPetsResult] = await Promise.all([
+        getFirestoreDashboardOverview(ownerUser),
+        listPlatformSpeciesFs(),
+        listPetSpeciesCatalogFs(uid),
+        listOwnerPetsFs(uid),
       ]);
-      if (ovRes.ok) {
-        const ovData = await ovRes.json();
-        setOverview(ovData.overview);
-      }
-      if (spRes.ok) {
-        const spData = await spRes.json();
-        setSpeciesList(spData.species ?? []);
-      }
-      if (catalogRes.ok) {
-        const catData = await catalogRes.json();
-        setSpeciesCatalog(catData.species ?? []);
-      }
-      if (allPetsRes.ok) {
-        const pData = (await allPetsRes.json()) as PetsListResponse;
-        setAllPets(pData.pets ?? []);
-      }
+      setOverview(ovData);
+      setSpeciesList(spList);
+      setSpeciesCatalog(catalogList);
+      setAllPets(allPetsResult.pets);
     } catch (err) {
       console.error('Failed to load owner dashboard overview:', err);
     } finally {
       setLoadingOverview(false);
     }
-  }, []);
+  }, [ownerUser, uid]);
 
   useEffect(() => {
     loadFoundationData();
@@ -224,33 +225,31 @@ export function PetOwnerDashboard() {
 
   // Load owner pets whenever filters or refreshTick change
   useEffect(() => {
+    if (!uid) return;
     let active = true;
     const timer = window.setTimeout(
       async () => {
         setLoadingPets(true);
         setPetsError(null);
         try {
-          const params = new URLSearchParams();
-          if (searchQuery.trim()) params.set('search', searchQuery.trim());
-          if (selectedCategory !== 'All') params.set('category', selectedCategory);
-          if (selectedStatus !== 'All') params.set('status', selectedStatus);
-          const qs = params.toString();
-
-          const res = await authFetch(`/api/pets${qs ? `?${qs}` : ''}`);
-          const body = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(body.error || 'Could not load pets.');
-          }
+          const hasFilter =
+            Boolean(searchQuery.trim()) ||
+            selectedCategory !== 'All' ||
+            selectedStatus !== 'All';
+          const typed = await listOwnerPetsFs(uid, {
+            search: searchQuery.trim() || undefined,
+            category: selectedCategory !== 'All' ? selectedCategory : undefined,
+            status: selectedStatus !== 'All' ? selectedStatus : undefined,
+          });
           if (active) {
-            const typed = body as PetsListResponse;
             setPetsData(typed);
-            if (!qs) {
+            if (!hasFilter) {
               setAllPets(typed.pets);
             }
           }
         } catch (err) {
           if (active) {
-            setPetsError(err instanceof Error ? err.message : 'Unable to load pets.');
+            setPetsError(extractErrorMessage(err, 'Unable to load pets.'));
           }
         } finally {
           if (active) setLoadingPets(false);
@@ -263,7 +262,7 @@ export function PetOwnerDashboard() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [searchQuery, selectedCategory, selectedStatus, refreshTick]);
+  }, [uid, searchQuery, selectedCategory, selectedStatus, refreshTick]);
 
   const triggerRefresh = () => setRefreshTick((t) => t + 1);
 
@@ -456,7 +455,7 @@ export function PetOwnerDashboard() {
                       Supported Species Directory
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Species-flexible categories backed by PostgreSQL, plus custom species support.
+                      Species-flexible categories synced across your workspace, plus custom species support.
                     </p>
                   </div>
                   <button
@@ -613,7 +612,7 @@ export function PetOwnerDashboard() {
             <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
               <h2 className="font-display text-xl font-semibold text-slate-900">Notifications</h2>
               <p className="mt-1 text-sm text-slate-600">
-                Account and onboarding updates synced from PostgreSQL.
+                Account and onboarding updates synced to your profile.
               </p>
               <div className="mt-6 divide-y divide-slate-100">
                 {notifications.length === 0 ? (

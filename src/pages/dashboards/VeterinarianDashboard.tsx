@@ -14,7 +14,8 @@ import {
 import { AccountSettingsPanel, PhaseModuleNotice } from '../../components/AccountSettingsPanel';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
 import { useAuth } from '../../context/AuthContext';
-import { authFetch } from '../../lib/firebase';
+import { auth, extractErrorMessage } from '../../lib/firebase';
+import { updateFirestoreProfile } from '../../lib/firestore-service';
 
 const VET_NAV: DashboardNavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -48,28 +49,22 @@ export function VeterinarianDashboard() {
 
   const handleSaveClinic = async (e: FormEvent) => {
     e.preventDefault();
+    if (!auth.currentUser) return;
     setSaving(true);
     setSavedMsg(null);
     setError(null);
     try {
-      const response = await authFetch('/api/profile', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          clinicName,
-          licenseNumber,
-          specialization,
-          city,
-          bio,
-        }),
+      await updateFirestoreProfile(auth.currentUser, {
+        clinicName,
+        licenseNumber,
+        specialization,
+        city,
+        bio,
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error || 'Could not update clinic profile.');
-      }
       await refreshProfile();
       setSavedMsg('Veterinary and clinic profile updated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed.');
+      setError(extractErrorMessage(err, 'Update failed.'));
     } finally {
       setSaving(false);
     }
@@ -185,7 +180,7 @@ export function VeterinarianDashboard() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
           <h2 className="font-display text-xl font-semibold text-slate-900">Clinic &amp; Credential Profile</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Updates are saved directly to PostgreSQL and reviewed in the Administrator Verification queue.
+            Updates are saved directly to Cloud Firestore and reviewed in the Administrator Verification queue.
           </p>
 
           <form onSubmit={handleSaveClinic} className="mt-6 space-y-4 max-w-xl">
