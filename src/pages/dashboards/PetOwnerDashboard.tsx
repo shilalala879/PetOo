@@ -14,6 +14,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { AccountSettingsPanel, PhaseModuleNotice } from '../../components/AccountSettingsPanel';
+import { PetOoAssistantSection } from '../../components/ai/PetOoAssistantSection';
 import { CarePlannerSection } from '../../components/care/CarePlannerSection';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
 import { MyPetsSection } from '../../components/pets/MyPetsSection';
@@ -44,7 +45,7 @@ const OWNER_NAV: DashboardNavItem[] = [
   { id: 'planner', label: 'Smart Care Planner', icon: CalendarClock },
   { id: 'records', label: 'Health Records', icon: FileHeart },
   { id: 'appointments', label: 'Appointments', icon: Stethoscope },
-  { id: 'assistant', label: 'AI Pet Assistant', icon: Sparkles },
+  { id: 'assistant', label: 'PetOo AI Assistant', icon: Sparkles },
   { id: 'services', label: 'Discover Services', icon: Compass },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -587,10 +588,10 @@ export function PetOwnerDashboard() {
         <Route
           path="assistant"
           element={
-            <PhaseModuleNotice
-              title="AI Pet Assistant"
-              description="Server-side Gemini AI guidance tailored to your pet's species, age, and logged care routines."
-              databaseModel="ai_conversations"
+            <PetOoAssistantSection
+              pets={allPets}
+              onBackToDashboard={() => navigate('/dashboard/owner')}
+              onAddPet={() => navigate('/dashboard/owner/pets/new')}
             />
           }
         />

@@ -301,12 +301,21 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
       'care_schedules',
       'care_tasks',
       'care_task_completions',
+      'pet_health_records',
+      'vaccinations',
     ]) {
       const rows = getRows(childTable);
       memoryStore.set(
         childTable,
         rows.filter((r) => !deletedIds.has(r['petId'])),
       );
+    }
+    for (const setNullTable of ['ai_conversations', 'ai_pet_context_logs']) {
+      for (const row of getRows(setNullTable)) {
+        if (deletedIds.has(row['petId'])) {
+          row['petId'] = null;
+        }
+      }
     }
   } else if (tableName === 'care_tasks') {
     for (const childTable of ['care_reminders', 'care_task_completions']) {
@@ -321,6 +330,19 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
     for (const t of taskRows) {
       if (deletedIds.has(t['scheduleId'])) {
         t['scheduleId'] = null;
+      }
+    }
+  } else if (tableName === 'ai_conversations') {
+    const msgRows = getRows('ai_messages');
+    memoryStore.set(
+      'ai_messages',
+      msgRows.filter((r) => !deletedIds.has(r['conversationId'])),
+    );
+    for (const setNullTable of ['ai_usage_logs', 'ai_pet_context_logs']) {
+      for (const row of getRows(setNullTable)) {
+        if (deletedIds.has(row['conversationId'])) {
+          row['conversationId'] = null;
+        }
       }
     }
   }

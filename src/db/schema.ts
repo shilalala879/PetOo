@@ -570,20 +570,99 @@ export const notifications = pgTable(
   (table) => [index('notifications_user_idx').on(table.userId)],
 );
 
+export interface AiMessageContextSummary {
+  mode?: 'pet' | 'general';
+  petId?: string | null;
+  petName?: string | null;
+  petCategory?: string | null;
+  petSpecies?: string | null;
+  sourcesUsed?: string[];
+  hasVetRecords?: boolean;
+  hasOwnerNotes?: boolean;
+}
+
 export const aiConversations = pgTable(
   'ai_conversations',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id')
-      .references(() => users.id, { onDelete: 'cascade' })
-      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
     petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
-    title: text('title').notNull().default('Pet Care Consultation'),
-    messagesJson: jsonb('messages_json').$type<Array<{ role: string; text: string; at: string }>>().default([]).notNull(),
+    conversationTitle: text('conversation_title').notNull().default('New Pet Care Chat'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('ai_conversations_user_idx').on(table.userId)],
+  (table) => [
+    index('ai_conversations_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('ai_conversations_pet_idx').on(table.petId),
+    index('ai_conversations_updated_at_idx').on(table.updatedAt),
+  ],
+);
+
+export const aiMessages = pgTable(
+  'ai_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    conversationId: uuid('conversation_id')
+      .references(() => aiConversations.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    role: text('role').notNull(),
+    messageContent: text('message_content').notNull(),
+    contextSummary: jsonb('context_summary')
+      .$type<AiMessageContextSummary>()
+      .default({})
+      .notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ai_messages_conversation_idx').on(table.conversationId),
+    index('ai_messages_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('ai_messages_created_at_idx').on(table.createdAt),
+  ],
+);
+
+export const aiUsageLogs = pgTable(
+  'ai_usage_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    conversationId: uuid('conversation_id').references(() => aiConversations.id, {
+      onDelete: 'set null',
+    }),
+    modelName: text('model_name').notNull(),
+    requestStatus: text('request_status').notNull(),
+    inputTokenCount: integer('input_token_count'),
+    outputTokenCount: integer('output_token_count'),
+    latencyMs: integer('latency_ms'),
+    errorCode: text('error_code'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ai_usage_logs_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('ai_usage_logs_conversation_idx').on(table.conversationId),
+  ],
+);
+
+export const aiPetContextLogs = pgTable(
+  'ai_pet_context_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    conversationId: uuid('conversation_id').references(() => aiConversations.id, {
+      onDelete: 'set null',
+    }),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    contextCategories: jsonb('context_categories').$type<string[]>().default([]).notNull(),
+    includedPetProfile: boolean('included_pet_profile').notNull().default(false),
+    includedCarePlanner: boolean('included_care_planner').notNull().default(false),
+    includedHealthRecords: boolean('included_health_records').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('ai_pet_context_logs_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('ai_pet_context_logs_pet_idx').on(table.petId),
+    index('ai_pet_context_logs_conversation_idx').on(table.conversationId),
+  ],
 );
 
 export const platformSettings = pgTable('platform_settings', {
@@ -613,7 +692,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   businesses: many(businesses),
   notifications: many(notifications),
-  aiConversations: many(aiConversations),
 }));
 
 export const veterinariansRelations = relations(veterinarians, ({ one }) => ({

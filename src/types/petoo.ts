@@ -357,3 +357,55 @@ export interface CarePlannerDashboardResponse {
   };
 }
 
+// ============================================================================
+// PHASE 5: PETOO AI ASSISTANT TYPES
+// ============================================================================
+
+export interface AiContextSummary {
+  mode?: 'pet' | 'general';
+  petId?: string | null;
+  petName?: string | null;
+  petCategory?: string | null;
+  petSpecies?: string | null;
+  sourcesUsed?: string[];
+  hasVetRecords?: boolean;
+  hasOwnerNotes?: boolean;
+}
+
+export interface AiConversationItem {
+  id: string;
+  ownerFirebaseUid: string;
+  petId: string | null;
+  conversationTitle: string;
+  petName: string | null;
+  petCategory: string | null;
+  petSpecies: string | null;
+  messageCount: number;
+  lastMessagePreview: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiMessageItem {
+  id: string;
+  conversationId: string;
+  ownerFirebaseUid: string;
+  role: 'user' | 'assistant';
+  messageContent: string;
+  contextSummary: AiContextSummary;
+  createdAt: string;
+}
+
+export interface AiConversationDetailResponse {
+  conversation: AiConversationItem;
+  messages: AiMessageItem[];
+}
+
+export interface AiChatResponse {
+  conversation: AiConversationItem;
+  userMessage: AiMessageItem;
+  assistantMessage: AiMessageItem;
+  contextSummary: AiContextSummary;
+}
+
+

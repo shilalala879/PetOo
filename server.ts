@@ -62,6 +62,26 @@ import {
   uploadPetMediaObject,
   verifySignedMediaRequest,
 } from './src/lib/storage.ts';
+import {
+  AiAuthorizationError,
+  AiNotFoundError,
+  AiValidationError,
+  clearAiConversation,
+  createAiConversation,
+  deleteAiConversation,
+  ensureOwnerUserForAi,
+  getAiConversationDetail,
+  listAiConversations,
+  logRateLimitedAttempt,
+  renameAiConversation,
+  sendAiChatMessage,
+  syncOwnerWorkspaceSnapshot,
+} from './src/db/ai.ts';
+import {
+  GeminiConfigError,
+  GeminiTimeoutError,
+  GeminiUpstreamError,
+} from './src/lib/gemini.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,7 +94,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // Public health check (no eager DB startup probes)
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'PetOo API', phase: 3 });
+  res.json({ status: 'ok', service: 'PetOo API', phase: 5 });
 });
 
 // Public species directory from PostgreSQL
@@ -1509,6 +1529,327 @@ app.patch(
     }
   },
 );
+
+// ============================================================================
+// PHASE 5: PETOO AI ASSISTANT (SERVER-SIDE GEMINI + PERSONALIZED CONTEXT)
+// ============================================================================
+
+const AI_RATE_WINDOW_MS = 60_000;
+const AI_RATE_MAX_REQUESTS = 15;
+const aiRateBuckets = new Map<string, number[]>();
+
+function checkAiRateLimit(firebaseUid: string): boolean {
+  const now = Date.now();
+  const cutoff = now - AI_RATE_WINDOW_MS;
+  const timestamps = (aiRateBuckets.get(firebaseUid) ?? []).filter((t) => t > cutoff);
+  if (timestamps.length >= AI_RATE_MAX_REQUESTS) {
+    aiRateBuckets.set(firebaseUid, timestamps);
+    return false;
+  }
+  timestamps.push(now);
+  aiRateBuckets.set(firebaseUid, timestamps);
+  // Periodic pruning if map grows
+  if (aiRateBuckets.size > 500) {
+    for (const [k, list] of aiRateBuckets.entries()) {
+      if (list.every((t) => t <= cutoff)) aiRateBuckets.delete(k);
+    }
+  }
+  return true;
+}
+
+function handleAiErrorResponse(res: express.Response, error: unknown) {
+  if (
+    error instanceof AiAuthorizationError ||
+    error instanceof AiNotFoundError ||
+    error instanceof AiValidationError
+  ) {
+    res.status(error.statusCode).json({
+      error: error.message,
+      retryable: false,
+    });
+    return;
+  }
+  if (error instanceof GeminiConfigError) {
+    res.status(503).json({
+      error: error.message,
+      code: error.code,
+      retryable: false,
+    });
+    return;
+  }
+  if (error instanceof GeminiTimeoutError) {
+    res.status(504).json({
+      error: error.message,
+      code: error.code,
+      retryable: true,
+    });
+    return;
+  }
+  if (error instanceof GeminiUpstreamError) {
+    res.status(error.statusCode).json({
+      error: error.message,
+      code: error.code,
+      retryable: error.retryable,
+    });
+    return;
+  }
+
+  const message =
+    error instanceof Error ? error.message : 'Unable to process AI assistant request.';
+  res.status(500).json({
+    error: message,
+    retryable: true,
+  });
+}
+
+const aiSyncWorkspaceSchema = z.object({
+  pets: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        name: z.string().trim().min(1).max(100),
+        category: z.string().trim().min(1).max(80),
+        species: z.string().trim().min(1).max(100),
+        breed: z.string().trim().max(120).nullable().optional(),
+        gender: z.string().trim().max(40).nullable().optional(),
+        dateOfBirth: z.string().trim().max(30).nullable().optional(),
+        approximateAge: z.string().trim().max(60).nullable().optional(),
+        color: z.string().trim().max(80).nullable().optional(),
+        weight: z.string().trim().max(40).nullable().optional(),
+        foodPreferences: z.string().trim().max(500).nullable().optional(),
+        dietaryRestrictions: z.string().trim().max(500).nullable().optional(),
+        allergies: z.string().trim().max(500).nullable().optional(),
+        specialCareRequirements: z.string().trim().max(1000).nullable().optional(),
+        activityLevel: z.string().trim().max(60).nullable().optional(),
+        description: z.string().trim().max(2000).nullable().optional(),
+        sterilizationStatus: z.string().trim().max(60).nullable().optional(),
+        petStatus: z.string().trim().max(40).optional(),
+      }),
+    )
+    .max(50),
+  careSchedules: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        petId: z.string().uuid(),
+        title: z.string().trim().min(1).max(140),
+        description: z.string().trim().max(1500).nullable().optional(),
+        taskType: z.string().trim().min(1).max(80),
+        scheduledTime: z.string().trim().max(20).nullable().optional(),
+        priority: z.string().trim().max(20).optional(),
+        repeatFrequency: z.string().trim().min(1).max(40),
+        startDate: z.string().trim().min(8).max(20),
+        endDate: z.string().trim().max(20).nullable().optional(),
+        timezone: z.string().trim().max(80).optional(),
+        isActive: z.boolean(),
+      }),
+    )
+    .max(60)
+    .optional(),
+  careTasks: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        petId: z.string().uuid(),
+        title: z.string().trim().min(1).max(140),
+        description: z.string().trim().max(1500).nullable().optional(),
+        taskType: z.string().trim().min(1).max(80),
+        scheduledDate: z.string().trim().min(8).max(20),
+        scheduledTime: z.string().trim().max(20).nullable().optional(),
+        timezone: z.string().trim().max(80).optional(),
+        priority: z.string().trim().max(20).optional(),
+        status: z.enum(['pending', 'completed']).optional(),
+      }),
+    )
+    .max(150)
+    .optional(),
+  careCompletions: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        taskId: z.string().uuid(),
+        petId: z.string().uuid(),
+        completedAt: z.string().trim().min(4).max(60),
+        notes: z.string().trim().max(1500).nullable().optional(),
+      }),
+    )
+    .max(100)
+    .optional(),
+});
+
+const aiConversationCreateSchema = z.object({
+  petId: z.string().uuid().nullable().optional(),
+  title: z.string().trim().min(1).max(120).optional(),
+});
+
+const aiConversationRenameSchema = z.object({
+  title: z.string().trim().min(1, 'Conversation title cannot be empty.').max(120),
+});
+
+const aiChatSchema = z.object({
+  conversationId: z.string().uuid().nullable().optional(),
+  petId: z.string().uuid().nullable().optional(),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Please enter a question before sending.')
+    .max(2000, 'Questions must be 2,000 characters or fewer.'),
+  timezone: z.string().trim().max(80).optional(),
+});
+
+app.post('/api/ai/sync-workspace', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = aiSyncWorkspaceSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid sync payload.' });
+    return;
+  }
+
+  try {
+    const result = await syncOwnerWorkspaceSnapshot(req.user!, parsed.data);
+    res.json(result);
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.get('/api/ai/conversations', requireAuth, async (req: AuthRequest, res) => {
+  const petIdQuery = typeof req.query['petId'] === 'string' ? req.query['petId'].trim() : '';
+  if (petIdQuery && petIdQuery !== 'all') {
+    const idCheck = uuidParamSchema.safeParse(petIdQuery);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid pet filter identifier.' });
+      return;
+    }
+  }
+
+  try {
+    await ensureOwnerUserForAi(req.user!);
+    const conversations = await listAiConversations(
+      req.user!.uid,
+      petIdQuery && petIdQuery !== 'all' ? petIdQuery : undefined,
+    );
+    res.json({ conversations });
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.post('/api/ai/conversations', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = aiConversationCreateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid conversation data.' });
+    return;
+  }
+
+  try {
+    await ensureOwnerUserForAi(req.user!);
+    const conversation = await createAiConversation(req.user!.uid, parsed.data);
+    res.status(201).json({ conversation });
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.get('/api/ai/conversations/:id', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid conversation identifier.' });
+    return;
+  }
+
+  try {
+    await ensureOwnerUserForAi(req.user!);
+    const detail = await getAiConversationDetail(req.user!.uid, idCheck.data);
+    res.json(detail);
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.patch('/api/ai/conversations/:id', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid conversation identifier.' });
+    return;
+  }
+
+  const parsed = aiConversationRenameSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid title.' });
+    return;
+  }
+
+  try {
+    await ensureOwnerUserForAi(req.user!);
+    const conversation = await renameAiConversation(req.user!.uid, idCheck.data, parsed.data.title);
+    res.json({ conversation });
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.post('/api/ai/conversations/:id/clear', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid conversation identifier.' });
+    return;
+  }
+
+  try {
+    await ensureOwnerUserForAi(req.user!);
+    const conversation = await clearAiConversation(req.user!.uid, idCheck.data);
+    res.json({ conversation, cleared: true });
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.delete('/api/ai/conversations/:id', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid conversation identifier.' });
+    return;
+  }
+
+  try {
+    await ensureOwnerUserForAi(req.user!);
+    const result = await deleteAiConversation(req.user!.uid, idCheck.data);
+    res.json(result);
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
+
+app.post('/api/ai/chat', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = aiChatSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid chat message.' });
+    return;
+  }
+
+  if (!checkAiRateLimit(req.user!.uid)) {
+    await logRateLimitedAttempt(req.user!.uid, parsed.data.conversationId);
+    res.status(429).json({
+      error: 'You are sending questions too quickly. Please wait a few seconds and try again.',
+      code: 'RATE_LIMITED',
+      retryable: true,
+    });
+    return;
+  }
+
+  try {
+    const result = await sendAiChatMessage({
+      decodedToken: req.user!,
+      conversationId: parsed.data.conversationId,
+      petId: parsed.data.petId,
+      message: parsed.data.message,
+      timezone: parsed.data.timezone,
+    });
+    res.json(result);
+  } catch (error) {
+    handleAiErrorResponse(res, error);
+  }
+});
 
 async function startServer() {
   if (process.env['NODE_ENV'] !== 'production') {
