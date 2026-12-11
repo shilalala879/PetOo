@@ -1,9 +1,27 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
+import fs from 'fs';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema.ts';
+import { createMockDb } from './mock-db.ts';
 
 declare global {
   var _postgresPool: Pool | undefined;
+}
+
+function isDatabaseConfigured(): boolean {
+  const host = process.env['SQL_HOST']?.trim();
+  const user = process.env['SQL_USER']?.trim();
+  const dbName = process.env['SQL_DB_NAME']?.trim();
+  const password = process.env['SQL_PASSWORD']?.trim();
+
+  if (!host || !user || !dbName) return false;
+  if (host === '/app/cloudsql/project:region:instance' || password === 'MY_SQL_PASSWORD') {
+    return false;
+  }
+  if (host.startsWith('/') && !fs.existsSync(host)) {
+    return false;
+  }
+  return true;
 }
 
 export const createPool = () => {
@@ -24,5 +42,19 @@ export const createPool = () => {
   return global._postgresPool;
 };
 
-const pool = createPool();
-export const db = drizzle(pool, { schema });
+let db: NodePgDatabase<typeof schema>;
+
+if (isDatabaseConfigured()) {
+  try {
+    const pool = createPool();
+    db = drizzle(pool, { schema });
+  } catch {
+    console.warn('[AI Studio] Database not connected — using in-memory store');
+    db = createMockDb() as unknown as NodePgDatabase<typeof schema>;
+  }
+} else {
+  console.warn('[AI Studio] Database not provisioned — using in-memory store');
+  db = createMockDb() as unknown as NodePgDatabase<typeof schema>;
+}
+
+export { db };
