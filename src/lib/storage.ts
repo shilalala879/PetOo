@@ -159,6 +159,52 @@ export async function uploadPetMediaObject(params: {
   return { storagePath };
 }
 
+export async function uploadScopedMediaObject(params: {
+  ownerFirebaseUid: string;
+  scope: 'vet-credentials' | 'vet-photos' | 'consultations' | 'prescriptions';
+  entityId: string;
+  buffer: Buffer;
+  mimeType: string;
+}): Promise<{ storagePath: string }> {
+  const safeUid = params.ownerFirebaseUid.replace(/[^a-zA-Z0-9_-]/g, '');
+  const safeEntityId = params.entityId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const extMap: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'application/pdf': 'pdf',
+  };
+  const ext = extMap[params.mimeType] || 'bin';
+  const storagePath = `portal/${params.scope}/${safeUid}/${safeEntityId}/${crypto.randomUUID()}.${ext}`;
+
+  if (isSupabaseStorageConfigured()) {
+    await ensureSupabaseBucket();
+    const supabase = getSupabaseAdminClient();
+    const { error } = await supabase.storage
+      .from(PET_MEDIA_BUCKET)
+      .upload(storagePath, params.buffer, {
+        contentType: params.mimeType,
+        upsert: false,
+      });
+    if (error) {
+      console.error('Supabase Storage upload error:', error);
+      throw new Error('Failed to upload file to Supabase Storage.');
+    }
+    return { storagePath };
+  }
+
+  await db.insert(storageObjects).values({
+    storagePath,
+    ownerFirebaseUid: params.ownerFirebaseUid,
+    mimeType: params.mimeType,
+    byteSize: params.buffer.length,
+    dataBase64: params.buffer.toString('base64'),
+  });
+
+  return { storagePath };
+}
+
 export async function deletePetMediaObject(storagePath: string): Promise<void> {
   if (!storagePath) return;
 

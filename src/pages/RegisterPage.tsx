@@ -25,7 +25,11 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   // Optional partner onboarding fields stored in PostgreSQL
+  const [phone, setPhone] = useState('');
+  const [qualification, setQualification] = useState('');
+  const [yearsExperience, setYearsExperience] = useState('');
   const [clinicName, setClinicName] = useState('');
+  const [clinicAddress, setClinicAddress] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
   const [specialization, setSpecialization] = useState('General Companion Medicine');
   const [businessName, setBusinessName] = useState('');
@@ -55,10 +59,14 @@ export function RegisterPage() {
   const buildOnboardingPayload = (fallbackName?: string) => ({
     fullName: fullName.trim() || fallbackName,
     requestedRole: role,
+    phone: phone.trim() || undefined,
     city: city.trim() || undefined,
     ...(role === 'veterinarian'
       ? {
+          qualification: qualification.trim() || undefined,
+          yearsExperience: yearsExperience ? Number(yearsExperience) : undefined,
           clinicName: clinicName.trim() || undefined,
+          clinicAddress: clinicAddress.trim() || undefined,
           licenseNumber: licenseNumber.trim() || undefined,
           specialization: specialization.trim() || undefined,
         }
@@ -280,17 +288,17 @@ export function RegisterPage() {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
-                  type="text"
-                  value={clinicName}
-                  onChange={(e) => setClinicName(e.target.value)}
-                  placeholder="Clinic Name (optional)"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Phone Number"
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
                 />
                 <input
                   type="text"
-                  value={licenseNumber}
-                  onChange={(e) => setLicenseNumber(e.target.value)}
-                  placeholder="Vet License # (optional)"
+                  value={qualification}
+                  onChange={(e) => setQualification(e.target.value)}
+                  placeholder="Qualification (e.g. DVM, BVSc)"
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
                 />
               </div>
@@ -303,6 +311,40 @@ export function RegisterPage() {
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
                 />
                 <input
+                  type="number"
+                  min={0}
+                  max={80}
+                  value={yearsExperience}
+                  onChange={(e) => setYearsExperience(e.target.value)}
+                  placeholder="Years of Experience"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={clinicName}
+                  onChange={(e) => setClinicName(e.target.value)}
+                  placeholder="Clinic / Hospital Name"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                />
+                <input
+                  type="text"
+                  value={licenseNumber}
+                  onChange={(e) => setLicenseNumber(e.target.value)}
+                  placeholder="Vet Registration / License #"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={clinicAddress}
+                  onChange={(e) => setClinicAddress(e.target.value)}
+                  placeholder="Clinic Street Address"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                />
+                <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -310,6 +352,9 @@ export function RegisterPage() {
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
                 />
               </div>
+              <p className="text-[11px] text-slate-600">
+                After registration, upload your profile photo and qualification/license documents inside My Profile to complete verification.
+              </p>
             </div>
           )}
 

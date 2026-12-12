@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { auth, extractErrorMessage, logOut } from '../lib/firebase';
+import { auth, authFetch, extractErrorMessage, logOut } from '../lib/firebase';
 import { getFirestoreUserProfile, syncFirestoreUser } from '../lib/firestore-service';
 import type { AuthMeResponse, UserRole } from '../types/petoo';
 
@@ -16,7 +16,10 @@ export interface SyncProfilePayload {
   fullName?: string;
   requestedRole?: 'pet_owner' | 'veterinarian' | 'business_owner';
   phone?: string;
+  qualification?: string;
+  yearsExperience?: number;
   clinicName?: string;
+  clinicAddress?: string;
   licenseNumber?: string;
   specialization?: string;
   businessName?: string;
@@ -67,6 +70,53 @@ export function getRoleLabel(role: UserRole): string {
   }
 }
 
+async function syncPostgresBackend(
+  user: FirebaseUser,
+  payload?: SyncProfilePayload,
+): Promise<void> {
+  try {
+    await authFetch('/api/auth/sync', {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: payload?.fullName || user.displayName || undefined,
+        requestedRole: payload?.requestedRole,
+        phone: payload?.phone,
+        clinicName: payload?.clinicName,
+        licenseNumber: payload?.licenseNumber,
+        specialization: payload?.specialization,
+        businessName: payload?.businessName,
+        businessType: payload?.businessType,
+        city: payload?.city,
+      }),
+    });
+
+    if (
+      payload?.requestedRole === 'veterinarian' &&
+      payload.clinicName &&
+      payload.licenseNumber &&
+      payload.specialization
+    ) {
+      await authFetch('/api/vet/onboarding', {
+        method: 'PUT',
+        body: JSON.stringify({
+          fullName: payload.fullName || user.displayName || 'Veterinarian',
+          email: user.email || undefined,
+          phone: payload.phone ?? null,
+          qualification: payload.qualification ?? null,
+          specialization: payload.specialization,
+          yearsExperience: payload.yearsExperience ?? 0,
+          licenseNumber: payload.licenseNumber,
+          clinicName: payload.clinicName,
+          clinicAddress: payload.clinicAddress ?? null,
+          city: payload.city ?? null,
+        }),
+      });
+    }
+  } catch (err) {
+    console.warn('Postgres profile sync notice:', err);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<AuthMeResponse | null>(null);
@@ -86,14 +136,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (pendingPayload) {
           pendingOnboardingRef.current = null;
         }
-        const data = pendingPayload
-          ? await syncFirestoreUser(user, pendingPayload)
-          : await getFirestoreUserProfile(user);
+        const [data] = await Promise.all([
+          pendingPayload
+            ? syncFirestoreUser(user, pendingPayload)
+            : getFirestoreUserProfile(user),
+          syncPostgresBackend(user, pendingPayload ?? undefined),
+        ]);
         setProfile(data);
         setError(null);
         return data;
       } catch (err) {
-        const msg = extractErrorMessage(err, 'Unable to load user profile from Firestore.');
+        const msg = extractErrorMessage(err, 'Unable to load user profile.');
         setError(msg);
         return null;
       }
@@ -134,7 +187,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!user) {
         throw new Error('You must be signed in to complete this action.');
       }
-      const data = await syncFirestoreUser(user, payload);
+      const [data] = await Promise.all([
+        syncFirestoreUser(user, payload),
+        syncPostgresBackend(user, payload),
+      ]);
       setProfile(data);
       return data;
     } catch (err) {

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   BarChart3,
   Building2,
+  ExternalLink,
+  FileText,
   LayoutDashboard,
   Plus,
   Settings,
@@ -23,7 +25,17 @@ import {
   listAdminVerificationQueuesFs,
   listPlatformSpeciesFs,
 } from '../../lib/firestore-service';
-import type { DashboardOverviewData, SpeciesItem, UserProfile, UserRole } from '../../types/petoo';
+import {
+  fetchAdminVetVerifications,
+  updateAdminVetVerification,
+} from '../../lib/vetPortalApi';
+import type {
+  DashboardOverviewData,
+  SpeciesItem,
+  UserProfile,
+  UserRole,
+  VetPortalProfile,
+} from '../../types/petoo';
 
 const ADMIN_NAV: DashboardNavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -34,17 +46,6 @@ const ADMIN_NAV: DashboardNavItem[] = [
   { id: 'platform', label: 'Platform Management', icon: Sliders },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
-
-interface AdminVetRow {
-  id: string;
-  userId: string;
-  fullName: string;
-  email: string;
-  licenseNumber: string | null;
-  specialization: string | null;
-  verificationStatus: 'pending' | 'verified' | 'rejected';
-  clinicName: string | null;
-}
 
 interface AdminBusinessRow {
   id: string;
@@ -70,7 +71,8 @@ export function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [overview, setOverview] = useState<DashboardOverviewData | null>(null);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
-  const [vets, setVets] = useState<AdminVetRow[]>([]);
+  const [vets, setVets] = useState<VetPortalProfile[]>([]);
+  const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
   const [businesses, setBusinesses] = useState<AdminBusinessRow[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiryRow[]>([]);
   const [speciesList, setSpeciesList] = useState<SpeciesItem[]>([]);
@@ -89,16 +91,17 @@ export function AdminDashboard() {
     if (!profile?.user) return;
     setLoading(true);
     try {
-      const [ovData, usersData, verData, spData] = await Promise.all([
+      const [ovData, usersData, verData, pgVetsRes, spData] = await Promise.all([
         getFirestoreDashboardOverview(profile.user),
         listAdminUsersFs(),
         listAdminVerificationQueuesFs(),
+        fetchAdminVetVerifications().catch(() => ({ veterinarians: [] as VetPortalProfile[] })),
         listPlatformSpeciesFs(),
       ]);
 
       setOverview(ovData);
       setUsersList(usersData);
-      setVets(verData.veterinarians);
+      setVets(pgVetsRes.veterinarians);
       setBusinesses(verData.businesses);
       setInquiries(verData.inquiries);
       setSpeciesList(spData);
@@ -138,10 +141,15 @@ export function AdminDashboard() {
     }
   };
 
-  const handleVerifyVet = async (vetId: string, status: 'verified' | 'rejected') => {
+  const handleVerifyVet = async (
+    vet: VetPortalProfile,
+    status: 'verified' | 'rejected',
+  ) => {
     setActionError(null);
     try {
-      await adminVerifyVeterinarianFs(vetId, status);
+      const reason = status === 'rejected' ? rejectionReasons[vet.id]?.trim() || null : null;
+      await updateAdminVetVerification(vet.id, status, reason);
+      await adminVerifyVeterinarianFs(vet.firebaseUid, status).catch(() => undefined);
       await loadAdminData();
     } catch (err) {
       setActionError(extractErrorMessage(err, 'Verification update failed.'));
@@ -307,39 +315,112 @@ export function AdminDashboard() {
             Veterinarian Verification Queue
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Review clinic licenses and approve qualified veterinarians.
+            Inspect veterinary degrees, registration numbers, clinic addresses, and uploaded verification documents before approving practitioners.
           </p>
           <div className="mt-6 divide-y divide-slate-100">
             {vets.length === 0 ? (
               <p className="text-sm text-slate-500 py-4">No veterinarian applications submitted yet.</p>
             ) : (
               vets.map((v) => (
-                <div key={v.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <p className="font-semibold text-slate-900">{v.fullName}</p>
-                    <p className="text-xs text-slate-500">
-                      {v.email} · {v.clinicName || 'Independent'} · License: {v.licenseNumber || 'Not provided'}
-                    </p>
-                    <p className="text-xs text-slate-600 mt-1">
-                      Status: <strong className="capitalize">{v.verificationStatus}</strong>
-                    </p>
+                <div key={v.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div className="flex items-start gap-3.5">
+                      {v.profilePhotoUrl ? (
+                        <img
+                          src={v.profilePhotoUrl}
+                          alt={v.fullName}
+                          className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-[#F2F6F3] border border-slate-200 flex items-center justify-center font-display font-bold text-teal-800 shrink-0">
+                          {v.fullName.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-slate-900">Dr. {v.fullName}</p>
+                          <span
+                            className={`px-2 py-0.5 text-[11px] font-semibold border rounded-md capitalize ${
+                              v.verificationStatus === 'verified'
+                                ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                                : v.verificationStatus === 'rejected'
+                                  ? 'text-red-800 bg-red-50 border-red-200'
+                                  : 'text-amber-800 bg-amber-50 border-amber-200'
+                            }`}
+                          >
+                            {v.verificationStatus}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          {v.email}
+                          {v.phone ? ` · ${v.phone}` : ''}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {v.qualification || 'Qualification not specified'} · {v.specialization} ·{' '}
+                          {v.yearsExperience} yrs experience
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Clinic: {v.clinicName || 'Not provided'}
+                          {v.clinicAddress ? ` (${v.clinicAddress})` : ''}
+                          {v.city ? ` · ${v.city}` : ''} · License:{' '}
+                          <span className="font-mono text-slate-800">
+                            {v.licenseNumber || 'Not provided'}
+                          </span>
+                        </p>
+                        {v.rejectionReason && (
+                          <p className="text-xs text-red-700">
+                            Rejection reason: {v.rejectionReason}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                      <input
+                        type="text"
+                        value={rejectionReasons[v.id] ?? ''}
+                        onChange={(e) =>
+                          setRejectionReasons((prev) => ({ ...prev, [v.id]: e.target.value }))
+                        }
+                        placeholder="Optional rejection reason..."
+                        className="px-3 py-1.5 text-xs bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleVerifyVet(v, 'verified')}
+                        className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVerifyVet(v, 'rejected')}
+                        className="px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 whitespace-nowrap cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyVet(v.id, 'verified')}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyVet(v.id, 'rejected')}
-                      className="px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                  </div>
+
+                  {v.documents && v.documents.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pl-0 sm:pl-16">
+                      {v.documents.map((doc) => (
+                        <a
+                          key={doc.id}
+                          href={doc.signedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>
+                            {doc.documentCategory}: {doc.documentName}
+                          </span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))
             )}

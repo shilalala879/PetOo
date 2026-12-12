@@ -491,20 +491,38 @@ export const appointments = pgTable(
     ownerId: uuid('owner_id')
       .references(() => users.id, { onDelete: 'cascade' })
       .notNull(),
-    veterinarianId: uuid('veterinarian_id')
-      .references(() => veterinarians.id, { onDelete: 'cascade' })
-      .notNull(),
+    veterinarianId: uuid('veterinarian_id').references(() => veterinarians.id, {
+      onDelete: 'set null',
+    }),
+    veterinarianProfileId: uuid('veterinarian_profile_id').references(
+      () => veterinarianProfiles.id,
+      { onDelete: 'cascade' },
+    ),
     clinicId: uuid('clinic_id').references(() => clinics.id, { onDelete: 'set null' }),
+    ownerFirebaseUid: text('owner_firebase_uid'),
+    vetFirebaseUid: text('vet_firebase_uid'),
+    appointmentDate: date('appointment_date', { mode: 'string' }),
+    startTime: time('start_time'),
+    endTime: time('end_time'),
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
+    timezone: text('timezone').notNull().default('UTC'),
     reason: text('reason').notNull(),
-    status: appointmentStatusEnum('status').notNull().default('scheduled'),
+    status: text('status').notNull().default('pending'),
     notes: text('notes'),
+    ownerNotes: text('owner_notes'),
+    vetNotes: text('vet_notes'),
+    rejectionReason: text('rejection_reason'),
+    cancellationReason: text('cancellation_reason'),
+    followUpRecommendedDate: date('follow_up_recommended_date', { mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('appointments_owner_idx').on(table.ownerId),
     index('appointments_vet_idx').on(table.veterinarianId),
+    index('appointments_vet_profile_idx').on(table.veterinarianProfileId, table.appointmentDate),
+    index('appointments_owner_uid_idx').on(table.ownerFirebaseUid),
+    index('appointments_vet_uid_idx').on(table.vetFirebaseUid),
   ],
 );
 
@@ -683,6 +701,347 @@ export const contactInquiries = pgTable('contact_inquiries', {
   message: text('message').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// ============================================================================
+// PHASE 6: VETERINARIAN PORTAL TABLES
+// ============================================================================
+
+export interface AttachedClinicalDocRef {
+  documentName: string;
+  storagePath: string;
+  mimeType: string;
+  byteSize: number;
+}
+
+export const veterinarianProfiles = pgTable(
+  'veterinarian_profiles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull()
+      .unique(),
+    veterinarianId: uuid('veterinarian_id')
+      .references(() => veterinarians.id, { onDelete: 'set null' })
+      .unique(),
+    firebaseUid: text('firebase_uid').notNull().unique(),
+    fullName: text('full_name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    qualification: text('qualification'),
+    specialization: text('specialization').notNull().default('General Companion Medicine'),
+    yearsExperience: integer('years_experience').notNull().default(0),
+    licenseNumber: text('license_number'),
+    clinicName: text('clinic_name'),
+    clinicAddress: text('clinic_address'),
+    city: text('city'),
+    profilePhotoPath: text('profile_photo_path'),
+    bio: text('bio'),
+    consultationFeeCents: integer('consultation_fee_cents'),
+    currency: text('currency').notNull().default('USD'),
+    supportedCategories: jsonb('supported_categories')
+      .$type<string[]>()
+      .default([
+        'Dogs',
+        'Cats',
+        'Birds',
+        'Fish & Aquatic',
+        'Rabbits',
+        'Hamsters',
+        'Other Small Mammals',
+        'Reptiles',
+        'Other Companion Animals',
+      ])
+      .notNull(),
+    verificationStatus: text('verification_status').notNull().default('pending'),
+    rejectionReason: text('rejection_reason'),
+    verifiedByAdminUid: text('verified_by_admin_uid'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('vet_profiles_status_idx').on(table.verificationStatus),
+    index('vet_profiles_city_idx').on(table.city),
+    index('vet_profiles_spec_idx').on(table.specialization),
+  ],
+);
+
+export const veterinarianDocuments = pgTable(
+  'veterinarian_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    documentCategory: text('document_category').notNull(),
+    documentName: text('document_name').notNull(),
+    storagePath: text('storage_path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    byteSize: integer('byte_size').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('vet_documents_profile_idx').on(table.veterinarianProfileId),
+    index('vet_documents_uid_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const veterinarianAvailability = pgTable(
+  'veterinarian_availability',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    vetFirebaseUid: text('vet_firebase_uid').notNull(),
+    dayOfWeek: integer('day_of_week'),
+    specificDate: date('specific_date', { mode: 'string' }),
+    startTime: time('start_time').notNull(),
+    endTime: time('end_time').notNull(),
+    slotDurationMinutes: integer('slot_duration_minutes').notNull().default(30),
+    timezone: text('timezone').notNull().default('UTC'),
+    isAvailable: boolean('is_available').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('vet_availability_profile_idx').on(table.veterinarianProfileId),
+    index('vet_availability_day_idx').on(table.dayOfWeek, table.specificDate),
+  ],
+);
+
+export const veterinarianPatientAccess = pgTable(
+  'veterinarian_patient_access',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    vetFirebaseUid: text('vet_firebase_uid').notNull(),
+    accessScope: text('access_scope').notNull().default('full_history'),
+    grantedVia: text('granted_via').notNull().default('owner_explicit'),
+    appointmentId: uuid('appointment_id'),
+    isActive: boolean('is_active').notNull().default(true),
+    grantedAt: timestamp('granted_at', { withTimezone: true }).defaultNow().notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('vet_patient_access_pet_vet_uidx').on(table.petId, table.veterinarianProfileId),
+    index('vet_patient_access_pet_idx').on(table.petId, table.isActive),
+    index('vet_patient_access_vet_idx').on(table.veterinarianProfileId, table.isActive),
+    index('vet_patient_access_owner_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const consultations = pgTable(
+  'consultations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    appointmentId: uuid('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    vetFirebaseUid: text('vet_firebase_uid').notNull(),
+    consultationDate: date('consultation_date', { mode: 'string' }).notNull(),
+    symptomsReported: text('symptoms_reported'),
+    clinicalObservations: text('clinical_observations').notNull(),
+    examinationNotes: text('examination_notes'),
+    diagnosis: text('diagnosis').notNull(),
+    treatmentPlan: text('treatment_plan').notNull(),
+    followUpRecommendations: text('follow_up_recommendations'),
+    followUpDate: date('follow_up_date', { mode: 'string' }),
+    attachedDocuments: jsonb('attached_documents')
+      .$type<AttachedClinicalDocRef[]>()
+      .default([])
+      .notNull(),
+    sharedWithOwner: boolean('shared_with_owner').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('consultations_pet_idx').on(table.petId),
+    index('consultations_vet_idx').on(table.veterinarianProfileId),
+    index('consultations_owner_idx').on(table.ownerFirebaseUid),
+    index('consultations_followup_idx').on(table.followUpDate),
+  ],
+);
+
+export const consultationNotes = pgTable(
+  'consultation_notes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    consultationId: uuid('consultation_id')
+      .references(() => consultations.id, { onDelete: 'cascade' })
+      .notNull(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    authorFirebaseUid: text('author_firebase_uid').notNull(),
+    noteType: text('note_type').notNull().default('clinical_addendum'),
+    noteText: text('note_text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('consultation_notes_consultation_idx').on(table.consultationId)],
+);
+
+export const prescriptions = pgTable(
+  'prescriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    consultationId: uuid('consultation_id').references(() => consultations.id, {
+      onDelete: 'set null',
+    }),
+    appointmentId: uuid('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    vetFirebaseUid: text('vet_firebase_uid').notNull(),
+    medicationName: text('medication_name').notNull(),
+    dosage: text('dosage').notNull(),
+    frequency: text('frequency').notNull(),
+    duration: text('duration').notNull(),
+    specialInstructions: text('special_instructions'),
+    documentStoragePath: text('document_storage_path'),
+    documentName: text('document_name'),
+    documentMimeType: text('document_mime_type'),
+    sharedWithOwner: boolean('shared_with_owner').notNull().default(true),
+    prescribedAt: timestamp('prescribed_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('prescriptions_pet_idx').on(table.petId),
+    index('prescriptions_vet_idx').on(table.veterinarianProfileId),
+    index('prescriptions_owner_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const petWeightHistory = pgTable(
+  'pet_weight_history',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    petId: uuid('pet_id')
+      .references(() => pets.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    recordedByFirebaseUid: text('recorded_by_firebase_uid').notNull(),
+    recordedByRole: text('recorded_by_role').notNull(),
+    weightLabel: text('weight_label').notNull(),
+    weightKg: numeric('weight_kg', { precision: 8, scale: 3 }),
+    notes: text('notes'),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('pet_weight_history_pet_idx').on(table.petId)],
+);
+
+export const veterinarianReviews = pgTable(
+  'veterinarian_reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    appointmentId: uuid('appointment_id')
+      .references(() => appointments.id, { onDelete: 'cascade' })
+      .notNull()
+      .unique(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    rating: integer('rating').notNull(),
+    reviewText: text('review_text'),
+    vetResponse: text('vet_response'),
+    vetRespondedAt: timestamp('vet_responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('vet_reviews_profile_idx').on(table.veterinarianProfileId)],
+);
+
+export const chatConversations = pgTable(
+  'chat_conversations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'cascade' })
+      .notNull(),
+    vetFirebaseUid: text('vet_firebase_uid').notNull(),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    appointmentId: uuid('appointment_id').references(() => appointments.id, {
+      onDelete: 'set null',
+    }),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('chat_conv_owner_vet_uidx').on(
+      table.ownerFirebaseUid,
+      table.veterinarianProfileId,
+    ),
+    index('chat_conv_owner_idx').on(table.ownerFirebaseUid),
+    index('chat_conv_vet_idx').on(table.vetFirebaseUid),
+  ],
+);
+
+export const chatMessages = pgTable(
+  'chat_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    conversationId: uuid('conversation_id')
+      .references(() => chatConversations.id, { onDelete: 'cascade' })
+      .notNull(),
+    senderFirebaseUid: text('sender_firebase_uid').notNull(),
+    senderRole: text('sender_role').notNull(),
+    messageText: text('message_text').notNull(),
+    isRead: boolean('is_read').notNull().default(false),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('chat_messages_conv_idx').on(table.conversationId)],
+);
+
+export const medicalRecordAuditLogs = pgTable(
+  'medical_record_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorFirebaseUid: text('actor_firebase_uid').notNull(),
+    actorRole: text('actor_role').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    action: text('action').notNull(),
+    summary: text('summary').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('medical_audit_pet_idx').on(table.petId),
+    index('medical_audit_actor_idx').on(table.actorFirebaseUid),
+  ],
+);
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   pets: many(pets),

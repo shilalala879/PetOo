@@ -82,6 +82,59 @@ import {
   GeminiTimeoutError,
   GeminiUpstreamError,
 } from './src/lib/gemini.ts';
+import { uploadScopedMediaObject } from './src/lib/storage.ts';
+import {
+  addVetCredentialDocument,
+  adminSetVetVerificationStatus,
+  deleteVetAvailabilitySlot,
+  deleteVetCredentialDocument,
+  getAvailableTimeSlotsForDate,
+  getPublicVerifiedVeterinarianDetail,
+  getVetDashboardOverview,
+  getVetPortalMe,
+  grantOrUpdatePatientAccess,
+  listOwnerAppointments,
+  listOwnerPatientAccessGrants,
+  listVerifiedVeterinarians,
+  listVetAppointments,
+  listVetAvailability,
+  listVetVerificationsForAdmin,
+  ownerCancelAppointment,
+  PortalAuthorizationError,
+  PortalConflictError,
+  PortalNotFoundError,
+  PortalValidationError,
+  requestAppointment,
+  requireVerifiedVetProfile,
+  revokePatientAccess,
+  setVetProfilePhoto,
+  syncOwnerPetsForPortal,
+  upsertVetOnboardingProfile,
+  vetUpdateAppointment,
+  createVetAvailabilitySlot,
+} from './src/db/vetPortal.ts';
+import {
+  addConsultationNote,
+  addOwnerHealthObservation,
+  addWeightHistoryEntry,
+  createConsultation,
+  createPrescription,
+  getConversationMessages,
+  getOrCreateChatConversation,
+  getVetAuthorizedPatientChart,
+  listChatConversationsForUser,
+  listOwnerPetHealthOverview,
+  listPortalNotifications,
+  listVetAuthorizedPatients,
+  listVetConsultations,
+  listVetOwnReviews,
+  listVetPrescriptions,
+  markAllPortalNotificationsRead,
+  recordVetVaccination,
+  respondToVetReview,
+  sendChatMessage,
+  submitAppointmentReview,
+} from './src/db/vetClinical.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -94,7 +147,7 @@ app.use(express.json({ limit: '1mb' }));
 
 // Public health check (no eager DB startup probes)
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'PetOo API', phase: 5 });
+  res.json({ status: 'ok', service: 'PetOo API', phase: 6 });
 });
 
 // Public species directory from PostgreSQL
@@ -1848,6 +1901,973 @@ app.post('/api/ai/chat', requireAuth, async (req: AuthRequest, res) => {
     res.json(result);
   } catch (error) {
     handleAiErrorResponse(res, error);
+  }
+});
+
+// ============================================================================
+// PHASE 6: VETERINARIAN PORTAL, APPOINTMENTS, CONSULTATIONS, PRESCRIPTIONS & CHAT
+// ============================================================================
+
+function handlePortalError(res: express.Response, error: unknown) {
+  if (
+    error instanceof PortalAuthorizationError ||
+    error instanceof PortalNotFoundError ||
+    error instanceof PortalValidationError ||
+    error instanceof PortalConflictError
+  ) {
+    res.status(error.statusCode).json({ error: error.message });
+    return;
+  }
+  const message =
+    error instanceof Error ? error.message : 'Unable to process veterinarian portal request.';
+  res.status(500).json({ error: message });
+}
+
+const vetOnboardingSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required.').max(120),
+  email: z.string().trim().email().max(180).optional(),
+  phone: z.string().trim().max(40).nullable().optional(),
+  qualification: z.string().trim().max(180).nullable().optional(),
+  specialization: z.string().trim().min(2, 'Specialization is required.').max(140),
+  yearsExperience: z.number().int().min(0).max(80),
+  licenseNumber: z.string().trim().min(2, 'License number is required.').max(100),
+  clinicName: z.string().trim().min(2, 'Clinic or hospital name is required.').max(160),
+  clinicAddress: z.string().trim().max(300).nullable().optional(),
+  city: z.string().trim().max(100).nullable().optional(),
+  bio: z.string().trim().max(2500).nullable().optional(),
+  consultationFeeCents: z.number().int().min(0).max(1000000).nullable().optional(),
+  currency: z.string().trim().min(3).max(6).optional(),
+  supportedCategories: z.array(z.string().trim().min(1).max(60)).max(15).optional(),
+});
+
+app.get('/api/vet/me', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const data = await getVetPortalMe(req.user!);
+    res.json(data);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.put('/api/vet/onboarding', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = vetOnboardingSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid onboarding details.' });
+    return;
+  }
+  try {
+    const profile = await upsertVetOnboardingProfile(req.user!, parsed.data);
+    res.json({ profile });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post(
+  '/api/vet/profile-photo',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    photoUploadMiddleware.single('photo')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Photo must be 5 MB or smaller.'
+              : 'Invalid photo upload request.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select an image file.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_IMAGE_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Unsupported image format. Allowed: JPEG, PNG, WebP, GIF.' });
+      return;
+    }
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'vet-photos',
+        entityId: req.user!.uid,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const profile = await setVetProfilePhoto(req.user!, uploaded.storagePath);
+      res.status(201).json({ profile });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.post(
+  '/api/vet/documents',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    documentUploadMiddleware.single('document')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Document must be 8 MB or smaller.'
+              : 'Invalid document upload request.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select a document to upload.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_DOCUMENT_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: PDF, JPEG, PNG, WebP.' });
+      return;
+    }
+    const rawCat = typeof req.body?.['documentCategory'] === 'string' ? req.body['documentCategory'] : 'license';
+    const documentCategory = (
+      ['qualification', 'license', 'profile_photo', 'other'].includes(rawCat) ? rawCat : 'license'
+    ) as 'qualification' | 'license' | 'profile_photo' | 'other';
+    const documentName =
+      typeof req.body?.['documentName'] === 'string' && req.body['documentName'].trim()
+        ? req.body['documentName'].trim().slice(0, 120)
+        : req.file.originalname.slice(0, 120);
+
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'vet-credentials',
+        entityId: documentCategory,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const document = await addVetCredentialDocument(req.user!, {
+        documentCategory,
+        documentName,
+        storagePath: uploaded.storagePath,
+        mimeType: detectedMime,
+        byteSize: req.file.size,
+      });
+      res.status(201).json({ document });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.delete('/api/vet/documents/:docId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['docId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid document identifier.' });
+    return;
+  }
+  try {
+    const deleted = await deleteVetCredentialDocument(req.user!, idCheck.data);
+    if (!deleted) {
+      res.status(404).json({ error: 'Document not found.' });
+      return;
+    }
+    res.json({ deleted: true });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Admin Veterinarian Verification Queue (PostgreSQL Authoritative)
+app.get('/api/admin/vet-verifications', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const profiles = await listVetVerificationsForAdmin();
+    res.json({ veterinarians: profiles });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const adminVetVerifySchema = z.object({
+  status: z.enum(['verified', 'rejected', 'pending']),
+  rejectionReason: z.string().trim().max(500).nullable().optional(),
+});
+
+app.patch(
+  '/api/admin/vet-verifications/:id',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid veterinarian profile identifier.' });
+      return;
+    }
+    const parsed = adminVetVerifySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid verification status payload.' });
+      return;
+    }
+    try {
+      const updated = await adminSetVetVerificationStatus({
+        profileId: idCheck.data,
+        adminFirebaseUid: req.user!.uid,
+        status: parsed.data.status,
+        rejectionReason: parsed.data.rejectionReason,
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'Veterinarian profile not found.' });
+        return;
+      }
+      res.json({ veterinarian: updated });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+// Veterinarian Dashboard & Verified Clinical Routes
+app.get('/api/vet/dashboard', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const dashboard = await getVetDashboardOverview(req.user!);
+    res.json(dashboard);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vet/availability', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { vetProfile } = await requireVerifiedVetProfile(req.user!);
+    const slots = await listVetAvailability(vetProfile.id);
+    res.json({ availability: slots });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const vetAvailabilitySchema = z.object({
+  dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
+  specificDate: dateIsoSchema.nullable().optional(),
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
+  endTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
+  slotDurationMinutes: z.number().int().min(10).max(180).default(30),
+  timezone: z.string().trim().max(80).default('UTC'),
+  isAvailable: z.boolean().optional(),
+});
+
+app.post('/api/vet/availability', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = vetAvailabilitySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid availability rule.' });
+    return;
+  }
+  try {
+    const slot = await createVetAvailabilitySlot(req.user!, parsed.data);
+    res.status(201).json({ slot });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.delete('/api/vet/availability/:id', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid availability slot identifier.' });
+    return;
+  }
+  try {
+    const deleted = await deleteVetAvailabilitySlot(req.user!, idCheck.data);
+    if (!deleted) {
+      res.status(404).json({ error: 'Availability slot not found.' });
+      return;
+    }
+    res.json({ deleted: true });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vet/patients', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : '';
+    const category = typeof req.query['category'] === 'string' ? req.query['category'] : '';
+    const patients = await listVetAuthorizedPatients(req.user!, { search, category });
+    res.json({ patients });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vet/patients/:petId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['petId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid pet identifier.' });
+    return;
+  }
+  try {
+    const chart = await getVetAuthorizedPatientChart(req.user!, idCheck.data);
+    res.json(chart);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const weightEntrySchema = z.object({
+  weightLabel: z.string().trim().min(1, 'Weight measurement is required.').max(60),
+  weightKg: z.string().trim().max(20).nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+
+app.post('/api/vet/patients/:petId/weight', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['petId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid pet identifier.' });
+    return;
+  }
+  const parsed = weightEntrySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid weight entry.' });
+    return;
+  }
+  try {
+    const entry = await addWeightHistoryEntry(req.user!, 'veterinarian', {
+      petId: idCheck.data,
+      ...parsed.data,
+    });
+    res.status(201).json({ entry });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const vetVaccinationSchema = z.object({
+  vaccineName: z.string().trim().min(1, 'Vaccine name is required.').max(140),
+  batchNumber: z.string().trim().max(80).nullable().optional(),
+  administeredDate: dateIsoSchema,
+  nextDueDate: dateIsoSchema.nullable().optional().or(z.literal('')),
+  notes: z.string().trim().max(1000).nullable().optional(),
+});
+
+app.post('/api/vet/patients/:petId/vaccinations', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['petId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid pet identifier.' });
+    return;
+  }
+  const parsed = vetVaccinationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid vaccination payload.' });
+    return;
+  }
+  try {
+    const vaccination = await recordVetVaccination(req.user!, {
+      petId: idCheck.data,
+      ...parsed.data,
+      nextDueDate: parsed.data.nextDueDate || null,
+    });
+    res.status(201).json({ vaccination });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vet/appointments', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+    const appointmentsList = await listVetAppointments(req.user!, status);
+    res.json({ appointments: appointmentsList });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const vetAppointmentActionSchema = z.object({
+  action: z.enum(['confirm', 'reject', 'reschedule', 'complete', 'cancel']),
+  rejectionReason: z.string().trim().max(500).nullable().optional(),
+  cancellationReason: z.string().trim().max(500).nullable().optional(),
+  vetNotes: z.string().trim().max(1500).nullable().optional(),
+  appointmentDate: dateIsoSchema.optional(),
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/).optional(),
+  endTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/).optional(),
+  followUpRecommendedDate: dateIsoSchema.nullable().optional().or(z.literal('')),
+});
+
+app.patch('/api/vet/appointments/:id', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid appointment identifier.' });
+    return;
+  }
+  const parsed = vetAppointmentActionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid appointment update.' });
+    return;
+  }
+  try {
+    const appointment = await vetUpdateAppointment(req.user!, idCheck.data, {
+      ...parsed.data,
+      followUpRecommendedDate: parsed.data.followUpRecommendedDate || null,
+    });
+    res.json({ appointment });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post(
+  '/api/vet/clinical-upload',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    documentUploadMiddleware.single('file')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'File must be 8 MB or smaller.'
+              : 'Invalid upload request.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select a file to upload.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_DOCUMENT_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: PDF, JPEG, PNG, WebP.' });
+      return;
+    }
+    const rawScope = req.body?.['scope'] === 'prescriptions' ? 'prescriptions' : 'consultations';
+    const petId = typeof req.body?.['petId'] === 'string' ? req.body['petId'].trim() : 'general';
+    try {
+      await requireVerifiedVetProfile(req.user!);
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: rawScope,
+        entityId: petId,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const signedUrl = await createSignedMediaUrl(uploaded.storagePath);
+      res.status(201).json({
+        storagePath: uploaded.storagePath,
+        documentName: req.file.originalname.slice(0, 120),
+        mimeType: detectedMime,
+        byteSize: req.file.size,
+        signedUrl,
+      });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.get('/api/vet/consultations', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const list = await listVetConsultations(req.user!);
+    res.json({ consultations: list });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const consultationCreateSchema = z.object({
+  petId: z.string().uuid(),
+  appointmentId: z.string().uuid().nullable().optional(),
+  consultationDate: dateIsoSchema,
+  symptomsReported: z.string().trim().max(2000).nullable().optional(),
+  clinicalObservations: z.string().trim().min(2, 'Clinical observations are required.').max(3000),
+  examinationNotes: z.string().trim().max(3000).nullable().optional(),
+  diagnosis: z.string().trim().min(2, 'Diagnosis is required.').max(1500),
+  treatmentPlan: z.string().trim().min(2, 'Treatment plan is required.').max(3000),
+  followUpRecommendations: z.string().trim().max(1500).nullable().optional(),
+  followUpDate: dateIsoSchema.nullable().optional().or(z.literal('')),
+  attachedDocuments: z
+    .array(
+      z.object({
+        documentName: z.string().trim().min(1).max(160),
+        storagePath: z.string().trim().min(1).max(400),
+        mimeType: z.string().trim().min(1).max(100),
+        byteSize: z.number().int().min(0),
+      }),
+    )
+    .max(10)
+    .optional(),
+  sharedWithOwner: z.boolean().optional(),
+});
+
+app.post('/api/vet/consultations', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = consultationCreateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid consultation payload.' });
+    return;
+  }
+  try {
+    const consultation = await createConsultation(req.user!, {
+      ...parsed.data,
+      followUpDate: parsed.data.followUpDate || null,
+    });
+    res.status(201).json({ consultation });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const consultationNoteSchema = z.object({
+  noteText: z.string().trim().min(2, 'Note text cannot be empty.').max(2000),
+  noteType: z.enum(['clinical_addendum', 'follow_up_note']).optional(),
+});
+
+app.post('/api/vet/consultations/:id/notes', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid consultation identifier.' });
+    return;
+  }
+  const parsed = consultationNoteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid addendum note.' });
+    return;
+  }
+  try {
+    const note = await addConsultationNote(req.user!, idCheck.data, parsed.data);
+    res.status(201).json({ note });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vet/prescriptions', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const list = await listVetPrescriptions(req.user!);
+    res.json({ prescriptions: list });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const prescriptionCreateSchema = z.object({
+  petId: z.string().uuid(),
+  consultationId: z.string().uuid().nullable().optional(),
+  appointmentId: z.string().uuid().nullable().optional(),
+  medicationName: z.string().trim().min(1, 'Medication name is required.').max(200),
+  dosage: z.string().trim().min(1, 'Dosage is required.').max(140),
+  frequency: z.string().trim().min(1, 'Frequency is required.').max(140),
+  duration: z.string().trim().min(1, 'Duration is required.').max(140),
+  specialInstructions: z.string().trim().max(1500).nullable().optional(),
+  documentStoragePath: z.string().trim().max(400).nullable().optional(),
+  documentName: z.string().trim().max(160).nullable().optional(),
+  documentMimeType: z.string().trim().max(100).nullable().optional(),
+  sharedWithOwner: z.boolean().optional(),
+});
+
+app.post('/api/vet/prescriptions', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = prescriptionCreateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid prescription data.' });
+    return;
+  }
+  try {
+    const prescription = await createPrescription(req.user!, parsed.data);
+    res.status(201).json({ prescription });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vet/reviews', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const data = await listVetOwnReviews(req.user!);
+    res.json(data);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/vet/reviews/:id/respond', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid review identifier.' });
+    return;
+  }
+  const respSchema = z.object({
+    vetResponse: z.string().trim().min(2, 'Please write a response.').max(1500),
+  });
+  const parsed = respSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid response.' });
+    return;
+  }
+  try {
+    const review = await respondToVetReview(req.user!, idCheck.data, parsed.data.vetResponse);
+    res.json({ review });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Pet Owner Portal Routes: Directory, Appointments, Consent, Health Records & Reviews
+const ownerSyncPetsSchema = z.object({
+  pets: z.array(
+    z.object({
+      id: z.string().uuid(),
+      name: z.string().trim().min(1).max(100),
+      category: z.string().trim().min(1).max(80),
+      species: z.string().trim().min(1).max(100),
+      breed: z.string().trim().max(120).nullable().optional(),
+      gender: z.string().trim().max(40).nullable().optional(),
+      dateOfBirth: z.string().trim().max(30).nullable().optional(),
+      approximateAge: z.string().trim().max(60).nullable().optional(),
+      color: z.string().trim().max(80).nullable().optional(),
+      weight: z.string().trim().max(40).nullable().optional(),
+      microchipId: z.string().trim().max(80).nullable().optional(),
+      foodPreferences: z.string().trim().max(500).nullable().optional(),
+      dietaryRestrictions: z.string().trim().max(500).nullable().optional(),
+      allergies: z.string().trim().max(500).nullable().optional(),
+      specialCareRequirements: z.string().trim().max(1000).nullable().optional(),
+      activityLevel: z.string().trim().max(60).nullable().optional(),
+      description: z.string().trim().max(2000).nullable().optional(),
+      sterilizationStatus: z.string().trim().max(60).nullable().optional(),
+      emergencyContact: z.string().trim().max(200).nullable().optional(),
+      petStatus: z.string().trim().max(40).optional(),
+      primaryPhotoUrl: z.string().trim().max(2000).nullable().optional(),
+    }),
+  ).max(60),
+});
+
+app.post('/api/owner/sync-pets', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = ownerSyncPetsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid pet sync data.' });
+    return;
+  }
+  try {
+    const result = await syncOwnerPetsForPortal(req.user!, parsed.data.pets);
+    res.json(result);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vets/directory', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const city = typeof req.query['city'] === 'string' ? req.query['city'] : undefined;
+    const specialization =
+      typeof req.query['specialization'] === 'string' ? req.query['specialization'] : undefined;
+    const category = typeof req.query['category'] === 'string' ? req.query['category'] : undefined;
+    const vets = await listVerifiedVeterinarians({ search, city, specialization, category });
+    res.json({ veterinarians: vets });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vets/:profileId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['profileId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid veterinarian profile identifier.' });
+    return;
+  }
+  try {
+    const detail = await getPublicVerifiedVeterinarianDetail(idCheck.data);
+    if (!detail) {
+      res.status(404).json({ error: 'Verified veterinarian profile not found.' });
+      return;
+    }
+    res.json(detail);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/vets/:profileId/slots', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['profileId']);
+  const dateParam = typeof req.query['date'] === 'string' ? req.query['date'] : '';
+  if (!idCheck.success || !dateIsoSchema.safeParse(dateParam).success) {
+    res.status(400).json({ error: 'Please provide a valid veterinarian ID and YYYY-MM-DD date.' });
+    return;
+  }
+  try {
+    const data = await getAvailableTimeSlotsForDate(idCheck.data, dateParam);
+    res.json(data);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/owner/appointments', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const list = await listOwnerAppointments(req.user!);
+    res.json({ appointments: list });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const appointmentRequestSchema = z.object({
+  petId: z.string().uuid(),
+  veterinarianProfileId: z.string().uuid(),
+  appointmentDate: dateIsoSchema,
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
+  endTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/).optional(),
+  timezone: z.string().trim().max(80).default('UTC'),
+  reason: z.string().trim().min(2, 'Please provide a visit reason.').max(500),
+  ownerNotes: z.string().trim().max(1500).nullable().optional(),
+  shareFullHistory: z.boolean().optional(),
+});
+
+app.post('/api/owner/appointments', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = appointmentRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid appointment request.' });
+    return;
+  }
+  try {
+    const created = await requestAppointment(req.user!, parsed.data);
+    res.status(201).json({ appointment: created[0] });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.patch('/api/owner/appointments/:id/cancel', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid appointment identifier.' });
+    return;
+  }
+  const reason = typeof req.body?.['reason'] === 'string' ? req.body['reason'] : null;
+  try {
+    const appointment = await ownerCancelAppointment(req.user!, idCheck.data, reason);
+    res.json({ appointment });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/owner/patient-access', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const grants = await listOwnerPatientAccessGrants(req.user!.uid);
+    res.json({ grants });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const patientAccessSchema = z.object({
+  petId: z.string().uuid(),
+  veterinarianProfileId: z.string().uuid(),
+  accessScope: z.enum(['full_history', 'appointment_limited']).default('full_history'),
+});
+
+app.post('/api/owner/patient-access', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = patientAccessSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid access payload.' });
+    return;
+  }
+  try {
+    const access = await grantOrUpdatePatientAccess({
+      ownerFirebaseUid: req.user!.uid,
+      petId: parsed.data.petId,
+      veterinarianProfileId: parsed.data.veterinarianProfileId,
+      accessScope: parsed.data.accessScope,
+      grantedVia: 'owner_explicit',
+    });
+    res.status(201).json({ access });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.delete('/api/owner/patient-access', requireAuth, async (req: AuthRequest, res) => {
+  const revokeSchema = z.object({
+    petId: z.string().uuid(),
+    veterinarianProfileId: z.string().uuid(),
+  });
+  const parsed = revokeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Valid petId and veterinarianProfileId are required.' });
+    return;
+  }
+  try {
+    const revoked = await revokePatientAccess(
+      req.user!.uid,
+      parsed.data.petId,
+      parsed.data.veterinarianProfileId,
+    );
+    if (!revoked) {
+      res.status(404).json({ error: 'Access grant not found.' });
+      return;
+    }
+    res.json({ revoked: true, access: revoked });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/owner/health-overview', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const petId = typeof req.query['petId'] === 'string' ? req.query['petId'] : undefined;
+    const overview = await listOwnerPetHealthOverview(req.user!, petId);
+    res.json(overview);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const ownerObservationSchema = z.object({
+  petId: z.string().uuid(),
+  recordType: z.string().trim().min(2).max(80),
+  title: z.string().trim().min(2).max(160),
+  diagnosis: z.string().trim().max(500).nullable().optional(),
+  treatmentNotes: z.string().trim().max(1500).nullable().optional(),
+});
+
+app.post('/api/owner/health-observations', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = ownerObservationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid observation data.' });
+    return;
+  }
+  try {
+    const observation = await addOwnerHealthObservation(req.user!, parsed.data);
+    res.status(201).json({ observation });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/owner/weight', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = weightEntrySchema
+    .extend({ petId: z.string().uuid() })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid weight log.' });
+    return;
+  }
+  try {
+    const entry = await addWeightHistoryEntry(req.user!, 'pet_owner', parsed.data);
+    res.status(201).json({ entry });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const reviewCreateSchema = z.object({
+  appointmentId: z.string().uuid(),
+  rating: z.number().int().min(1).max(5),
+  reviewText: z.string().trim().max(1500).nullable().optional(),
+});
+
+app.post('/api/owner/reviews', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = reviewCreateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid review submission.' });
+    return;
+  }
+  try {
+    const review = await submitAppointmentReview(req.user!, parsed.data);
+    res.status(201).json({ review });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Veterinarian–Owner Secure Messaging
+app.get('/api/chat/conversations', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const role = req.query['role'] === 'veterinarian' ? 'veterinarian' : 'pet_owner';
+    const conversations = await listChatConversationsForUser(req.user!, role);
+    res.json({ conversations });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const chatCreateSchema = z.object({
+  veterinarianProfileId: z.string().uuid().optional(),
+  ownerFirebaseUid: z.string().trim().min(1).optional(),
+  petId: z.string().uuid().nullable().optional(),
+  appointmentId: z.string().uuid().nullable().optional(),
+});
+
+app.post('/api/chat/conversations', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = chatCreateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid conversation request.' });
+    return;
+  }
+  try {
+    const conversation = await getOrCreateChatConversation(req.user!, parsed.data);
+    res.status(201).json({ conversation });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/chat/conversations/:id/messages', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid conversation identifier.' });
+    return;
+  }
+  try {
+    const messages = await getConversationMessages(req.user!, idCheck.data);
+    res.json({ messages });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/chat/conversations/:id/messages', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid conversation identifier.' });
+    return;
+  }
+  const msgSchema = z.object({
+    messageText: z.string().trim().min(1, 'Message cannot be empty.').max(2000),
+  });
+  const parsed = msgSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid message.' });
+    return;
+  }
+  try {
+    const message = await sendChatMessage(req.user!, idCheck.data, parsed.data.messageText);
+    res.status(201).json({ message });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Unified Notifications
+app.get('/api/notifications', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const items = await listPortalNotifications(req.user!);
+    res.json({ notifications: items });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/notifications/read-all', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    await markAllPortalNotificationsRead(req.user!);
+    res.json({ updated: true });
+  } catch (error) {
+    handlePortalError(res, error);
   }
 });
 

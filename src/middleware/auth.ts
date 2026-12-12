@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import type { UserRecord, UserRole } from '../db/schema.ts';
-import { getUserByFirebaseUid } from '../db/users.ts';
+import { getUserByFirebaseUid, syncAuthenticatedUser } from '../db/users.ts';
 
 export interface AuthRequest extends Request {
   user?: DecodedIdToken;
@@ -43,7 +43,32 @@ export const requireRole = (allowedRoles: UserRole[]) => {
     }
 
     try {
-      const dbUser = req.dbUser ?? (await getUserByFirebaseUid(req.user.uid));
+      let dbUser = req.dbUser ?? (await getUserByFirebaseUid(req.user.uid));
+      const envAdminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+      const tokenEmail = (req.user.email ?? '').trim().toLowerCase();
+      const isAdminEmail =
+        Boolean(req.user.email_verified) &&
+        ((Boolean(envAdminEmail) && tokenEmail === envAdminEmail) ||
+          tokenEmail === 'nidhikumari8781@gmail.com');
+
+      if (!dbUser && isAdminEmail) {
+        const synced = await syncAuthenticatedUser({
+          firebaseUid: req.user.uid,
+          email: req.user.email ?? `${req.user.uid}@petoo.local`,
+          emailVerified: Boolean(req.user.email_verified),
+          fullName: (req.user.name as string | undefined) || undefined,
+          avatarUrl: req.user.picture,
+        });
+        dbUser = synced?.user ?? null;
+      } else if (dbUser && isAdminEmail && dbUser.role !== 'admin') {
+        const synced = await syncAuthenticatedUser({
+          firebaseUid: req.user.uid,
+          email: req.user.email ?? dbUser.email,
+          emailVerified: true,
+        });
+        dbUser = synced?.user ?? dbUser;
+      }
+
       if (!dbUser) {
         res.status(403).json({ error: 'User profile is not registered in the database.' });
         return;

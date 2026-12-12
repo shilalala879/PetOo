@@ -303,6 +303,12 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
       'care_task_completions',
       'pet_health_records',
       'vaccinations',
+      'veterinarian_patient_access',
+      'appointments',
+      'consultations',
+      'consultation_notes',
+      'prescriptions',
+      'pet_weight_history',
     ]) {
       const rows = getRows(childTable);
       memoryStore.set(
@@ -310,7 +316,13 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
         rows.filter((r) => !deletedIds.has(r['petId'])),
       );
     }
-    for (const setNullTable of ['ai_conversations', 'ai_pet_context_logs']) {
+    for (const setNullTable of [
+      'ai_conversations',
+      'ai_pet_context_logs',
+      'veterinarian_reviews',
+      'chat_conversations',
+      'medical_record_audit_logs',
+    ]) {
       for (const row of getRows(setNullTable)) {
         if (deletedIds.has(row['petId'])) {
           row['petId'] = null;
@@ -345,6 +357,41 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
         }
       }
     }
+  } else if (tableName === 'veterinarian_profiles') {
+    for (const childTable of [
+      'veterinarian_documents',
+      'veterinarian_availability',
+      'veterinarian_patient_access',
+      'appointments',
+      'consultations',
+      'consultation_notes',
+      'prescriptions',
+      'veterinarian_reviews',
+      'chat_conversations',
+    ]) {
+      const rows = getRows(childTable);
+      memoryStore.set(
+        childTable,
+        rows.filter((r) => !deletedIds.has(r['veterinarianProfileId'])),
+      );
+    }
+  } else if (tableName === 'consultations') {
+    const noteRows = getRows('consultation_notes');
+    memoryStore.set(
+      'consultation_notes',
+      noteRows.filter((r) => !deletedIds.has(r['consultationId'])),
+    );
+    for (const row of getRows('prescriptions')) {
+      if (deletedIds.has(row['consultationId'])) {
+        row['consultationId'] = null;
+      }
+    }
+  } else if (tableName === 'chat_conversations') {
+    const msgRows = getRows('chat_messages');
+    memoryStore.set(
+      'chat_messages',
+      msgRows.filter((r) => !deletedIds.has(r['conversationId'])),
+    );
   }
 }
 

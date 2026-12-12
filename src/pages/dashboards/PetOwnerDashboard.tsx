@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bell,
   CalendarClock,
+  CheckCircle2,
   Compass,
   FileHeart,
   LayoutDashboard,
@@ -17,6 +18,8 @@ import { AccountSettingsPanel, PhaseModuleNotice } from '../../components/Accoun
 import { PetOoAssistantSection } from '../../components/ai/PetOoAssistantSection';
 import { CarePlannerSection } from '../../components/care/CarePlannerSection';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
+import { OwnerAppointmentsSection } from '../../components/owner/OwnerAppointmentsSection';
+import { OwnerHealthRecordsSection } from '../../components/owner/OwnerHealthRecordsSection';
 import { MyPetsSection } from '../../components/pets/MyPetsSection';
 import { PetFormView } from '../../components/pets/PetFormView';
 import { PetProfileView } from '../../components/pets/PetProfileView';
@@ -31,8 +34,14 @@ import {
   listPlatformSpeciesFs,
 } from '../../lib/firestore-service';
 import {
+  fetchPortalNotifications,
+  markAllPortalNotificationsReadApi,
+  syncOwnerPetsToPostgres,
+} from '../../lib/vetPortalApi';
+import {
   ANIMAL_CATEGORIES,
   type DashboardOverviewData,
+  type NotificationItem,
   type PetRecord,
   type PetsListResponse,
   type PetSpeciesCatalogItem,
@@ -179,6 +188,7 @@ export function PetOwnerDashboard() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
   const [refreshTick, setRefreshTick] = useState(0);
+  const [portalNotifications, setPortalNotifications] = useState<NotificationItem[]>([]);
 
   const activeTab = useMemo(() => {
     const sub = location.pathname.replace(/^\/dashboard\/owner\/?/, '');
@@ -203,16 +213,21 @@ export function PetOwnerDashboard() {
   const loadFoundationData = useCallback(async () => {
     if (!ownerUser || !uid) return;
     try {
-      const [ovData, spList, catalogList, allPetsResult] = await Promise.all([
+      const [ovData, spList, catalogList, allPetsResult, notifRes] = await Promise.all([
         getFirestoreDashboardOverview(ownerUser),
         listPlatformSpeciesFs(),
         listPetSpeciesCatalogFs(uid),
         listOwnerPetsFs(uid),
+        fetchPortalNotifications().catch(() => ({ notifications: [] as NotificationItem[] })),
       ]);
       setOverview(ovData);
       setSpeciesList(spList);
       setSpeciesCatalog(catalogList);
       setAllPets(allPetsResult.pets);
+      setPortalNotifications(notifRes.notifications);
+      if (allPetsResult.pets.length > 0) {
+        syncOwnerPetsToPostgres(allPetsResult.pets).catch(() => undefined);
+      }
     } catch (err) {
       console.error('Failed to load owner dashboard overview:', err);
     } finally {
@@ -275,7 +290,18 @@ export function PetOwnerDashboard() {
   };
 
   const user = profile?.user;
-  const notifications = profile?.notifications ?? [];
+  const notifications = useMemo(() => {
+    const merged = [...portalNotifications, ...(profile?.notifications ?? [])];
+    const seen = new Set<string>();
+    return merged
+      .filter((n) => {
+        const key = `${n.id}:${n.title}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [portalNotifications, profile?.notifications]);
   const totalPets = petsData?.summary.totalPets ?? overview?.petCount ?? 0;
   const categoryCounts = petsData?.summary.categoryCounts ?? {};
   const recentPets = petsData?.summary.recentPets ?? [];
@@ -566,10 +592,9 @@ export function PetOwnerDashboard() {
         <Route
           path="records"
           element={
-            <PhaseModuleNotice
-              title="Health Records"
-              description="Store and share longitudinal medical histories, diagnostic notes, and immunization certificates."
-              databaseModel="pet_health_records + vaccinations"
+            <OwnerHealthRecordsSection
+              pets={allPets}
+              onAddPetFirst={() => navigate('/dashboard/owner/pets/new')}
             />
           }
         />
@@ -577,10 +602,9 @@ export function PetOwnerDashboard() {
         <Route
           path="appointments"
           element={
-            <PhaseModuleNotice
-              title="Appointments"
-              description="Book and track upcoming consultations with verified veterinarians and specialty exotic clinics."
-              databaseModel="appointments"
+            <OwnerAppointmentsSection
+              pets={allPets}
+              onAddPetFirst={() => navigate('/dashboard/owner/pets/new')}
             />
           }
         />
@@ -611,10 +635,27 @@ export function PetOwnerDashboard() {
           path="notifications"
           element={
             <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-              <h2 className="font-display text-xl font-semibold text-slate-900">Notifications</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Account and onboarding updates synced to your profile.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-slate-900">Notifications</h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Appointment updates, consultations, prescriptions, vet messages, and account alerts.
+                  </p>
+                </div>
+                {notifications.some((n) => !n.isRead) && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await markAllPortalNotificationsReadApi().catch(() => undefined);
+                      await loadFoundationData();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Mark All Read
+                  </button>
+                )}
+              </div>
               <div className="mt-6 divide-y divide-slate-100">
                 {notifications.length === 0 ? (
                   <p className="text-sm text-slate-500 py-4">No notifications yet.</p>

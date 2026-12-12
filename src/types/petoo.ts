@@ -408,4 +408,388 @@ export interface AiChatResponse {
   contextSummary: AiContextSummary;
 }
 
+// ============================================================================
+// PHASE 6: VETERINARIAN PORTAL TYPES
+// ============================================================================
+
+export type AppointmentStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'rescheduled'
+  | 'completed'
+  | 'cancelled'
+  | 'rejected';
+
+export interface VetCredentialDocumentItem {
+  id: string;
+  documentCategory: 'qualification' | 'license' | 'profile_photo' | 'other';
+  documentName: string;
+  mimeType: string;
+  byteSize: number;
+  signedUrl: string;
+  createdAt: string;
+}
+
+export interface VetPortalProfile {
+  id: string;
+  userId: string;
+  veterinarianId: string | null;
+  firebaseUid: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  qualification: string | null;
+  specialization: string;
+  yearsExperience: number;
+  licenseNumber: string | null;
+  clinicName: string | null;
+  clinicAddress: string | null;
+  city: string | null;
+  profilePhotoUrl: string | null;
+  bio: string | null;
+  consultationFeeCents: number | null;
+  currency: string;
+  supportedCategories: string[];
+  verificationStatus: VerificationStatus;
+  rejectionReason: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  documents?: VetCredentialDocumentItem[];
+  averageRating?: number | null;
+  reviewCount?: number;
+  availabilityRulesCount?: number;
+}
+
+export interface VetAvailabilitySlot {
+  id: string;
+  veterinarianProfileId: string;
+  dayOfWeek: number | null;
+  specificDate: string | null;
+  startTime: string;
+  endTime: string;
+  slotDurationMinutes: number;
+  timezone: string;
+  isAvailable: boolean;
+}
+
+export interface PortalAppointmentItem {
+  id: string;
+  petId: string;
+  petName: string;
+  petCategory: string;
+  petSpecies: string;
+  petBreed: string | null;
+  petPhotoUrl: string | null;
+  ownerFirebaseUid: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string | null;
+  veterinarianProfileId: string;
+  vetName: string;
+  vetClinicName: string | null;
+  vetCity: string | null;
+  vetSpecialization: string | null;
+  vetPhotoUrl: string | null;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
+  reason: string;
+  status: AppointmentStatus;
+  ownerNotes: string | null;
+  vetNotes: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+  followUpRecommendedDate: string | null;
+  hasReview: boolean;
+  reviewRating: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VetDashboardData {
+  profile: VetPortalProfile;
+  stats: {
+    totalAssignedPatients: number;
+    upcomingAppointmentsCount: number;
+    pendingRequestsCount: number;
+    completedConsultationsCount: number;
+    followUpAppointmentsCount: number;
+    availabilitySlotsCount: number;
+  };
+  upcomingAppointments: PortalAppointmentItem[];
+  pendingRequests: PortalAppointmentItem[];
+  recentConsultations: Array<{
+    id: string;
+    petId: string;
+    petName: string;
+    petSpecies: string;
+    consultationDate: string;
+    diagnosis: string;
+    followUpDate: string | null;
+  }>;
+  recentActivity: Array<{
+    id: string;
+    type: 'appointment' | 'consultation';
+    title: string;
+    subtitle: string;
+    timestamp: string;
+  }>;
+  notifications: NotificationItem[];
+}
+
+export interface VetAuthorizedPatientSummary {
+  petId: string;
+  name: string;
+  category: string;
+  species: string;
+  breed: string | null;
+  gender: string | null;
+  approximateAge: string | null;
+  dateOfBirth: string | null;
+  weight: string | null;
+  allergies: string | null;
+  dietaryRestrictions: string | null;
+  petStatus: string;
+  photoUrl: string | null;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string | null;
+  ownerFirebaseUid: string;
+  accessScope: 'full_history' | 'appointment_limited';
+  grantedAt: string;
+  lastConsultationDate: string | null;
+}
+
+export interface ClinicalAttachmentItem {
+  documentName: string;
+  storagePath: string;
+  mimeType: string;
+  byteSize: number;
+  signedUrl: string;
+}
+
+export interface ConsultationNoteItem {
+  id: string;
+  noteType: string;
+  noteText: string;
+  authorFirebaseUid?: string;
+  createdAt: string;
+}
+
+export interface ConsultationRecordItem {
+  id: string;
+  appointmentId?: string | null;
+  petId: string;
+  petName?: string;
+  petCategory?: string;
+  petSpecies?: string;
+  veterinarianProfileId?: string;
+  vetName?: string;
+  clinicName?: string | null;
+  consultationDate: string;
+  symptomsReported: string | null;
+  clinicalObservations: string;
+  examinationNotes: string | null;
+  diagnosis: string;
+  treatmentPlan: string;
+  followUpRecommendations: string | null;
+  followUpDate: string | null;
+  attachedDocuments: ClinicalAttachmentItem[];
+  sharedWithOwner?: boolean;
+  notes: ConsultationNoteItem[];
+  source?: 'veterinarian';
+  createdAt: string;
+}
+
+export interface PrescriptionRecordItem {
+  id: string;
+  consultationId?: string | null;
+  appointmentId?: string | null;
+  petId: string;
+  petName?: string;
+  petSpecies?: string;
+  petCategory?: string;
+  veterinarianProfileId?: string;
+  vetName?: string;
+  clinicName?: string | null;
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  specialInstructions: string | null;
+  documentName: string | null;
+  documentMimeType: string | null;
+  documentSignedUrl: string | null;
+  sharedWithOwner?: boolean;
+  source?: 'veterinarian';
+  prescribedAt: string;
+}
+
+export interface WeightHistoryEntry {
+  id: string;
+  petId?: string;
+  petName?: string;
+  weightLabel: string;
+  weightKg: string | null;
+  notes: string | null;
+  recordedByRole: 'pet_owner' | 'veterinarian';
+  recordedAt: string;
+}
+
+export interface VetAuthorizedPatientChart {
+  accessScope: 'full_history' | 'appointment_limited';
+  pet: {
+    id: string;
+    name: string;
+    category: string;
+    species: string;
+    breed: string | null;
+    gender: string | null;
+    dateOfBirth: string | null;
+    approximateAge: string | null;
+    color: string | null;
+    weight: string | null;
+    microchipId: string | null;
+    foodPreferences: string | null;
+    dietaryRestrictions: string | null;
+    allergies: string | null;
+    specialCareRequirements: string | null;
+    activityLevel: string | null;
+    description: string | null;
+    sterilizationStatus: string | null;
+    emergencyContact: string | null;
+    petStatus: string;
+    primaryPhotoUrl: string | null;
+  };
+  ownerContact: {
+    fullName: string;
+    email: string;
+    phone: string | null;
+    firebaseUid: string;
+  } | null;
+  documents: Array<{
+    id: string;
+    documentName: string;
+    documentType: string;
+    mimeType: string;
+    byteSize: number;
+    signedUrl: string;
+    createdAt: string;
+  }>;
+  weightHistory: WeightHistoryEntry[];
+  healthRecords: Array<{
+    id: string;
+    recordType: string;
+    title: string;
+    diagnosis: string | null;
+    treatmentNotes: string | null;
+    source: 'veterinarian' | 'pet_owner';
+    recordedAt: string;
+  }>;
+  vaccinations: Array<{
+    id: string;
+    vaccineName: string;
+    batchNumber: string | null;
+    administeredDate: string;
+    nextDueDate: string | null;
+    notes: string | null;
+    source: 'veterinarian' | 'pet_owner';
+    createdAt: string;
+  }>;
+  consultations: ConsultationRecordItem[];
+  prescriptions: PrescriptionRecordItem[];
+  previousVisits: Array<{
+    id: string;
+    appointmentDate: string;
+    startTime: string;
+    reason: string;
+    status: string;
+    vetNotes: string | null;
+  }>;
+}
+
+export interface VetReviewItem {
+  id: string;
+  appointmentId: string;
+  ownerName: string;
+  petName?: string | null;
+  rating: number;
+  reviewText: string | null;
+  vetResponse: string | null;
+  vetRespondedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatConversationItem {
+  id: string;
+  ownerFirebaseUid: string;
+  ownerName: string;
+  veterinarianProfileId: string;
+  vetName: string;
+  vetClinicName: string | null;
+  vetPhotoUrl: string | null;
+  petId: string | null;
+  petName: string | null;
+  appointmentId: string | null;
+  lastMessagePreview: string | null;
+  lastMessageAt: string;
+  unreadCount: number;
+}
+
+export interface ChatMessageItem {
+  id: string;
+  conversationId: string;
+  senderFirebaseUid: string;
+  senderRole: 'pet_owner' | 'veterinarian';
+  messageText: string;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface PatientAccessGrantItem {
+  id: string;
+  petId: string;
+  petName: string;
+  petSpecies: string;
+  veterinarianProfileId: string;
+  vetName: string;
+  clinicName: string | null;
+  specialization: string | null;
+  accessScope: 'full_history' | 'appointment_limited';
+  grantedVia: 'owner_explicit' | 'appointment';
+  isActive: boolean;
+  grantedAt: string;
+  revokedAt: string | null;
+}
+
+export interface OwnerHealthOverviewResponse {
+  consultations: ConsultationRecordItem[];
+  prescriptions: PrescriptionRecordItem[];
+  ownerObservations: Array<{
+    id: string;
+    petId: string;
+    petName: string;
+    recordType: string;
+    title: string;
+    diagnosis: string | null;
+    treatmentNotes: string | null;
+    source: 'pet_owner';
+    recordedAt: string;
+  }>;
+  vaccinations: Array<{
+    id: string;
+    petId: string;
+    petName: string;
+    vaccineName: string;
+    batchNumber: string | null;
+    administeredDate: string;
+    nextDueDate: string | null;
+    notes: string | null;
+    source: 'veterinarian' | 'pet_owner';
+  }>;
+  weightHistory: WeightHistoryEntry[];
+}
 
