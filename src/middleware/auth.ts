@@ -1,6 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
+import {
+  DatabaseConfigurationError,
+  DatabaseConnectionError,
+} from '../db/index.ts';
 import type { UserRecord, UserRole } from '../db/schema.ts';
 import { getUserByFirebaseUid, syncAuthenticatedUser } from '../db/users.ts';
 
@@ -87,6 +91,10 @@ export const requireRole = (allowedRoles: UserRole[]) => {
       req.dbUser = dbUser;
       next();
     } catch (error) {
+      if (error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError) {
+        res.status(503).json({ error: error.message });
+        return;
+      }
       console.error('Role authorization error:', error);
       res.status(500).json({ error: 'Unable to verify authorization permissions.' });
     }

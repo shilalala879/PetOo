@@ -53,15 +53,27 @@ import {
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   ALLOWED_IMAGE_MIME_TYPES,
+  checkStorageConnectivity,
   createSignedMediaUrl,
   deletePetMediaObject,
   detectValidatedMimeType,
+  ensureSupabaseBucket,
   getStoredBinaryObject,
   MAX_DOCUMENT_BYTES,
   MAX_PHOTO_BYTES,
+  MAX_UPLOAD_BYTES,
+  MediaSigningConfigurationError,
+  StorageConfigurationError,
   uploadPetMediaObject,
   verifySignedMediaRequest,
 } from './src/lib/storage.ts';
+import {
+  DatabaseConfigurationError,
+  DatabaseConnectionError,
+  isIsolatedMockDbAllowed,
+  verifyDatabaseConnection,
+} from './src/db/index.ts';
+import { ensureDatabaseSchema } from './src/db/bootstrap.ts';
 import {
   AiAuthorizationError,
   AiNotFoundError,
@@ -145,9 +157,37 @@ const PORT = Number(process.env['PORT'] || 3000);
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
-// Public health check (no eager DB startup probes)
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'PetOo API', phase: 6 });
+// Real PostgreSQL & Supabase Storage connectivity health check (never exposes secrets)
+app.get('/api/health', async (_req, res) => {
+  const [database, storage] = await Promise.all([
+    verifyDatabaseConnection(),
+    checkStorageConnectivity(),
+  ]);
+
+  const healthy = database.connected && storage.connected;
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'degraded',
+    service: 'PetOo API',
+    phase: 6,
+    environment: process.env['NODE_ENV'] || 'development',
+    database: {
+      mode: database.mode,
+      configured: database.configured,
+      connected: database.connected,
+      sslEnabled: database.sslEnabled,
+      ...(database.error ? { error: database.error } : {}),
+    },
+    storage: {
+      mode: storage.mode,
+      configured: storage.configured,
+      connected: storage.connected,
+      bucket: storage.bucket,
+      bucketExists: storage.bucketExists,
+      privateBucket: storage.privateBucket,
+      maxUploadBytes: storage.maxUploadBytes,
+      ...(storage.error ? { error: storage.error } : {}),
+    },
+  });
 });
 
 // Public species directory from PostgreSQL
@@ -239,8 +279,12 @@ app.post('/api/auth/sync', requireAuth, async (req: AuthRequest, res) => {
 
     res.json(profile);
   } catch (error) {
+    const status =
+      error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError
+        ? 503
+        : 500;
     const message = error instanceof Error ? error.message : 'Unable to sync user profile';
-    res.status(500).json({ error: message });
+    res.status(status).json({ error: message });
   }
 });
 
@@ -266,8 +310,12 @@ app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
     }
     res.json(profile);
   } catch (error) {
+    const status =
+      error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError
+        ? 503
+        : 500;
     const message = error instanceof Error ? error.message : 'Unable to load profile';
-    res.status(500).json({ error: message });
+    res.status(status).json({ error: message });
   }
 });
 
@@ -690,7 +738,7 @@ app.post(
       if (err) {
         const msg =
           err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
-            ? 'Photo must be 5 MB or smaller.'
+            ? 'Photo must be 8 MB or smaller.'
             : 'Invalid file upload request.';
         res.status(400).json({ error: msg });
         return;
@@ -912,13 +960,24 @@ app.delete(
   },
 );
 
-// Short-lived HMAC signed media endpoint (mirrors Supabase Storage createSignedUrl)
+// Short-lived HMAC signed media endpoint (isolated test mode or explicit local signing only)
 app.get('/api/storage/signed', async (req, res) => {
   const storagePath = typeof req.query['path'] === 'string' ? req.query['path'] : '';
   const exp = typeof req.query['exp'] === 'string' ? req.query['exp'] : '';
   const sig = typeof req.query['sig'] === 'string' ? req.query['sig'] : '';
 
-  if (!storagePath || !exp || !sig || !verifySignedMediaRequest(storagePath, exp, sig)) {
+  let verified = false;
+  try {
+    verified = Boolean(storagePath && exp && sig && verifySignedMediaRequest(storagePath, exp, sig));
+  } catch (error) {
+    if (error instanceof MediaSigningConfigurationError) {
+      res.status(503).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+
+  if (!verified) {
     res.status(403).json({ error: 'Invalid or expired media signature.' });
     return;
   }
@@ -940,6 +999,10 @@ app.get('/api/storage/signed', async (req, res) => {
     }
     res.send(buffer);
   } catch (error) {
+    if (error instanceof StorageConfigurationError) {
+      res.status(503).json({ error: error.message });
+      return;
+    }
     console.error('Failed to stream signed media object:', error);
     res.status(500).json({ error: 'Unable to retrieve media file.' });
   }
@@ -954,7 +1017,7 @@ app.post(
       if (err) {
         const msg =
           err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
-            ? 'Photo must be 5 MB or smaller.'
+            ? 'Photo must be 8 MB or smaller.'
             : 'Invalid file upload request.';
         res.status(400).json({ error: msg });
         return;
@@ -1972,7 +2035,7 @@ app.post(
         res.status(400).json({
           error:
             err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
-              ? 'Photo must be 5 MB or smaller.'
+              ? 'Photo must be 8 MB or smaller.'
               : 'Invalid photo upload request.',
         });
         return;
@@ -2871,7 +2934,81 @@ app.post('/api/notifications/read-all', requireAuth, async (req: AuthRequest, re
   }
 });
 
+async function verifyStartupInfrastructure(): Promise<void> {
+  const isProduction = process.env['NODE_ENV'] === 'production';
+
+  if (isProduction && isIsolatedMockDbAllowed()) {
+    throw new Error('Mock database mode is strictly forbidden in production.');
+  }
+
+  const [dbHealth, storageHealth] = await Promise.all([
+    verifyDatabaseConnection(),
+    checkStorageConnectivity(),
+  ]);
+
+  if (!dbHealth.configured || !dbHealth.connected) {
+    const msg = `PostgreSQL check failed: ${dbHealth.error ?? 'Unknown PostgreSQL error.'}`;
+    if (isProduction) {
+      throw new Error(msg);
+    }
+    console.error(`[PetOo Startup] ${msg}`);
+  } else {
+    if (dbHealth.mode === 'postgres') {
+      try {
+        await ensureDatabaseSchema();
+        console.log('[PetOo Startup] PostgreSQL schema verified.');
+      } catch (schemaErr) {
+        const msg = `PostgreSQL schema bootstrap failed: ${schemaErr instanceof Error ? schemaErr.message : String(schemaErr)}`;
+        if (isProduction) {
+          throw new Error(msg);
+        }
+        console.error(`[PetOo Startup] ${msg}`);
+      }
+    }
+    console.log(
+      `[PetOo Startup] PostgreSQL connected (mode=${dbHealth.mode}, ssl=${dbHealth.sslEnabled}).`,
+    );
+  }
+
+  if (!storageHealth.configured || !storageHealth.connected) {
+    const msg = `Supabase Storage check failed: ${storageHealth.error ?? 'Unknown storage error.'}`;
+    if (isProduction) {
+      throw new Error(msg);
+    }
+    console.error(`[PetOo Startup] ${msg}`);
+  } else {
+    if (
+      storageHealth.mode === 'supabase' &&
+      (!storageHealth.bucketExists ||
+        storageHealth.privateBucket !== true ||
+        storageHealth.maxUploadBytes !== MAX_UPLOAD_BYTES)
+    ) {
+      try {
+        await ensureSupabaseBucket();
+      } catch (bucketErr) {
+        const msg = `Supabase Storage bucket setup failed: ${bucketErr instanceof Error ? bucketErr.message : String(bucketErr)}`;
+        if (isProduction) {
+          throw new Error(msg);
+        }
+        console.error(`[PetOo Startup] ${msg}`);
+      }
+    }
+    console.log(
+      `[PetOo Startup] Supabase Storage connected (bucket=${storageHealth.bucket}, maxUploadBytes=${MAX_UPLOAD_BYTES}).`,
+    );
+  }
+}
+
 async function startServer() {
+  try {
+    await verifyStartupInfrastructure();
+  } catch (error) {
+    console.error(
+      `[PetOo Fatal Startup Error] ${error instanceof Error ? error.message : String(error)}`,
+    );
+    process.exit(1);
+  }
+
   if (process.env['NODE_ENV'] !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

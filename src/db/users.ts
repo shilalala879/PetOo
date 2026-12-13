@@ -1,5 +1,9 @@
 import { desc, eq, sql } from 'drizzle-orm';
-import { db } from './index.ts';
+import {
+  DatabaseConfigurationError,
+  DatabaseConnectionError,
+  db,
+} from './index.ts';
 import {
   businesses,
   clinics,
@@ -41,6 +45,9 @@ export async function getUserByFirebaseUid(firebaseUid: string): Promise<UserRec
       .limit(1);
     return rows[0] ?? null;
   } catch (error) {
+    if (error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError) {
+      throw error;
+    }
     console.error('Database query failed in getUserByFirebaseUid:', error);
     throw new Error('Unable to retrieve user profile.', { cause: error });
   }
@@ -153,6 +160,9 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
 
     return await getUserWithRoleDetails(updated[0].firebaseUid);
   } catch (error) {
+    if (error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError) {
+      throw error;
+    }
     console.error('Database user sync failed:', error);
     throw new Error('Unable to sync user account with the main database.', { cause: error });
   }
@@ -208,6 +218,9 @@ export async function getUserWithRoleDetails(firebaseUid: string) {
       notifications: userNotifications,
     };
   } catch (error) {
+    if (error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError) {
+      throw error;
+    }
     console.error('Database query failed in getUserWithRoleDetails:', error);
     throw new Error('Unable to load user profile details.', { cause: error });
   }
