@@ -392,6 +392,54 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
       'chat_messages',
       msgRows.filter((r) => !deletedIds.has(r['conversationId'])),
     );
+  } else if (tableName === 'businesses') {
+    for (const childTable of [
+      'services',
+      'business_verification_documents',
+      'business_staff',
+      'business_availability',
+      'bookings',
+      'reviews',
+      'business_customers',
+      'business_chat_conversations',
+    ]) {
+      const rows = getRows(childTable);
+      memoryStore.set(
+        childTable,
+        rows.filter((r) => !deletedIds.has(r['businessId'])),
+      );
+    }
+  } else if (tableName === 'services') {
+    for (const childTable of ['business_availability', 'bookings']) {
+      const rows = getRows(childTable);
+      memoryStore.set(
+        childTable,
+        rows.filter((r) => !deletedIds.has(r['serviceId'])),
+      );
+    }
+  } else if (tableName === 'business_staff') {
+    for (const row of getRows('bookings')) {
+      if (deletedIds.has(row['staffId'])) {
+        row['staffId'] = null;
+      }
+    }
+    const avRows = getRows('business_availability');
+    memoryStore.set(
+      'business_availability',
+      avRows.filter((r) => !deletedIds.has(r['staffId'])),
+    );
+  } else if (tableName === 'bookings') {
+    const revRows = getRows('reviews');
+    memoryStore.set(
+      'reviews',
+      revRows.filter((r) => !deletedIds.has(r['bookingId'])),
+    );
+  } else if (tableName === 'business_chat_conversations') {
+    const msgRows = getRows('business_chat_messages');
+    memoryStore.set(
+      'business_chat_messages',
+      msgRows.filter((r) => !deletedIds.has(r['conversationId'])),
+    );
   }
 }
 

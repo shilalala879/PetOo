@@ -4,6 +4,7 @@ import { Building2, Eye, EyeOff, HeartPulse, Lock, Mail, Stethoscope, User } fro
 import { PetOoWordmark } from '../components/BrandMark';
 import { getRoleDashboardPath, useAuth } from '../context/AuthContext';
 import { mapFirebaseAuthError, registerWithEmail, signInWithGoogle } from '../lib/firebase';
+import { MARKETPLACE_CATEGORIES } from '../lib/marketplaceCategories';
 
 type PublicRoleOption = 'pet_owner' | 'veterinarian' | 'business_owner';
 
@@ -33,7 +34,7 @@ export function RegisterPage() {
   const [licenseNumber, setLicenseNumber] = useState('');
   const [specialization, setSpecialization] = useState('General Companion Medicine');
   const [businessName, setBusinessName] = useState('');
-  const [businessType, setBusinessType] = useState('Grooming & Wellness');
+  const [businessType, setBusinessType] = useState<string>(MARKETPLACE_CATEGORIES[0]);
   const [city, setCity] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
@@ -371,13 +372,17 @@ export function RegisterPage() {
                   placeholder="Business Name"
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
                 />
-                <input
-                  type="text"
+                <select
                   value={businessType}
                   onChange={(e) => setBusinessType(e.target.value)}
-                  placeholder="Category (Grooming, Boarding...)"
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
-                />
+                >
+                  {MARKETPLACE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
               </div>
               <input
                 type="text"

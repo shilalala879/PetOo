@@ -1,5 +1,5 @@
 import { db } from './index.ts';
-import { species } from './schema.ts';
+import { businessCategories, species } from './schema.ts';
 
 export const DEFAULT_SPECIES_SEED = [
   {
@@ -68,7 +68,81 @@ export const DEFAULT_SPECIES_SEED = [
   },
 ];
 
+export const DEFAULT_BUSINESS_CATEGORIES_SEED = [
+  {
+    slug: 'pet-grooming',
+    name: 'Pet grooming',
+    description: 'Full-coat baths, breed styling, nail trims, deshedding, and gentle spa grooming.',
+    imageKey: 'pet_grooming',
+    displayOrder: 1,
+  },
+  {
+    slug: 'pet-boarding',
+    name: 'Pet boarding',
+    description: 'Overnight luxury suites, climate-controlled stays, and attentive multi-species care.',
+    imageKey: 'pet_boarding',
+    displayOrder: 2,
+  },
+  {
+    slug: 'pet-daycare',
+    name: 'Pet daycare',
+    description: 'Supervised daytime playrooms, enrichment lounges, and structured rest cycles.',
+    imageKey: 'pet_daycare',
+    displayOrder: 3,
+  },
+  {
+    slug: 'pet-training',
+    name: 'Pet training',
+    description: 'Positive-reinforcement obedience, puppy socialization, and behavioral coaching.',
+    imageKey: 'pet_training',
+    displayOrder: 4,
+  },
+  {
+    slug: 'pet-sitting',
+    name: 'Pet sitting',
+    description: 'In-home feeding, habitat maintenance, companion visits, and comforting care.',
+    imageKey: 'pet_sitting',
+    displayOrder: 5,
+  },
+  {
+    slug: 'veterinary-services',
+    name: 'Veterinary services',
+    description: 'Preventative wellness checks, diagnostics, and clinical support services.',
+    imageKey: 'veterinary_services',
+    displayOrder: 6,
+  },
+  {
+    slug: 'pet-transportation',
+    name: 'Pet transportation',
+    description: 'Safe climate-controlled pet taxi, vet transfers, and verified relocation rides.',
+    imageKey: 'pet_transportation',
+    displayOrder: 7,
+  },
+  {
+    slug: 'pet-walking',
+    name: 'Pet walking',
+    description: 'Solo or small-group neighborhood walks, exercise outings, and fresh-air routines.',
+    imageKey: 'pet_walking',
+    displayOrder: 8,
+  },
+  {
+    slug: 'pet-supplies',
+    name: 'Pet supplies',
+    description: 'Curated nutrition, enrichment toys, aquatic gear, and species-safe essentials.',
+    imageKey: 'pet_supplies',
+    displayOrder: 9,
+  },
+  {
+    slug: 'other-pet-care-services',
+    name: 'Other pet-care services',
+    description: 'Aquarium maintenance, exotic habitat setup, photography, and specialty care.',
+    imageKey: 'other_pet_care',
+    displayOrder: 10,
+  },
+];
+
 let speciesSeeded = false;
+let categoriesSeeded = false;
 
 export async function ensureDefaultSpecies(): Promise<void> {
   if (speciesSeeded) return;
@@ -91,5 +165,28 @@ export async function ensureDefaultSpecies(): Promise<void> {
   } catch (error) {
     console.error('Failed to seed default species:', error);
     throw new Error('Unable to initialize supported animal species.', { cause: error });
+  }
+}
+
+export async function ensureDefaultBusinessCategories(): Promise<void> {
+  if (categoriesSeeded) return;
+  try {
+    await db
+      .insert(businessCategories)
+      .values(
+        DEFAULT_BUSINESS_CATEGORIES_SEED.map((item) => ({
+          slug: item.slug,
+          name: item.name,
+          description: item.description,
+          imageKey: item.imageKey,
+          displayOrder: item.displayOrder,
+          isActive: true,
+        })),
+      )
+      .onConflictDoNothing({ target: businessCategories.slug });
+    categoriesSeeded = true;
+  } catch (error) {
+    console.error('Failed to seed default business categories:', error);
+    throw new Error('Unable to initialize marketplace service categories.', { cause: error });
   }
 }

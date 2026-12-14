@@ -151,6 +151,61 @@ import {
   sendChatMessage,
   submitAppointmentReview,
 } from './src/db/vetClinical.ts';
+import {
+  addBusinessBookingAttachment,
+  businessUpdateBooking,
+  createBusinessAvailabilityRule,
+  createBusinessBooking,
+  deleteBusinessAvailabilityRule,
+  getAvailableBusinessSlotsForDate,
+  getBusinessChatMessages,
+  getOrCreateBusinessChatConversation,
+  listBusinessAvailability,
+  listBusinessBookings,
+  listBusinessChatConversations,
+  listBusinessOwnReviews,
+  listOwnerBusinessBookings,
+  markBusinessChatRead,
+  ownerUpdateBusinessBooking,
+  reportBusinessReview,
+  respondToBusinessReview,
+  sendBusinessChatMessage,
+  submitBusinessBookingReview,
+} from './src/db/businessBookings.ts';
+import {
+  addBusinessServiceImage,
+  addBusinessVerificationDoc,
+  adminGetBusinessAuditHistory,
+  adminListMarketplaceBookings,
+  adminListMarketplaceBusinesses,
+  adminListMarketplaceModerationItems,
+  adminManageBusinessCategory,
+  adminModerateBusinessReview,
+  adminModerateService,
+  adminSetBusinessVerificationStatus,
+  adminSuspendBusiness,
+  createBusinessService,
+  createBusinessStaffMember,
+  deleteBusinessVerificationDoc,
+  getBusinessDashboardOverview,
+  getBusinessPortalMe,
+  getBusinessStaffBookings,
+  getPublicBusinessProfile,
+  listBusinessCustomers,
+  listBusinessOwnServices,
+  listBusinessStaffMembers,
+  listMarketplaceCategories,
+  listPublicMarketplaceBusinesses,
+  listPublicMarketplaceServices,
+  removeBusinessGalleryPhoto,
+  removeBusinessServiceImage,
+  reportMarketplaceService,
+  setBusinessMediaAsset,
+  updateBusinessCustomerNotes,
+  updateBusinessService,
+  updateBusinessStaffMember,
+  upsertBusinessOnboardingProfile,
+} from './src/db/businessMarketplace.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -172,7 +227,7 @@ app.get('/api/health', async (_req, res) => {
   res.status(healthy ? 200 : 503).json({
     status: healthy ? 'ok' : 'degraded',
     service: 'PetOo API',
-    phase: 6,
+    phase: 7,
     environment: process.env['NODE_ENV'] || 'development',
     database: {
       mode: database.mode,
@@ -3036,6 +3091,1173 @@ app.post('/api/notifications/read-all', requireAuth, async (req: AuthRequest, re
     handlePortalError(res, error);
   }
 });
+
+// ============================================================================
+// PHASE 7: PET BUSINESS MARKETPLACE ROUTES
+// ============================================================================
+
+app.get('/api/marketplace/categories', async (_req, res) => {
+  try {
+    const categories = await listMarketplaceCategories(false);
+    res.json({ categories });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/marketplace/businesses', async (req, res) => {
+  try {
+    const businessesList = await listPublicMarketplaceBusinesses({
+      q: typeof req.query['q'] === 'string' ? req.query['q'] : undefined,
+      category: typeof req.query['category'] === 'string' ? req.query['category'] : undefined,
+      species: typeof req.query['species'] === 'string' ? req.query['species'] : undefined,
+      city: typeof req.query['city'] === 'string' ? req.query['city'] : undefined,
+      sort: typeof req.query['sort'] === 'string' ? req.query['sort'] : undefined,
+    });
+    res.json({ businesses: businessesList });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/marketplace/businesses/:businessId', async (req, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['businessId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid business identifier.' });
+    return;
+  }
+  try {
+    const profile = await getPublicBusinessProfile(idCheck.data);
+    res.json(profile);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/marketplace/businesses/:businessId/slots', async (req, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['businessId']);
+  const serviceId = typeof req.query['serviceId'] === 'string' ? req.query['serviceId'] : '';
+  const date = typeof req.query['date'] === 'string' ? req.query['date'] : '';
+  const staffId = typeof req.query['staffId'] === 'string' && req.query['staffId'] ? req.query['staffId'] : null;
+
+  if (!idCheck.success || !uuidParamSchema.safeParse(serviceId).success) {
+    res.status(400).json({ error: 'Valid businessId and serviceId are required.' });
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    res.status(400).json({ error: 'Date must be formatted as YYYY-MM-DD.' });
+    return;
+  }
+  if (staffId && !uuidParamSchema.safeParse(staffId).success) {
+    res.status(400).json({ error: 'Invalid staffId.' });
+    return;
+  }
+
+  try {
+    const result = await getAvailableBusinessSlotsForDate({
+      businessId: idCheck.data,
+      serviceId,
+      date,
+      staffId,
+    });
+    res.json(result);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/marketplace/services', async (req, res) => {
+  try {
+    const minPriceInr =
+      typeof req.query['minPriceInr'] === 'string' && req.query['minPriceInr'] !== ''
+        ? Number(req.query['minPriceInr'])
+        : undefined;
+    const maxPriceInr =
+      typeof req.query['maxPriceInr'] === 'string' && req.query['maxPriceInr'] !== ''
+        ? Number(req.query['maxPriceInr'])
+        : undefined;
+
+    const servicesList = await listPublicMarketplaceServices({
+      q: typeof req.query['q'] === 'string' ? req.query['q'] : undefined,
+      category: typeof req.query['category'] === 'string' ? req.query['category'] : undefined,
+      species: typeof req.query['species'] === 'string' ? req.query['species'] : undefined,
+      city: typeof req.query['city'] === 'string' ? req.query['city'] : undefined,
+      minPriceInr: Number.isFinite(minPriceInr) ? minPriceInr : undefined,
+      maxPriceInr: Number.isFinite(maxPriceInr) ? maxPriceInr : undefined,
+      sort: typeof req.query['sort'] === 'string' ? req.query['sort'] : undefined,
+    });
+    res.json({ services: servicesList });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Owner Marketplace Bookings, Attachments, Reviews & Reports
+app.get('/api/owner/marketplace-bookings', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const bookingsList = await listOwnerBusinessBookings(req.user!);
+    res.json({ bookings: bookingsList });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const ownerBookingCreateSchema = z.object({
+  businessId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  petId: z.string().uuid(),
+  bookingDate: dateIsoSchema,
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
+  staffId: z.string().uuid().nullable().optional(),
+  timezone: z.string().trim().max(80).optional(),
+  serviceLocation: z.string().trim().max(120).nullable().optional(),
+  ownerNotes: z.string().trim().max(1500).nullable().optional(),
+});
+
+app.post('/api/owner/marketplace-bookings', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = ownerBookingCreateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid booking request.' });
+    return;
+  }
+  try {
+    const booking = await createBusinessBooking(req.user!, parsed.data);
+    res.status(201).json({ booking });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const ownerBookingActionSchema = z.object({
+  action: z.enum(['cancel', 'reschedule']),
+  reason: z.string().trim().max(500).nullable().optional(),
+  bookingDate: dateIsoSchema.optional(),
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/).optional(),
+});
+
+app.patch('/api/owner/marketplace-bookings/:id', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid booking identifier.' });
+    return;
+  }
+  const parsed = ownerBookingActionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid booking update.' });
+    return;
+  }
+  try {
+    const booking = await ownerUpdateBusinessBooking(req.user!, idCheck.data, parsed.data);
+    res.json({ booking });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post(
+  '/api/owner/marketplace-bookings/:id/attachments',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    documentUploadMiddleware.single('file')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Attachment must be 8 MB or smaller.'
+              : 'Invalid attachment upload.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success || !req.file) {
+      res.status(400).json({ error: 'Valid booking ID and file are required.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_DOCUMENT_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: PDF, JPEG, PNG, WebP.' });
+      return;
+    }
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'business-booking-attachments',
+        entityId: idCheck.data,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const booking = await addBusinessBookingAttachment(req.user!, idCheck.data, {
+        name: req.file.originalname.slice(0, 120),
+        storagePath: uploaded.storagePath,
+        mimeType: detectedMime,
+        byteSize: req.file.size,
+      });
+      res.status(201).json({ booking });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+const marketplaceReviewSchema = z.object({
+  bookingId: z.string().uuid(),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1500).nullable().optional(),
+});
+
+app.post('/api/owner/marketplace-reviews', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = marketplaceReviewSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid review payload.' });
+    return;
+  }
+  try {
+    const review = await submitBusinessBookingReview(req.user!, parsed.data);
+    res.status(201).json({ review });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/marketplace/services/:serviceId/report', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['serviceId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid service identifier.' });
+    return;
+  }
+  const parsed = z.object({ reason: z.string().trim().min(5).max(500) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please provide a reason (at least 5 characters).' });
+    return;
+  }
+  try {
+    const service = await reportMarketplaceService(req.user!, idCheck.data, parsed.data.reason);
+    res.json({ service });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/marketplace/reviews/:reviewId/report', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['reviewId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid review identifier.' });
+    return;
+  }
+  const parsed = z.object({ reason: z.string().trim().min(5).max(500) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please provide a reason (at least 5 characters).' });
+    return;
+  }
+  try {
+    const review = await reportBusinessReview(req.user!, idCheck.data, parsed.data.reason);
+    res.json({ review });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Business Workspace Routes
+app.get('/api/business/me', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const data = await getBusinessPortalMe(req.user!);
+    res.json(data);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const businessOnboardingSchema = z.object({
+  name: z.string().trim().min(2, 'Business name is required.').max(160),
+  businessType: z.string().trim().min(2, 'Business category is required.').max(120),
+  description: z.string().trim().max(3000).nullable().optional(),
+  email: z.string().trim().email().max(180).nullable().optional().or(z.literal('')),
+  phone: z.string().trim().max(40).nullable().optional(),
+  address: z.string().trim().max(300).nullable().optional(),
+  city: z.string().trim().max(100).nullable().optional(),
+  location: z.string().trim().max(200).nullable().optional(),
+  website: z.string().trim().max(240).nullable().optional(),
+  registrationNumber: z.string().trim().max(120).nullable().optional(),
+  timezone: z.string().trim().max(80).nullable().optional(),
+  operatingHours: z
+    .record(
+      z.string(),
+      z.object({
+        open: z.string(),
+        close: z.string(),
+        closed: z.boolean().optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
+  supportedSpecies: z.array(z.string().trim().min(1).max(80)).max(20).nullable().optional(),
+  resubmitForVerification: z.boolean().optional(),
+});
+
+app.put('/api/business/onboarding', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = businessOnboardingSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid business profile.' });
+    return;
+  }
+  try {
+    const business = await upsertBusinessOnboardingProfile(req.user!, {
+      ...parsed.data,
+      email: parsed.data.email || null,
+    });
+    res.json({ business });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post(
+  '/api/business/media/:kind',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    photoUploadMiddleware.single('image')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Image must be 8 MB or smaller.'
+              : 'Invalid image upload request.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    const kind = req.params['kind'];
+    if (kind !== 'logo' && kind !== 'cover' && kind !== 'gallery') {
+      res.status(400).json({ error: 'Invalid media kind. Use logo, cover, or gallery.' });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select an image file.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_IMAGE_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: JPEG, PNG, WebP, GIF.' });
+      return;
+    }
+    const scopeMap = {
+      logo: 'business-logos',
+      cover: 'business-covers',
+      gallery: 'business-photos',
+    } as const;
+
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: scopeMap[kind],
+        entityId: req.user!.uid,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const business = await setBusinessMediaAsset(req.user!, kind, uploaded.storagePath);
+      res.status(201).json({ business });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.delete('/api/business/gallery', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = z.object({ storagePath: z.string().min(1) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'storagePath is required.' });
+    return;
+  }
+  try {
+    const business = await removeBusinessGalleryPhoto(req.user!, parsed.data.storagePath);
+    res.json({ business });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post(
+  '/api/business/documents',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    documentUploadMiddleware.single('document')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Document must be 8 MB or smaller.'
+              : 'Invalid document upload.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select a document.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_DOCUMENT_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: PDF, JPEG, PNG, WebP.' });
+      return;
+    }
+    const documentCategory =
+      typeof req.body?.['documentCategory'] === 'string' && req.body['documentCategory'].trim()
+        ? req.body['documentCategory'].trim().slice(0, 60)
+        : 'registration';
+    const documentName =
+      typeof req.body?.['documentName'] === 'string' && req.body['documentName'].trim()
+        ? req.body['documentName'].trim().slice(0, 120)
+        : req.file.originalname.slice(0, 120);
+
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'business-verification-docs',
+        entityId: documentCategory,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const document = await addBusinessVerificationDoc(req.user!, {
+        documentCategory,
+        documentName,
+        storagePath: uploaded.storagePath,
+        mimeType: detectedMime,
+        byteSize: req.file.size,
+      });
+      res.status(201).json({ document });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.delete('/api/business/documents/:docId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['docId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid document identifier.' });
+    return;
+  }
+  try {
+    const result = await deleteBusinessVerificationDoc(req.user!, idCheck.data);
+    if (!result) {
+      res.status(404).json({ error: 'Document not found.' });
+      return;
+    }
+    res.json(result);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/business/dashboard', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const dashboard = await getBusinessDashboardOverview(req.user!);
+    res.json(dashboard);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Services CRUD
+app.get('/api/business/services', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const list = await listBusinessOwnServices(req.user!);
+    res.json({ services: list });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const businessServiceSchema = z.object({
+  name: z.string().trim().min(2, 'Service title is required.').max(160),
+  category: z.string().trim().min(2, 'Category is required.').max(100),
+  categoryId: z.string().uuid().nullable().optional(),
+  description: z.string().trim().max(2500).nullable().optional(),
+  durationMinutes: z.number().int().min(15).max(720),
+  priceInr: z.number().min(0).max(500000),
+  currency: z.string().trim().min(3).max(6).optional(),
+  supportedSpeciesSlugs: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+  serviceLocation: z.string().trim().max(120).optional(),
+  bookingPolicy: z.string().trim().max(1000).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+app.post('/api/business/services', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = businessServiceSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid service payload.' });
+    return;
+  }
+  try {
+    const service = await createBusinessService(req.user!, parsed.data);
+    res.status(201).json({ service });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.patch('/api/business/services/:serviceId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['serviceId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid service identifier.' });
+    return;
+  }
+  const parsed = businessServiceSchema
+    .partial()
+    .extend({ isArchived: z.boolean().optional() })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid service update.' });
+    return;
+  }
+  try {
+    const service = await updateBusinessService(req.user!, idCheck.data, parsed.data);
+    res.json({ service });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post(
+  '/api/business/services/:serviceId/image',
+  requireAuth,
+  (req: AuthRequest, res, next) => {
+    photoUploadMiddleware.single('image')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Service image must be 8 MB or smaller.'
+              : 'Invalid image upload.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['serviceId']);
+    if (!idCheck.success || !req.file) {
+      res.status(400).json({ error: 'Valid serviceId and image are required.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_IMAGE_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: JPEG, PNG, WebP, GIF.' });
+      return;
+    }
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'business-services',
+        entityId: idCheck.data,
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const service = await addBusinessServiceImage(req.user!, idCheck.data, uploaded.storagePath);
+      res.status(201).json({ service });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.delete('/api/business/services/:serviceId/image', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['serviceId']);
+  const parsed = z.object({ storagePath: z.string().min(1) }).safeParse(req.body);
+  if (!idCheck.success || !parsed.success) {
+    res.status(400).json({ error: 'Valid serviceId and storagePath are required.' });
+    return;
+  }
+  try {
+    const service = await removeBusinessServiceImage(
+      req.user!,
+      idCheck.data,
+      parsed.data.storagePath,
+    );
+    res.json({ service });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Staff Management
+app.get('/api/business/staff', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const staff = await listBusinessStaffMembers(req.user!);
+    res.json({ staff });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const businessStaffSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(180),
+  phone: z.string().trim().max(40).nullable().optional(),
+  role: z.enum(['business_owner', 'business_manager', 'service_staff']).default('service_staff'),
+  specialization: z.string().trim().max(140).nullable().optional(),
+  availabilitySummary: z.string().trim().max(300).nullable().optional(),
+  staffFirebaseUid: z.string().trim().max(140).nullable().optional(),
+});
+
+app.post('/api/business/staff', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = businessStaffSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid staff details.' });
+    return;
+  }
+  try {
+    const member = await createBusinessStaffMember(req.user!, parsed.data);
+    res.status(201).json({ member });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.patch('/api/business/staff/:staffId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['staffId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid staff identifier.' });
+    return;
+  }
+  const parsed = businessStaffSchema
+    .partial()
+    .extend({ isActive: z.boolean().optional() })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid staff update.' });
+    return;
+  }
+  try {
+    const member = await updateBusinessStaffMember(req.user!, idCheck.data, parsed.data);
+    res.json({ member });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/business/staff/:staffId/bookings', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['staffId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid staff identifier.' });
+    return;
+  }
+  try {
+    const history = await getBusinessStaffBookings(req.user!, idCheck.data);
+    res.json({ bookings: history });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Availability & Holiday Blocks
+app.get('/api/business/availability', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const rules = await listBusinessAvailability(req.user!);
+    res.json({ availability: rules });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const businessAvailabilitySchema = z.object({
+  serviceId: z.string().uuid().nullable().optional(),
+  staffId: z.string().uuid().nullable().optional(),
+  dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
+  specificDate: dateIsoSchema.nullable().optional(),
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
+  endTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
+  slotDurationMinutes: z.number().int().min(15).max(240).optional(),
+  maxConcurrentBookings: z.number().int().min(1).max(20).optional(),
+  timezone: z.string().trim().max(80).optional(),
+  isAvailable: z.boolean().optional(),
+  blockReason: z.string().trim().max(240).nullable().optional(),
+});
+
+app.post('/api/business/availability', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = businessAvailabilitySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid availability rule.' });
+    return;
+  }
+  try {
+    const rule = await createBusinessAvailabilityRule(req.user!, parsed.data);
+    res.status(201).json({ rule });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.delete('/api/business/availability/:ruleId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['ruleId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid availability rule identifier.' });
+    return;
+  }
+  try {
+    const deleted = await deleteBusinessAvailabilityRule(req.user!, idCheck.data);
+    if (!deleted) {
+      res.status(404).json({ error: 'Availability rule not found.' });
+      return;
+    }
+    res.json({ deleted: true });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Business Bookings, Customers & Reviews
+app.get('/api/business/bookings', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+    const list = await listBusinessBookings(req.user!, status);
+    res.json({ bookings: list });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+const businessBookingActionSchema = z.object({
+  action: z.enum(['confirm', 'reject', 'reschedule', 'complete', 'cancel', 'assign_staff']),
+  staffId: z.string().uuid().nullable().optional(),
+  rejectionReason: z.string().trim().max(500).nullable().optional(),
+  cancellationReason: z.string().trim().max(500).nullable().optional(),
+  rescheduleReason: z.string().trim().max(500).nullable().optional(),
+  businessNotes: z.string().trim().max(1500).nullable().optional(),
+  bookingDate: dateIsoSchema.optional(),
+  startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/).optional(),
+});
+
+app.patch('/api/business/bookings/:bookingId', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['bookingId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid booking identifier.' });
+    return;
+  }
+  const parsed = businessBookingActionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid booking action.' });
+    return;
+  }
+  try {
+    const booking = await businessUpdateBooking(req.user!, idCheck.data, parsed.data);
+    res.json({ booking });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/business/customers', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const customers = await listBusinessCustomers(req.user!, search);
+    res.json({ customers });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.put('/api/business/customers/:customerFirebaseUid', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = z
+    .object({
+      notes: z.string().trim().max(2000).nullable().optional(),
+      tags: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid customer CRM notes.' });
+    return;
+  }
+  try {
+    const customer = await updateBusinessCustomerNotes(
+      req.user!,
+      req.params['customerFirebaseUid'],
+      parsed.data,
+    );
+    res.json({ customer });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/business/reviews', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const reviewsList = await listBusinessOwnReviews(req.user!);
+    res.json({ reviews: reviewsList });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/business/reviews/:reviewId/reply', requireAuth, async (req: AuthRequest, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['reviewId']);
+  const parsed = z.object({ responseText: z.string().trim().min(2).max(1500) }).safeParse(req.body);
+  if (!idCheck.success || !parsed.success) {
+    res.status(400).json({ error: 'Valid reviewId and reply text are required.' });
+    return;
+  }
+  try {
+    const review = await respondToBusinessReview(
+      req.user!,
+      idCheck.data,
+      parsed.data.responseText,
+    );
+    res.json({ review });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+// Business <-> Customer Messaging
+app.get('/api/business-chat/conversations', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const perspective = req.query['role'] === 'business' ? 'business' : 'owner';
+    const conversations = await listBusinessChatConversations(req.user!, perspective);
+    res.json({ conversations });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.post('/api/business-chat/conversations', requireAuth, async (req: AuthRequest, res) => {
+  const parsed = z
+    .object({
+      businessId: z.string().uuid().optional(),
+      ownerFirebaseUid: z.string().trim().min(1).optional(),
+      petId: z.string().uuid().nullable().optional(),
+      bookingId: z.string().uuid().nullable().optional(),
+    })
+    .safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid conversation request.' });
+    return;
+  }
+  try {
+    const conversation = await getOrCreateBusinessChatConversation(req.user!, parsed.data);
+    res.status(201).json({ conversation });
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get(
+  '/api/business-chat/conversations/:id/messages',
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid conversation identifier.' });
+      return;
+    }
+    try {
+      const messages = await getBusinessChatMessages(req.user!, idCheck.data);
+      res.json({ messages });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.post(
+  '/api/business-chat/conversations/:id/messages',
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    const parsed = z.object({ messageText: z.string().trim().min(1).max(2000) }).safeParse(req.body);
+    if (!idCheck.success || !parsed.success) {
+      res.status(400).json({ error: 'Valid conversationId and message are required.' });
+      return;
+    }
+    try {
+      const message = await sendBusinessChatMessage(
+        req.user!,
+        idCheck.data,
+        parsed.data.messageText,
+      );
+      res.status(201).json({ message });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.patch(
+  '/api/business-chat/conversations/:id/read',
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid conversation identifier.' });
+      return;
+    }
+    try {
+      const result = await markBusinessChatRead(req.user!, idCheck.data);
+      res.json(result);
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+// Admin Marketplace Management Routes
+app.get(
+  '/api/admin/marketplace/businesses',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    try {
+      const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+      const list = await adminListMarketplaceBusinesses(status);
+      res.json({ businesses: list });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.patch(
+  '/api/admin/marketplace/businesses/:id/verification',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    const parsed = z
+      .object({
+        status: z.enum(['verified', 'rejected', 'pending', 'requires_info']),
+        reason: z.string().trim().max(500).nullable().optional(),
+      })
+      .safeParse(req.body);
+    if (!idCheck.success || !parsed.success) {
+      res.status(400).json({ error: 'Invalid verification payload.' });
+      return;
+    }
+    try {
+      const business = await adminSetBusinessVerificationStatus({
+        businessId: idCheck.data,
+        adminFirebaseUid: req.user!.uid,
+        status: parsed.data.status,
+        reason: parsed.data.reason,
+      });
+      if (!business) {
+        res.status(404).json({ error: 'Business not found.' });
+        return;
+      }
+      res.json({ business });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.patch(
+  '/api/admin/marketplace/businesses/:id/suspend',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    const parsed = z
+      .object({
+        suspended: z.boolean(),
+        reason: z.string().trim().max(500).nullable().optional(),
+      })
+      .safeParse(req.body);
+    if (!idCheck.success || !parsed.success) {
+      res.status(400).json({ error: 'Invalid suspension payload.' });
+      return;
+    }
+    try {
+      const business = await adminSuspendBusiness({
+        businessId: idCheck.data,
+        adminFirebaseUid: req.user!.uid,
+        suspended: parsed.data.suspended,
+        reason: parsed.data.reason,
+      });
+      if (!business) {
+        res.status(404).json({ error: 'Business not found.' });
+        return;
+      }
+      res.json({ business });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.get(
+  '/api/admin/marketplace/businesses/:id/history',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid business identifier.' });
+      return;
+    }
+    try {
+      const history = await adminGetBusinessAuditHistory(idCheck.data);
+      res.json({ history });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.get(
+  '/api/admin/marketplace/categories',
+  requireAuth,
+  requireRole(['admin']),
+  async (_req, res) => {
+    try {
+      const categories = await listMarketplaceCategories(true);
+      res.json({ categories });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+const adminCategorySchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  slug: z.string().trim().max(100).optional(),
+  description: z.string().trim().min(4).max(500),
+  imageKey: z.string().trim().max(60).optional(),
+  displayOrder: z.number().int().min(0).max(999).optional(),
+  isActive: z.boolean().optional(),
+});
+
+app.post(
+  '/api/admin/marketplace/categories',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const parsed = adminCategorySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid category payload.' });
+      return;
+    }
+    try {
+      const category = await adminManageBusinessCategory(req.user!.uid, parsed.data);
+      res.status(201).json({ category });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.patch(
+  '/api/admin/marketplace/categories/:id',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    const parsed = adminCategorySchema.safeParse(req.body);
+    if (!idCheck.success || !parsed.success) {
+      res.status(400).json({ error: 'Invalid category payload.' });
+      return;
+    }
+    try {
+      const category = await adminManageBusinessCategory(req.user!.uid, {
+        ...parsed.data,
+        id: idCheck.data,
+      });
+      res.json({ category });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.get(
+  '/api/admin/marketplace/moderation',
+  requireAuth,
+  requireRole(['admin']),
+  async (_req, res) => {
+    try {
+      const data = await adminListMarketplaceModerationItems();
+      res.json(data);
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.patch(
+  '/api/admin/marketplace/services/:serviceId/moderate',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['serviceId']);
+    const parsed = z.object({ action: z.enum(['clear_report', 'unpublish', 'archive']) }).safeParse(req.body);
+    if (!idCheck.success || !parsed.success) {
+      res.status(400).json({ error: 'Invalid service moderation payload.' });
+      return;
+    }
+    try {
+      const service = await adminModerateService(idCheck.data, req.user!.uid, parsed.data.action);
+      if (!service) {
+        res.status(404).json({ error: 'Service not found.' });
+        return;
+      }
+      res.json({ service });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.patch(
+  '/api/admin/marketplace/reviews/:reviewId/moderate',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['reviewId']);
+    const parsed = z.object({ action: z.enum(['approve', 'hide']) }).safeParse(req.body);
+    if (!idCheck.success || !parsed.success) {
+      res.status(400).json({ error: 'Invalid review moderation payload.' });
+      return;
+    }
+    try {
+      const review = await adminModerateBusinessReview(
+        idCheck.data,
+        req.user!.uid,
+        parsed.data.action,
+      );
+      if (!review) {
+        res.status(404).json({ error: 'Review not found.' });
+        return;
+      }
+      res.json({ review });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
+
+app.get(
+  '/api/admin/marketplace/bookings',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: AuthRequest, res) => {
+    try {
+      const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+      const list = await adminListMarketplaceBookings(status);
+      res.json({ bookings: list });
+    } catch (error) {
+      handlePortalError(res, error);
+    }
+  },
+);
 
 async function verifyStartupInfrastructure(): Promise<void> {
   const isProduction = process.env['NODE_ENV'] === 'production';

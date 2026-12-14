@@ -14,10 +14,11 @@ import {
   Sparkles,
   Stethoscope,
 } from 'lucide-react';
-import { AccountSettingsPanel, PhaseModuleNotice } from '../../components/AccountSettingsPanel';
+import { AccountSettingsPanel } from '../../components/AccountSettingsPanel';
 import { PetOoAssistantSection } from '../../components/ai/PetOoAssistantSection';
 import { CarePlannerSection } from '../../components/care/CarePlannerSection';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
+import { OwnerMarketplaceSection } from '../../components/marketplace/OwnerMarketplaceSection';
 import { OwnerAppointmentsSection } from '../../components/owner/OwnerAppointmentsSection';
 import { OwnerHealthRecordsSection } from '../../components/owner/OwnerHealthRecordsSection';
 import { MyPetsSection } from '../../components/pets/MyPetsSection';
@@ -621,12 +622,11 @@ export function PetOwnerDashboard() {
         />
 
         <Route
-          path="services"
+          path="services/*"
           element={
-            <PhaseModuleNotice
-              title="Discover Services"
-              description="Browse verified local grooming studios, boarding facilities, and species-specific sitters."
-              databaseModel="businesses + services + bookings"
+            <OwnerMarketplaceSection
+              pets={allPets}
+              onAddPetFirst={() => navigate('/dashboard/owner/pets/new')}
             />
           }
         />

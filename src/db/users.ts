@@ -154,8 +154,9 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
       } else if (assignedRole === 'business_owner') {
         await db.insert(businesses).values({
           ownerId: user.id,
+          firebaseUid: user.firebaseUid,
           name: input.businessName?.trim() || `${user.fullName}'s Pet Care`,
-          businessType: input.businessType?.trim() || 'Pet Care & Grooming',
+          businessType: input.businessType?.trim() || 'Pet grooming',
           city: input.city?.trim() || null,
           email: input.email,
           verificationStatus: 'pending',
@@ -418,25 +419,25 @@ export async function getDashboardOverview(user: UserRecord) {
     const speciesCount = speciesCountRows[0]?.count ?? 0;
 
     if (user.role === 'admin') {
-      const [userCountRow, vetProfilesRows, pendingBizRow, inquiryCountRow] = await Promise.all([
+      const [userCountRow, vetProfilesRows, bizRows, inquiryCountRow] = await Promise.all([
         db.select({ count: sql<number>`count(*)::int` }).from(users),
         db.select().from(veterinarianProfiles),
-        db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(businesses)
-          .where(eq(businesses.verificationStatus, 'pending')),
+        db.select().from(businesses),
         db.select({ count: sql<number>`count(*)::int` }).from(contactInquiries),
       ]);
 
       const pendingVetVerifications = vetProfilesRows.filter(
         (v) => v.verificationStatus === 'pending' || v.verificationStatus === 'requires_info',
       ).length;
+      const pendingBusinessVerifications = bizRows.filter(
+        (b) => b.verificationStatus === 'pending' || b.verificationStatus === 'requires_info',
+      ).length;
 
       return {
         speciesCount,
         totalUsers: userCountRow[0]?.count ?? 0,
         pendingVetVerifications,
-        pendingBusinessVerifications: pendingBizRow[0]?.count ?? 0,
+        pendingBusinessVerifications,
         totalInquiries: inquiryCountRow[0]?.count ?? 0,
       };
     }

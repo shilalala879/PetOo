@@ -260,24 +260,71 @@ export const businesses = pgTable(
     ownerId: uuid('owner_id')
       .references(() => users.id, { onDelete: 'cascade' })
       .notNull(),
+    firebaseUid: text('firebase_uid'),
     name: text('name').notNull(),
-    businessType: text('business_type').notNull().default('Pet Care & Grooming'),
+    businessType: text('business_type').notNull().default('Pet grooming'),
     description: text('description'),
     address: text('address'),
     city: text('city'),
+    location: text('location'),
     phone: text('phone'),
     email: text('email'),
     website: text('website'),
     registrationNumber: text('registration_number'),
-    verificationStatus: verificationStatusEnum('verification_status').notNull().default('pending'),
+    logoPath: text('logo_path'),
+    coverPhotoPath: text('cover_photo_path'),
+    galleryPaths: jsonb('gallery_paths').$type<string[]>().default([]).notNull(),
+    operatingHours: jsonb('operating_hours')
+      .$type<Record<string, { open: string; close: string; closed?: boolean }>>()
+      .default({})
+      .notNull(),
+    supportedSpecies: jsonb('supported_species')
+      .$type<string[]>()
+      .default([
+        'Dogs',
+        'Cats',
+        'Birds',
+        'Fish & Aquatic',
+        'Rabbits',
+        'Hamsters & Small Mammals',
+        'Reptiles',
+        'Other Companion Animals',
+      ])
+      .notNull(),
+    timezone: text('timezone').notNull().default('Asia/Kolkata'),
+    verificationStatus: text('verification_status').notNull().default('pending'),
+    rejectionReason: text('rejection_reason'),
+    infoRequestedReason: text('info_requested_reason'),
+    reverificationRequired: boolean('reverification_required').notNull().default(false),
+    isSuspended: boolean('is_suspended').notNull().default(false),
+    suspendedReason: text('suspended_reason'),
+    verifiedByAdminUid: text('verified_by_admin_uid'),
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('businesses_owner_idx').on(table.ownerId),
+    index('businesses_firebase_uid_idx').on(table.firebaseUid),
     index('businesses_verification_idx').on(table.verificationStatus),
+    index('businesses_city_idx').on(table.city),
   ],
+);
+
+export const businessCategories = pgTable(
+  'business_categories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    description: text('description').notNull(),
+    imageKey: text('image_key').notNull().default('other_pet_care'),
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('business_categories_active_idx').on(table.isActive, table.displayOrder)],
 );
 
 export const services = pgTable(
@@ -287,18 +334,32 @@ export const services = pgTable(
     businessId: uuid('business_id')
       .references(() => businesses.id, { onDelete: 'cascade' })
       .notNull(),
+    categoryId: uuid('category_id').references(() => businessCategories.id, {
+      onDelete: 'set null',
+    }),
     name: text('name').notNull(),
     category: text('category').notNull(),
     description: text('description'),
     durationMinutes: integer('duration_minutes').notNull().default(60),
     priceCents: integer('price_cents').notNull().default(0),
-    currency: text('currency').notNull().default('USD'),
+    currency: text('currency').notNull().default('INR'),
     supportedSpeciesSlugs: jsonb('supported_species_slugs').$type<string[]>().default([]).notNull(),
+    primaryImagePath: text('primary_image_path'),
+    imagePaths: jsonb('image_paths').$type<string[]>().default([]).notNull(),
+    serviceLocation: text('service_location').notNull().default('In-Store / Studio'),
+    bookingPolicy: text('booking_policy'),
     isActive: boolean('is_active').notNull().default(true),
+    isArchived: boolean('is_archived').notNull().default(false),
+    isReported: boolean('is_reported').notNull().default(false),
+    reportedReason: text('reported_reason'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('services_business_idx').on(table.businessId)],
+  (table) => [
+    index('services_business_idx').on(table.businessId),
+    index('services_category_idx').on(table.category),
+    index('services_active_idx').on(table.isActive, table.isArchived),
+  ],
 );
 
 export const petHealthRecords = pgTable(
@@ -535,6 +596,38 @@ export const appointments = pgTable(
   ],
 );
 
+export interface BookingAttachmentRef {
+  name: string;
+  storagePath: string;
+  mimeType: string;
+  byteSize: number;
+}
+
+export const businessStaff = pgTable(
+  'business_staff',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    staffFirebaseUid: text('staff_firebase_uid'),
+    fullName: text('full_name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    role: text('role').notNull().default('service_staff'),
+    specialization: text('specialization'),
+    availabilitySummary: text('availability_summary'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('business_staff_business_idx').on(table.businessId),
+    index('business_staff_firebase_idx').on(table.staffFirebaseUid),
+  ],
+);
+
 export const bookings = pgTable(
   'bookings',
   {
@@ -549,16 +642,38 @@ export const bookings = pgTable(
       .references(() => users.id, { onDelete: 'cascade' })
       .notNull(),
     petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    staffId: uuid('staff_id').references(() => businessStaff.id, { onDelete: 'set null' }),
+    customerFirebaseUid: text('customer_firebase_uid'),
+    businessFirebaseUid: text('business_firebase_uid'),
+    bookingDate: date('booking_date', { mode: 'string' }),
+    startTime: time('start_time'),
+    endTime: time('end_time'),
+    timezone: text('timezone').notNull().default('Asia/Kolkata'),
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
-    status: bookingStatusEnum('status').notNull().default('pending'),
+    status: text('status').notNull().default('pending'),
     totalPriceCents: integer('total_price_cents').notNull().default(0),
+    currency: text('currency').notNull().default('INR'),
+    paymentStatus: text('payment_status').notNull().default('unpaid'),
+    serviceLocation: text('service_location'),
     notes: text('notes'),
+    ownerNotes: text('owner_notes'),
+    businessNotes: text('business_notes'),
+    rejectionReason: text('rejection_reason'),
+    cancellationReason: text('cancellation_reason'),
+    rescheduleReason: text('reschedule_reason'),
+    cancelledBy: text('cancelled_by'),
+    attachmentPaths: jsonb('attachment_paths')
+      .$type<BookingAttachmentRef[]>()
+      .default([])
+      .notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('bookings_business_idx').on(table.businessId),
     index('bookings_customer_idx').on(table.customerId),
+    index('bookings_date_idx').on(table.businessId, table.bookingDate),
+    index('bookings_staff_idx').on(table.staffId),
   ],
 );
 
@@ -571,12 +686,28 @@ export const reviews = pgTable(
       .notNull(),
     businessId: uuid('business_id').references(() => businesses.id, { onDelete: 'cascade' }),
     veterinarianId: uuid('veterinarian_id').references(() => veterinarians.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id')
+      .references(() => bookings.id, { onDelete: 'cascade' })
+      .unique(),
+    serviceId: uuid('service_id').references(() => services.id, { onDelete: 'set null' }),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    authorFirebaseUid: text('author_firebase_uid'),
     rating: integer('rating').notNull(),
     comment: text('comment'),
+    businessResponse: text('business_response'),
+    businessRespondedAt: timestamp('business_responded_at', { withTimezone: true }),
+    moderationStatus: text('moderation_status').notNull().default('published'),
+    reportReason: text('report_reason'),
+    reportedByUid: text('reported_by_uid'),
+    moderatedByAdminUid: text('moderated_by_admin_uid'),
+    moderatedAt: timestamp('moderated_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('reviews_business_idx').on(table.businessId)],
+  (table) => [
+    index('reviews_business_idx').on(table.businessId),
+    index('reviews_moderation_idx').on(table.moderationStatus),
+  ],
 );
 
 export const notifications = pgTable(
@@ -1053,6 +1184,144 @@ export const medicalRecordAuditLogs = pgTable(
     index('medical_audit_pet_idx').on(table.petId),
     index('medical_audit_actor_idx').on(table.actorFirebaseUid),
     index('medical_audit_entity_idx').on(table.entityType, table.entityId),
+  ],
+);
+
+// ============================================================================
+// PHASE 7: PET BUSINESS MARKETPLACE TABLES
+// ============================================================================
+
+export const businessVerificationDocuments = pgTable(
+  'business_verification_documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    documentCategory: text('document_category').notNull(),
+    documentName: text('document_name').notNull(),
+    storagePath: text('storage_path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    byteSize: integer('byte_size').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('business_docs_business_idx').on(table.businessId),
+    index('business_docs_uid_idx').on(table.ownerFirebaseUid),
+  ],
+);
+
+export const businessAvailability = pgTable(
+  'business_availability',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    serviceId: uuid('service_id').references(() => services.id, { onDelete: 'cascade' }),
+    staffId: uuid('staff_id').references(() => businessStaff.id, { onDelete: 'cascade' }),
+    dayOfWeek: integer('day_of_week'),
+    specificDate: date('specific_date', { mode: 'string' }),
+    startTime: time('start_time').notNull(),
+    endTime: time('end_time').notNull(),
+    slotDurationMinutes: integer('slot_duration_minutes').notNull().default(60),
+    maxConcurrentBookings: integer('max_concurrent_bookings').notNull().default(1),
+    timezone: text('timezone').notNull().default('Asia/Kolkata'),
+    isAvailable: boolean('is_available').notNull().default(true),
+    blockReason: text('block_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('business_availability_biz_idx').on(table.businessId),
+    index('business_availability_service_idx').on(table.serviceId),
+    index('business_availability_staff_idx').on(table.staffId),
+    index('business_availability_day_idx').on(table.dayOfWeek, table.specificDate),
+  ],
+);
+
+export const businessCustomers = pgTable(
+  'business_customers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    customerUserId: uuid('customer_user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    customerFirebaseUid: text('customer_firebase_uid').notNull(),
+    notes: text('notes'),
+    tags: jsonb('tags').$type<string[]>().default([]).notNull(),
+    lastBookingAt: timestamp('last_booking_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('business_customers_biz_uid_uidx').on(
+      table.businessId,
+      table.customerFirebaseUid,
+    ),
+    index('business_customers_biz_idx').on(table.businessId),
+  ],
+);
+
+export const businessChatConversations = pgTable(
+  'business_chat_conversations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ownerFirebaseUid: text('owner_firebase_uid').notNull(),
+    businessId: uuid('business_id')
+      .references(() => businesses.id, { onDelete: 'cascade' })
+      .notNull(),
+    businessFirebaseUid: text('business_firebase_uid').notNull(),
+    petId: uuid('pet_id').references(() => pets.id, { onDelete: 'set null' }),
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('biz_chat_conv_owner_biz_uidx').on(table.ownerFirebaseUid, table.businessId),
+    index('biz_chat_conv_owner_idx').on(table.ownerFirebaseUid),
+    index('biz_chat_conv_biz_idx').on(table.businessId),
+  ],
+);
+
+export const businessChatMessages = pgTable(
+  'business_chat_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    conversationId: uuid('conversation_id')
+      .references(() => businessChatConversations.id, { onDelete: 'cascade' })
+      .notNull(),
+    senderFirebaseUid: text('sender_firebase_uid').notNull(),
+    senderRole: text('sender_role').notNull(),
+    messageText: text('message_text').notNull(),
+    isRead: boolean('is_read').notNull().default(false),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('biz_chat_messages_conv_idx').on(table.conversationId)],
+);
+
+export const businessAuditLogs = pgTable(
+  'business_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorFirebaseUid: text('actor_firebase_uid').notNull(),
+    actorRole: text('actor_role').notNull(),
+    businessId: uuid('business_id').references(() => businesses.id, { onDelete: 'set null' }),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    action: text('action').notNull(),
+    summary: text('summary').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('business_audit_biz_idx').on(table.businessId),
+    index('business_audit_entity_idx').on(table.entityType, table.entityId),
   ],
 );
 

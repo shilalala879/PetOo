@@ -12,6 +12,7 @@ import { PetOwnerDashboard } from './pages/dashboards/PetOwnerDashboard';
 import { VeterinarianDashboard } from './pages/dashboards/VeterinarianDashboard';
 import { BusinessDashboard } from './pages/dashboards/BusinessDashboard';
 import { AdminDashboard } from './pages/dashboards/AdminDashboard';
+import { PublicBusinessProfilePage } from './pages/PublicBusinessProfilePage';
 
 function RoleRedirect() {
   const { profile } = useAuth();
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/auth/action" element={<AuthActionPage />} />
+          <Route path="/businesses/:businessId" element={<PublicBusinessProfilePage />} />
 
           <Route
             path="/dashboard"

@@ -377,9 +377,21 @@ export async function uploadPetMediaObject(params: {
   return { storagePath };
 }
 
+export type ScopedMediaFolder =
+  | 'vet-credentials'
+  | 'vet-photos'
+  | 'consultations'
+  | 'prescriptions'
+  | 'business-logos'
+  | 'business-covers'
+  | 'business-photos'
+  | 'business-verification-docs'
+  | 'business-services'
+  | 'business-booking-attachments';
+
 export async function uploadScopedMediaObject(params: {
   ownerFirebaseUid: string;
-  scope: 'vet-credentials' | 'vet-photos' | 'consultations' | 'prescriptions';
+  scope: ScopedMediaFolder;
   entityId: string;
   buffer: Buffer;
   mimeType: string;

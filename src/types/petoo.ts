@@ -832,3 +832,352 @@ export interface OwnerHealthOverviewResponse {
   weightHistory: WeightHistoryEntry[];
 }
 
+// ============================================================================
+// PHASE 7: PET BUSINESS MARKETPLACE TYPES
+// ============================================================================
+
+export type MarketplaceBookingStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'rejected'
+  | 'cancelled'
+  | 'rescheduled'
+  | 'completed';
+
+export type BusinessStaffRole = 'business_owner' | 'business_manager' | 'service_staff';
+
+export interface BusinessOperatingHoursEntry {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
+export interface BusinessCategoryItem {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  imageKey: string;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface BusinessVerificationDocItem {
+  id: string;
+  businessId: string;
+  documentCategory: string;
+  documentName: string;
+  mimeType: string;
+  byteSize: number;
+  signedUrl: string | null;
+  createdAt: string;
+}
+
+export interface BusinessPortalProfile {
+  id: string;
+  ownerId: string;
+  firebaseUid: string | null;
+  name: string;
+  businessType: string;
+  description: string | null;
+  address: string | null;
+  city: string | null;
+  location: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  registrationNumber: string | null;
+  logoPath: string | null;
+  logoUrl: string | null;
+  coverPhotoPath: string | null;
+  coverPhotoUrl: string | null;
+  galleryPaths: string[];
+  galleryUrls: string[];
+  operatingHours: Record<string, BusinessOperatingHoursEntry>;
+  supportedSpecies: string[];
+  timezone: string;
+  verificationStatus: VerificationStatus;
+  rejectionReason: string | null;
+  infoRequestedReason: string | null;
+  reverificationRequired: boolean;
+  isSuspended: boolean;
+  suspendedReason: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BusinessServiceItem {
+  id: string;
+  businessId: string;
+  categoryId: string | null;
+  name: string;
+  category: string;
+  description: string | null;
+  durationMinutes: number;
+  priceCents: number;
+  currency: string;
+  supportedSpeciesSlugs: string[];
+  primaryImagePath: string | null;
+  primaryImageUrl: string | null;
+  imagePaths: string[];
+  imageUrls: string[];
+  serviceLocation: string;
+  bookingPolicy: string | null;
+  isActive: boolean;
+  isArchived: boolean;
+  isReported: boolean;
+  reportedReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  bookingCount?: number;
+  business?: {
+    id: string;
+    name: string;
+    businessType: string;
+    city: string | null;
+    location: string | null;
+    logoUrl: string | null;
+    verificationStatus: VerificationStatus;
+    averageRating: number | null;
+    reviewCount: number;
+  };
+}
+
+export interface BusinessStaffItem {
+  id: string;
+  businessId: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  role: BusinessStaffRole;
+  specialization: string | null;
+  availabilitySummary: string | null;
+  isActive: boolean;
+  totalAssignedBookings?: number;
+  completedAssignedBookings?: number;
+  upcomingAssignedBookings?: number;
+  createdAt: string;
+}
+
+export interface BusinessAvailabilityRule {
+  id: string;
+  businessId: string;
+  serviceId: string | null;
+  serviceName?: string | null;
+  staffId: string | null;
+  staffName?: string | null;
+  dayOfWeek: number | null;
+  specificDate: string | null;
+  startTime: string;
+  endTime: string;
+  slotDurationMinutes: number;
+  maxConcurrentBookings: number;
+  timezone: string;
+  isAvailable: boolean;
+  blockReason: string | null;
+}
+
+export interface BusinessBookingItem {
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  serviceCategory?: string | null;
+  durationMinutes?: number;
+  businessId: string;
+  businessName?: string;
+  businessCity?: string | null;
+  customerId: string;
+  customerName?: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  petId: string | null;
+  petName?: string | null;
+  petSpecies?: string | null;
+  pet?: {
+    id: string;
+    name: string;
+    category: string;
+    species: string;
+    breed: string | null;
+    allergies: string | null;
+    specialCareRequirements: string | null;
+  } | null;
+  staffId: string | null;
+  staffName?: string | null;
+  bookingDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  timezone: string;
+  scheduledAt: string;
+  status: MarketplaceBookingStatus;
+  totalPriceCents: number;
+  currency: string;
+  paymentStatus: string;
+  serviceLocation: string | null;
+  ownerNotes: string | null;
+  businessNotes: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+  rescheduleReason: string | null;
+  bookingPolicy?: string | null;
+  hasReview?: boolean;
+  attachmentPaths?: Array<{
+    name: string;
+    storagePath: string;
+    mimeType: string;
+    byteSize: number;
+  }>;
+  createdAt: string;
+}
+
+export interface BusinessCustomerItem {
+  customerUserId: string;
+  customerFirebaseUid: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  notes: string;
+  tags: string[];
+  totalBookings: number;
+  completedBookings: number;
+  lastBookingAt: string | null;
+  pets: Array<{
+    id: string;
+    name: string;
+    category: string;
+    species: string;
+    breed: string | null;
+    allergies: string | null;
+    specialCareRequirements: string | null;
+  }>;
+  bookingHistory: Array<{
+    id: string;
+    serviceName: string;
+    petName: string | null;
+    status: MarketplaceBookingStatus;
+    bookingDate: string | null;
+    startTime: string | null;
+    totalPriceCents: number;
+    currency: string;
+    scheduledAt: string;
+  }>;
+}
+
+export interface BusinessReviewItem {
+  id: string;
+  bookingId: string | null;
+  businessId: string | null;
+  businessName?: string;
+  serviceId: string | null;
+  serviceName: string | null;
+  authorId: string;
+  authorName: string;
+  rating: number;
+  comment: string | null;
+  businessResponse: string | null;
+  businessRespondedAt: string | null;
+  moderationStatus: 'published' | 'reported' | 'hidden';
+  reportReason: string | null;
+  createdAt: string;
+}
+
+export interface BusinessDashboardOverviewResponse {
+  business: BusinessPortalProfile;
+  memberRole: BusinessStaffRole;
+  metrics: {
+    totalBookings: number;
+    pendingBookings: number;
+    confirmedBookings: number;
+    completedBookings: number;
+    cancelledBookings: number;
+    totalCustomers: number;
+    activeServicesCount: number;
+    publishedServicesCount: number;
+    activeStaffCount: number;
+    averageRating: number | null;
+    reviewCount: number;
+  };
+  paymentSummary: {
+    onlinePaymentsEnabled: boolean;
+    paidBookingsCount: number;
+    recordedRevenueCents: number;
+    currency: string;
+    notice: string | null;
+  };
+  popularServices: Array<{
+    id: string;
+    name: string;
+    category: string;
+    priceCents: number;
+    currency: string;
+    isActive: boolean;
+    bookingCount: number;
+  }>;
+  upcomingAppointments: BusinessBookingItem[];
+  recentReviews: BusinessReviewItem[];
+  recentActivity: Array<{
+    id: string;
+    action: string;
+    summary: string;
+    createdAt: string;
+  }>;
+}
+
+export interface MarketplaceBusinessListing extends BusinessPortalProfile {
+  publishedServiceCount: number;
+  serviceCategories: string[];
+  minPriceCents: number | null;
+  maxPriceCents: number | null;
+  currency: string;
+  averageRating: number | null;
+  reviewCount: number;
+}
+
+export interface MarketplaceBusinessProfileDetail {
+  business: BusinessPortalProfile;
+  services: BusinessServiceItem[];
+  reviews: BusinessReviewItem[];
+  ratingSummary: {
+    averageRating: number | null;
+    reviewCount: number;
+  };
+  staff: Array<{
+    id: string;
+    fullName: string;
+    role: BusinessStaffRole;
+    specialization: string | null;
+    availabilitySummary: string | null;
+  }>;
+  availabilitySummary: BusinessAvailabilityRule[];
+}
+
+export interface BusinessChatConversationItem {
+  id: string;
+  ownerFirebaseUid: string;
+  businessId: string;
+  counterpartName: string;
+  unreadCount: number;
+  lastMessageText: string | null;
+  lastMessageAt: string;
+}
+
+export interface BusinessChatMessageItem {
+  id: string;
+  conversationId: string;
+  senderFirebaseUid: string;
+  senderRole: 'pet_owner' | 'business';
+  messageText: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface AdminMarketplaceBusinessRow extends BusinessPortalProfile {
+  ownerName: string;
+  ownerEmail: string;
+  ownerAccountStatus: AccountStatus;
+  documents: BusinessVerificationDocItem[];
+  serviceCount: number;
+  bookingCount: number;
+}
+

@@ -15,6 +15,10 @@ import {
   Users,
 } from 'lucide-react';
 import { AccountSettingsPanel } from '../../components/AccountSettingsPanel';
+import {
+  AdminMarketplaceGovernancePanel,
+  AdminMarketplaceVerificationPanel,
+} from '../../components/admin/AdminMarketplacePanel';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
 import { useAuth } from '../../context/AuthContext';
 import { extractErrorMessage } from '../../lib/firebase';
@@ -29,7 +33,6 @@ import {
   suspendAdminVetAccount,
   updateAdminUserRoleStatus,
   updateAdminVetVerification,
-  verifyAdminBusiness,
 } from '../../lib/vetPortalApi';
 import type {
   AccountStatus,
@@ -51,16 +54,6 @@ const ADMIN_NAV: DashboardNavItem[] = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-interface AdminBusinessRow {
-  id: string;
-  ownerName: string;
-  ownerEmail: string;
-  name: string;
-  businessType: string;
-  city: string | null;
-  verificationStatus: 'pending' | 'verified' | 'rejected';
-}
-
 interface ContactInquiryRow {
   id: string;
   fullName: string;
@@ -80,7 +73,6 @@ export function AdminDashboard() {
   const [historyByVet, setHistoryByVet] = useState<Record<string, VetVerificationHistoryItem[]>>({});
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
   const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null);
-  const [businesses, setBusinesses] = useState<AdminBusinessRow[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiryRow[]>([]);
   const [speciesList, setSpeciesList] = useState<SpeciesItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,7 +103,6 @@ export function AdminDashboard() {
       setOverview(ovRes.overview);
       setUsersList(usersRes.users);
       setVets(pgVetsRes.veterinarians);
-      setBusinesses(verRes.businesses);
       setInquiries(verRes.inquiries);
       setSpeciesList(spRes.species);
     } catch (err) {
@@ -217,17 +208,6 @@ export function AdminDashboard() {
       } finally {
         setLoadingHistoryId(null);
       }
-    }
-  };
-
-  const handleVerifyBusiness = async (businessId: string, status: 'verified' | 'rejected') => {
-    setActionError(null);
-    setActionSuccess(null);
-    try {
-      await verifyAdminBusiness(businessId, status);
-      await loadAdminData();
-    } catch (err) {
-      setActionError(extractErrorMessage(err, 'Verification update failed.'));
     }
   };
 
@@ -619,55 +599,7 @@ export function AdminDashboard() {
       )}
 
       {activeTab === 'business-verification' && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
-            Pet-Care Business Verification Queue
-          </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Approve grooming studios, boarding centers, and pet-care providers.
-          </p>
-          <div className="mt-6 divide-y divide-slate-100 dark:divide-slate-800">
-            {businesses.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400 py-4">
-                No business applications submitted yet.
-              </p>
-            ) : (
-              businesses.map((b) => (
-                <div
-                  key={b.id}
-                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">{b.name}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Owner: {b.ownerName} ({b.ownerEmail}) · {b.businessType} ·{' '}
-                      {b.city || 'No city'}
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                      Status: <strong className="capitalize">{b.verificationStatus}</strong>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyBusiness(b.id, 'verified')}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyBusiness(b.id, 'rejected')}
-                      className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <AdminMarketplaceVerificationPanel onUpdated={loadAdminData} />
       )}
 
       {activeTab === 'reports' && (
@@ -708,6 +640,8 @@ export function AdminDashboard() {
 
       {activeTab === 'platform' && (
         <div className="space-y-6">
+          <AdminMarketplaceGovernancePanel />
+
           <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
               Extensible Species Registry
