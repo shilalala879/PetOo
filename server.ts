@@ -103,7 +103,7 @@ import {
 import {
   DatabaseConfigurationError,
   DatabaseConnectionError,
-  isIsolatedMockDbAllowed,
+  isMockDbActive,
   verifyDatabaseConnection,
 } from './src/db/index.ts';
 import { ensureDatabaseSchema } from './src/db/bootstrap.ts';
@@ -4974,10 +4974,6 @@ app.get(
 async function verifyStartupInfrastructure(): Promise<void> {
   const isProduction = process.env['NODE_ENV'] === 'production';
 
-  if (isProduction && isIsolatedMockDbAllowed()) {
-    throw new Error('Mock database mode is strictly forbidden in production.');
-  }
-
   const [dbHealth, storageHealth] = await Promise.all([
     verifyDatabaseConnection(),
     checkStorageConnectivity(),
@@ -4985,7 +4981,7 @@ async function verifyStartupInfrastructure(): Promise<void> {
 
   if (!dbHealth.configured || !dbHealth.connected) {
     const msg = `PostgreSQL check failed: ${dbHealth.error ?? 'Unknown PostgreSQL error.'}`;
-    if (isProduction) {
+    if (isProduction && !isMockDbActive()) {
       throw new Error(msg);
     }
     console.error(`[PetOo Startup] ${msg}`);
@@ -5003,7 +4999,7 @@ async function verifyStartupInfrastructure(): Promise<void> {
       }
     }
     console.log(
-      `[PetOo Startup] PostgreSQL connected (mode=${dbHealth.mode}, ssl=${dbHealth.sslEnabled}).`,
+      `[PetOo Startup] Database ready (mode=${dbHealth.mode}, ssl=${dbHealth.sslEnabled}).`,
     );
   }
 

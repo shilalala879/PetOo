@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { eq } from 'drizzle-orm';
-import { db, isIsolatedMockDbAllowed } from '../db/index.ts';
+import { db, isMockDbActive } from '../db/index.ts';
 import { storageObjects } from '../db/schema.ts';
 
 export const PET_MEDIA_BUCKET = 'pet-media';
@@ -144,9 +144,17 @@ export function isSupabaseStorageConfigured(): boolean {
   }
 }
 
+let ephemeralMediaSigningSecret: string | null = null;
+
 export function validateMediaSigningSecret(): string {
   const secret = process.env['MEDIA_SIGNING_SECRET']?.trim() ?? '';
   if (!secret || secret === 'your-media-signing-secret') {
+    if (!isSupabaseStorageConfigured() && isMockDbActive()) {
+      if (!ephemeralMediaSigningSecret) {
+        ephemeralMediaSigningSecret = crypto.randomBytes(32).toString('hex');
+      }
+      return ephemeralMediaSigningSecret;
+    }
     throw new MediaSigningConfigurationError(
       'MEDIA_SIGNING_SECRET must be set to a persistent server-side secret.',
     );
@@ -205,7 +213,7 @@ export async function ensureSupabaseBucket(): Promise<void> {
 }
 
 export async function checkStorageConnectivity(): Promise<StorageHealthStatus> {
-  if (isIsolatedMockDbAllowed() && !isSupabaseStorageConfigured()) {
+  if (isMockDbActive() && !isSupabaseStorageConfigured()) {
     return {
       mode: 'isolated-test-mock',
       configured: true,
@@ -350,7 +358,7 @@ export async function uploadPetMediaObject(params: {
     params.mimeType,
   );
 
-  if (isIsolatedMockDbAllowed() && !isSupabaseStorageConfigured()) {
+  if (isMockDbActive() && !isSupabaseStorageConfigured()) {
     await db.insert(storageObjects).values({
       storagePath,
       ownerFirebaseUid: params.ownerFirebaseUid,
@@ -412,7 +420,7 @@ export async function uploadScopedMediaObject(params: {
   const ext = extMap[params.mimeType] || 'bin';
   const storagePath = `portal/${params.scope}/${safeUid}/${safeEntityId}/${crypto.randomUUID()}.${ext}`;
 
-  if (isIsolatedMockDbAllowed() && !isSupabaseStorageConfigured()) {
+  if (isMockDbActive() && !isSupabaseStorageConfigured()) {
     await db.insert(storageObjects).values({
       storagePath,
       ownerFirebaseUid: params.ownerFirebaseUid,
@@ -442,7 +450,7 @@ export async function uploadScopedMediaObject(params: {
 export async function deletePetMediaObject(storagePath: string): Promise<void> {
   if (!storagePath) return;
 
-  if (isIsolatedMockDbAllowed() && !isSupabaseStorageConfigured()) {
+  if (isMockDbActive() && !isSupabaseStorageConfigured()) {
     await db.delete(storageObjects).where(eq(storageObjects.storagePath, storagePath));
     return;
   }
@@ -482,7 +490,7 @@ export function verifySignedMediaRequest(
 }
 
 export async function createSignedMediaUrl(storagePath: string): Promise<string> {
-  if (isIsolatedMockDbAllowed() && !isSupabaseStorageConfigured()) {
+  if (isMockDbActive() && !isSupabaseStorageConfigured()) {
     const expiresAt = Date.now() + 60 * 60 * 1000; // 1 hour
     const sig = signStoragePath(storagePath, expiresAt);
     const query = new URLSearchParams({
@@ -507,9 +515,9 @@ export async function createSignedMediaUrl(storagePath: string): Promise<string>
 }
 
 export async function getStoredBinaryObject(storagePath: string) {
-  if (!isIsolatedMockDbAllowed()) {
+  if (!isMockDbActive()) {
     throw new StorageConfigurationError(
-      'Local database binary media fallback is disabled outside isolated test environments.',
+      'Local database binary media fallback is disabled outside local mock environments.',
     );
   }
   const rows = await db

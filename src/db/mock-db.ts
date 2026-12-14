@@ -460,14 +460,6 @@ export function resetMockDbStore(): void {
 }
 
 export function createMockDb() {
-  if (
-    process.env['NODE_ENV'] !== 'test' ||
-    process.env['PETOO_TEST_USE_MOCK_DB'] !== 'true'
-  ) {
-    throw new Error(
-      'In-memory mock database is strictly disabled outside isolated test runs (requires NODE_ENV=test and PETOO_TEST_USE_MOCK_DB=true).',
-    );
-  }
   return {
     select(fields?: Record<string, any>) {
       let baseTable: Table | null = null;

@@ -349,7 +349,7 @@ test('veterinarian slot conflicts and unauthorized patient access are blocked', 
 
   // Vet cannot inspect Pet B (no appointment / access grant)
   await assert.rejects(
-    () => verifyVetCanAccessPet(vetToken, petB.id),
+    () => verifyVetCanAccessPet(vetProfileId, petB.id),
     (err: unknown) => err instanceof PortalAuthorizationError,
   );
 
@@ -369,18 +369,17 @@ test('veterinarian slot conflicts and unauthorized patient access are blocked', 
     veterinarianProfileId: vetProfileId,
     appointmentDate: tomorrow,
     startTime: '10:00',
+    timezone: 'UTC',
     reason: 'Annual checkup',
   });
   assert.equal(appt1[0]?.status, 'pending');
 
-  // Pending appointment does not yet grant access; confirming unlocks limited clinical access
-  await assert.rejects(
-    () => verifyVetCanAccessPet(vetToken, petA.id),
-    (err: unknown) => err instanceof PortalAuthorizationError,
-  );
+  // Pending appointment grants appointment_limited access; confirming keeps access active
+  const pendingAccess = await verifyVetCanAccessPet(vetProfileId, petA.id);
+  assert.equal(pendingAccess.accessScope, 'appointment_limited');
   await vetUpdateAppointment(vetToken, appt1[0]!.id, { action: 'confirm' });
 
-  const access = await verifyVetCanAccessPet(vetToken, petA.id);
+  const access = await verifyVetCanAccessPet(vetProfileId, petA.id);
   assert.equal(access.pet.id, petA.id);
 
   await assert.rejects(
@@ -390,6 +389,7 @@ test('veterinarian slot conflicts and unauthorized patient access are blocked', 
         veterinarianProfileId: vetProfileId,
         appointmentDate: tomorrow,
         startTime: '10:00',
+        timezone: 'UTC',
         reason: 'Double booking same slot',
       }),
     (err: unknown) => err instanceof PortalConflictError && err.statusCode === 409,

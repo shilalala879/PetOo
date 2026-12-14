@@ -1,4 +1,4 @@
-import { createPool, isIsolatedMockDbAllowed } from './index.ts';
+import { createPool, isMockDbActive } from './index.ts';
 
 let schemaEnsured = false;
 let ensurePromise: Promise<void> | null = null;
@@ -1062,7 +1062,7 @@ CREATE INDEX IF NOT EXISTS notification_broadcasts_created_idx ON public.notific
 `;
 
 export async function ensureDatabaseSchema(): Promise<void> {
-  if (schemaEnsured || isIsolatedMockDbAllowed()) {
+  if (schemaEnsured || isMockDbActive()) {
     return;
   }
   if (!ensurePromise) {

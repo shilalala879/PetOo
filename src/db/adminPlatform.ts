@@ -818,8 +818,8 @@ export async function getAdminPlatformAnalytics(range: AnalyticsRange = '30d') {
     db.select({ id: consultations.id, createdAt: consultations.createdAt }).from(consultations),
     db.select({ id: veterinarianProfiles.id, verificationStatus: veterinarianProfiles.verificationStatus, city: veterinarianProfiles.city }).from(veterinarianProfiles),
     db.select({ id: businesses.id, verificationStatus: businesses.verificationStatus, isSuspended: businesses.isSuspended, businessType: businesses.businessType }).from(businesses),
-    db.select({ id: services.id, title: services.title, category: services.category, isActive: services.isActive, isArchived: services.isArchived }).from(services),
-    db.select({ id: bookings.id, serviceId: bookings.serviceId, status: bookings.status, priceCents: bookings.priceCents, paymentStatus: bookings.paymentStatus, createdAt: bookings.createdAt }).from(bookings),
+    db.select({ id: services.id, title: services.name, category: services.category, isActive: services.isActive, isArchived: services.isArchived }).from(services),
+    db.select({ id: bookings.id, serviceId: bookings.serviceId, status: bookings.status, priceCents: bookings.totalPriceCents, paymentStatus: bookings.paymentStatus, createdAt: bookings.createdAt }).from(bookings),
   ]);
 
   const inRange = (dt: Date) => !cutoff || dt >= cutoff;
