@@ -58,7 +58,7 @@ import {
   zonedDateTimeToUtc,
 } from './petoo-catalog';
 
-const ADMIN_EMAIL = 'nidhikumari8781@gmail.com';
+const ADMIN_EMAIL = '';
 
 function newId(): string {
   return crypto.randomUUID();
@@ -263,7 +263,7 @@ export async function syncFirestoreUser(
   const email = reqStr(firebaseUser.email, 180, 'member@petoo.app');
   const emailVerified = Boolean(firebaseUser.emailVerified);
   const isConfiguredAdmin =
-    email.toLowerCase() === ADMIN_EMAIL && emailVerified;
+    Boolean(ADMIN_EMAIL) && email.toLowerCase() === ADMIN_EMAIL && emailVerified;
 
   const userRef = doc(db, 'users', uid);
   let existingSnap;
@@ -419,6 +419,7 @@ export async function getFirestoreUserProfile(
 
   const data = snap.data() as Record<string, unknown>;
   const isConfiguredAdmin =
+    Boolean(ADMIN_EMAIL) &&
     (firebaseUser.email ?? '').trim().toLowerCase() === ADMIN_EMAIL &&
     Boolean(firebaseUser.emailVerified);
 

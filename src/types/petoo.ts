@@ -1181,3 +1181,290 @@ export interface AdminMarketplaceBusinessRow extends BusinessPortalProfile {
   bookingCount: number;
 }
 
+// ============================================================================
+// PHASE 8: ADMIN, PLATFORM GOVERNANCE, ANALYTICS & SETTINGS TYPES
+// ============================================================================
+
+export type AdminAnalyticsRange = '7d' | '30d' | '90d' | 'all';
+
+export interface AdminOverviewMetrics {
+  totalUsers: number;
+  activeUsersCount: number;
+  suspendedUsersCount: number;
+  petOwnersCount: number;
+  veterinariansCount: number;
+  businessesCount: number;
+  adminsCount: number;
+  registeredPetsCount: number;
+  vetAppointmentsCount: number;
+  marketplaceBookingsCount: number;
+  totalAppointments: number;
+  pendingVetVerifications: number;
+  verifiedVetsCount: number;
+  pendingBusinessVerifications: number;
+  verifiedBusinessesCount: number;
+  marketplaceServicesCount: number;
+  publishedServicesCount: number;
+  reportedServicesCount: number;
+  activeSpeciesCount: number;
+  totalSpeciesCatalogCount: number;
+  totalInquiries: number;
+  totalBroadcastsSent: number;
+}
+
+export interface AdminRoleDistributionItem {
+  role: UserRole;
+  count: number;
+  percentage: number;
+}
+
+export interface AdminSpeciesBreakdownItem {
+  category: string;
+  count: number;
+}
+
+export interface AdminPlatformAuditLogItem {
+  id: string;
+  actorUserId?: string | null;
+  actorFirebaseUid: string;
+  actorRole: string;
+  action: string;
+  affectedEntity: string;
+  entityId: string;
+  summary: string;
+  requestId: string | null;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AdminFullOverviewResponse {
+  metrics: AdminOverviewMetrics;
+  roleDistribution: AdminRoleDistributionItem[];
+  speciesBreakdown: AdminSpeciesBreakdownItem[];
+  recentActivity: AdminPlatformAuditLogItem[];
+}
+
+export interface AdminUserAccountHistoryItem {
+  id: string;
+  actorFirebaseUid: string;
+  actorRole: string;
+  previousRole: string;
+  newRole: string;
+  previousStatus: string;
+  newStatus: string;
+  reason: string | null;
+  requestId: string | null;
+  createdAt: string;
+}
+
+export interface AdminUserDetailResponse {
+  user: UserProfile;
+  activitySummary: {
+    petsCount: number;
+    pets: Array<{
+      id: string;
+      name: string;
+      category: string;
+      species: string;
+      petStatus: string;
+    }>;
+    appointmentsCount: number;
+    marketplaceBookingsCount: number;
+    unreadNotificationsCount: number;
+    veterinarianProfile: {
+      id: string;
+      clinicName: string | null;
+      specialization: string | null;
+      verificationStatus: VerificationStatus;
+    } | null;
+    businessProfile: {
+      id: string;
+      name: string;
+      businessType: string;
+      verificationStatus: VerificationStatus;
+      isSuspended: boolean;
+    } | null;
+  };
+  statusHistory: AdminUserAccountHistoryItem[];
+}
+
+export interface AdminPlatformSpeciesItem extends SpeciesItem {
+  imageStoragePath: string | null;
+  imageUrl: string | null;
+  registeredPetsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminPetSpeciesCatalogItem extends PetSpeciesCatalogItem {
+  registeredPetsCount: number;
+}
+
+export interface AdminSpeciesCatalogResponse {
+  species: AdminPlatformSpeciesItem[];
+  petSpeciesCatalog: AdminPetSpeciesCatalogItem[];
+}
+
+export interface AdminAnalyticsTimeSeriesPoint {
+  period: string;
+  userRegistrations: number;
+  petRegistrations: number;
+  vetAppointments: number;
+  marketplaceBookings: number;
+}
+
+export interface AdminPlatformAnalyticsResponse {
+  range: AdminAnalyticsRange;
+  generatedAt: string;
+  summary: {
+    newUsersInRange: number;
+    newPetsInRange: number;
+    vetAppointmentsInRange: number;
+    marketplaceBookingsInRange: number;
+    consultationsInRange: number;
+    totalUsersAllTime: number;
+    totalPetsAllTime: number;
+  };
+  timeSeries: AdminAnalyticsTimeSeriesPoint[];
+  roleDistribution: AdminRoleDistributionItem[];
+  speciesDistribution: AdminSpeciesBreakdownItem[];
+  vetActivity: {
+    totalProfiles: number;
+    verifiedCount: number;
+    pendingCount: number;
+    appointmentsInRange: number;
+    completedAppointmentsInRange: number;
+    consultationsInRange: number;
+  };
+  businessActivity: {
+    totalBusinesses: number;
+    verifiedActiveCount: number;
+    pendingCount: number;
+    activeServicesCount: number;
+    bookingsInRange: number;
+    completedBookingsInRange: number;
+    confirmedOrCompletedGrossCents: number | null;
+    paidSettlementCount: number;
+  };
+  servicePopularity: Array<{
+    serviceId: string;
+    title: string;
+    category: string;
+    bookingsCount: number;
+    completedCount: number;
+  }>;
+  dataNotes: string[];
+}
+
+export interface AdminNotificationTemplateItem {
+  id: string;
+  slug: string;
+  name: string;
+  titleTemplate: string;
+  messageTemplate: string;
+  category: string;
+  defaultTargetScope: 'all' | 'role' | 'users';
+  defaultTargetRole: UserRole | null;
+  isActive: boolean;
+  createdByUid?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminNotificationBroadcastItem {
+  id: string;
+  templateId: string | null;
+  title: string;
+  message: string;
+  category: string;
+  actionUrl: string | null;
+  targetScope: 'all' | 'role' | 'users';
+  targetRole: UserRole | null;
+  targetUserIds: string[];
+  recipientCount: number;
+  deliveredCount: number;
+  deliveryStatus: string;
+  createdByUserId?: string | null;
+  createdByUid: string;
+  createdAt: string;
+}
+
+export interface PlatformAppBrandingSetting {
+  appName: string;
+  tagline: string;
+  supportEmail: string;
+  logoStoragePath: string | null;
+  logoUrl: string | null;
+}
+
+export interface PlatformMaintenanceModeSetting {
+  enabled: boolean;
+  message: string;
+  updatedAt: string | null;
+}
+
+export interface PlatformNotificationConfigSetting {
+  announcementsEnabled: boolean;
+  careRemindersEnabled: boolean;
+  vetVerificationAlertsEnabled: boolean;
+  businessVerificationAlertsEnabled: boolean;
+  defaultCategory: string;
+}
+
+export interface PlatformOperationalConfigSetting {
+  allowCustomPetSpecies: boolean;
+  allowPublicRegistration: boolean;
+  requireVetVerificationBeforePractice: boolean;
+  requireBusinessVerificationBeforeListing: boolean;
+  defaultCurrency: string;
+}
+
+export interface AdminSystemHealthStatus {
+  environment: string;
+  database: {
+    mode: string;
+    configured: boolean;
+    connected: boolean;
+    sslEnabled: boolean;
+  };
+  storage: {
+    mode: string;
+    configured: boolean;
+    connected: boolean;
+    bucket: string;
+    privateBucket: boolean | null;
+  };
+  integrations: {
+    firebaseAuthConfigured: boolean;
+    geminiApiConfigured: boolean;
+    mediaSigningConfigured: boolean;
+    adminBootstrapConfigured: boolean;
+  };
+  activeAdminsCount: number;
+  checkedAt: string;
+}
+
+export interface AdminPlatformSettingsResponse {
+  settings: {
+    appBranding: PlatformAppBrandingSetting;
+    maintenanceMode: PlatformMaintenanceModeSetting;
+    notificationConfig: PlatformNotificationConfigSetting;
+    platformConfig: PlatformOperationalConfigSetting;
+  };
+  systemHealth: AdminSystemHealthStatus;
+}
+
+export interface PublicPlatformConfig {
+  appName: string;
+  tagline: string;
+  supportEmail: string;
+  logoUrl: string | null;
+  maintenanceMode: {
+    enabled: boolean;
+    message: string;
+  };
+  allowPublicRegistration: boolean;
+  defaultCurrency: string;
+}
+
+

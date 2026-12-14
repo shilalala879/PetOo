@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Moon, Sun, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, LogOut, Menu, Moon, Sun, X, type LucideIcon } from 'lucide-react';
 import { PetOoWordmark } from './BrandMark';
 import { getRoleLabel, useAuth } from '../context/AuthContext';
+import { fetchPublicPlatformConfig } from '../lib/adminPlatformApi';
+import type { PublicPlatformConfig } from '../types/petoo';
 
 export interface DashboardNavItem {
   id: string;
@@ -26,6 +28,7 @@ export function DashboardShell({
   const { profile, signOutUser } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [publicConfig, setPublicConfig] = useState<PublicPlatformConfig | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('petoo-theme') === 'dark';
@@ -42,6 +45,20 @@ export function DashboardShell({
     }
   }, [isDark]);
 
+  useEffect(() => {
+    let active = true;
+    fetchPublicPlatformConfig()
+      .then((cfg) => {
+        if (active) setPublicConfig(cfg);
+      })
+      .catch(() => {
+        // Non-blocking fallback to default branding
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
+
   const user = profile?.user;
   const currentTabLabel = navItems.find((item) => item.id === activeTab)?.label ?? 'Overview';
 
@@ -55,13 +72,33 @@ export function DashboardShell({
     setMobileMenuOpen(false);
   };
 
+  const renderBrand = () => {
+    if (publicConfig?.logoUrl || (publicConfig?.appName && publicConfig.appName !== 'PetOo')) {
+      return (
+        <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          {publicConfig.logoUrl ? (
+            <img
+              src={publicConfig.logoUrl}
+              alt={publicConfig.appName}
+              className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+            />
+          ) : null}
+          <span className="font-display text-xl font-bold tracking-tight text-[#0F172A] dark:text-slate-100">
+            {publicConfig.appName}
+          </span>
+        </span>
+      );
+    }
+    return <PetOoWordmark className="[&_span.font-display]:dark:text-slate-100" />;
+  };
+
   return (
     <div className="min-h-screen bg-[#FAFBF9] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 flex transition-colors">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-slate-800">
         <div className="h-16 px-6 flex items-center border-b border-slate-200/80 dark:border-slate-800">
           <Link to="/" className="inline-flex">
-            <PetOoWordmark />
+            {renderBrand()}
           </Link>
         </div>
 
@@ -122,7 +159,7 @@ export function DashboardShell({
           />
           <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-[#111827] h-full flex flex-col border-r border-slate-200 dark:border-slate-800 z-10">
             <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
-              <PetOoWordmark />
+              {renderBrand()}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -226,6 +263,24 @@ export function DashboardShell({
         </header>
 
         <main className="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
+          {publicConfig?.maintenanceMode.enabled && (
+            <div
+              role="status"
+              className="mb-6 p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+              <div>
+                <p className="font-semibold">
+                  {user?.role === 'admin'
+                    ? 'Maintenance Mode is currently ENABLED (Admin bypass active)'
+                    : 'Scheduled Platform Maintenance'}
+                </p>
+                <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+                  {publicConfig.maintenanceMode.message}
+                </p>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

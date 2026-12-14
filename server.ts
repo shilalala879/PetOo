@@ -6,7 +6,20 @@ import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { requireAuth, requireRole, type AuthRequest } from './src/middleware/auth.ts';
 import {
+  adminMutationRateLimiter,
+  authRateLimiter,
+  corsMiddleware,
+  generalApiRateLimiter,
+  maintenanceModeMiddleware,
+  publicWriteRateLimiter,
+  requestCorrelationMiddleware,
+  sanitizePublicErrorMessage,
+  securityHeadersMiddleware,
+  type RequestWithContext,
+} from './src/middleware/security.ts';
+import {
   adminCreateSpecies,
+  AdminGuardError,
   adminUpdateUserRoleAndStatus,
   adminVerifyBusiness,
   adminVerifyVeterinarian,
@@ -20,6 +33,26 @@ import {
   updateOwnProfile,
   updatePartnerDetails,
 } from './src/db/users.ts';
+import {
+  adminCreateOrUpdatePetSpecies,
+  adminGetPlatformSettingsAndHealth,
+  adminGetUserDetail,
+  adminListNotificationBroadcasts,
+  adminListNotificationTemplates,
+  adminListPlatformAuditLogs,
+  adminListSpeciesAndCatalog,
+  adminSaveNotificationTemplate,
+  adminSearchUsers,
+  adminSendNotificationBroadcast,
+  adminUpdatePlatformSettingKey,
+  adminUpdatePlatformSpecies,
+  claimBootstrapAdmin,
+  getAdminFullOverview,
+  getAdminPlatformAnalytics,
+  getPublicPlatformConfig,
+  recordPlatformAuditLog,
+  type AnalyticsRange,
+} from './src/db/adminPlatform.ts';
 import {
   createCustomPetSpecies,
   createOwnerPet,
@@ -214,7 +247,12 @@ const app = express();
 const PORT = Number(process.env['PORT'] || 3000);
 
 app.set('trust proxy', 1);
+app.use(requestCorrelationMiddleware);
+app.use(securityHeadersMiddleware);
+app.use(corsMiddleware);
 app.use(express.json({ limit: '1mb' }));
+app.use('/api', generalApiRateLimiter);
+app.use(maintenanceModeMiddleware);
 
 // Real PostgreSQL & Supabase Storage connectivity health check (never exposes secrets)
 app.get('/api/health', async (_req, res) => {
@@ -227,7 +265,7 @@ app.get('/api/health', async (_req, res) => {
   res.status(healthy ? 200 : 503).json({
     status: healthy ? 'ok' : 'degraded',
     service: 'PetOo API',
-    phase: 7,
+    phase: 8,
     environment: process.env['NODE_ENV'] || 'development',
     database: {
       mode: database.mode,
@@ -249,14 +287,23 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
+// Public platform branding & maintenance notice configuration
+app.get('/api/platform/public-config', async (_req, res) => {
+  try {
+    const config = await getPublicPlatformConfig();
+    res.json(config);
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load platform configuration.') });
+  }
+});
+
 // Public species directory from PostgreSQL
 app.get('/api/species', async (_req, res) => {
   try {
     const list = await getActiveSpeciesList();
     res.json({ species: list });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to load species';
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load species') });
   }
 });
 
@@ -268,7 +315,7 @@ const contactSchema = z.object({
   message: z.string().trim().min(10, 'Message must be at least 10 characters').max(2000),
 });
 
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', publicWriteRateLimiter, async (req, res) => {
   const parsed = contactSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid inquiry input' });
@@ -279,8 +326,7 @@ app.post('/api/contact', async (req, res) => {
     const inquiry = await createContactInquiry(parsed.data);
     res.status(201).json({ inquiry, message: 'Inquiry received successfully.' });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Failed to submit inquiry';
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Failed to submit inquiry') });
   }
 });
 
@@ -300,7 +346,7 @@ const syncSchema = z.object({
   city: z.string().trim().max(100).optional(),
 });
 
-app.post('/api/auth/sync', requireAuth, async (req: AuthRequest, res) => {
+app.post('/api/auth/sync', authRateLimiter, requireAuth, async (req: AuthRequest, res) => {
   const parsed = syncSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid registration payload' });
@@ -354,7 +400,7 @@ app.post('/api/auth/sync', requireAuth, async (req: AuthRequest, res) => {
 });
 
 // Get current authenticated user's PostgreSQL profile & role metadata
-app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
+app.get('/api/auth/me', authRateLimiter, requireAuth, async (req: AuthRequest, res) => {
   try {
     const decoded = req.user!;
     let profile = await getUserWithRoleDetails(decoded.uid);
@@ -379,8 +425,23 @@ app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
       error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError
         ? 503
         : 500;
-    const message = error instanceof Error ? error.message : 'Unable to load profile';
-    res.status(status).json({ error: message });
+    res.status(status).json({ error: sanitizePublicErrorMessage(error, 'Unable to load profile') });
+  }
+});
+
+// Safe bootstrap admin claim (permitted only when ADMIN_EMAIL matches OR zero active admins exist)
+app.post('/api/auth/bootstrap-admin', authRateLimiter, requireAuth, async (req: RequestWithContext, res) => {
+  try {
+    if (!req.dbUser) {
+      res.status(403).json({ error: 'User profile must be synced before bootstrap.' });
+      return;
+    }
+    const result = await claimBootstrapAdmin(req.dbUser, req.requestId);
+    res.json(result);
+  } catch (error) {
+    res.status(403).json({
+      error: error instanceof Error ? error.message : 'Unable to claim administrator role.',
+    });
   }
 });
 
@@ -444,26 +505,39 @@ app.get(
 );
 
 // Admin-only endpoints (strictly guarded by PostgreSQL role === 'admin')
-app.get('/api/admin/users', requireAuth, requireRole(['admin']), async (_req, res) => {
+app.use('/api/admin', adminMutationRateLimiter);
+
+app.get('/api/admin/users', requireAuth, requireRole(['admin']), async (req, res) => {
   try {
-    const allUsers = await listAllUsersForAdmin();
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const role = typeof req.query['role'] === 'string' ? req.query['role'] : undefined;
+    const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+    const allUsers =
+      search || role || status
+        ? await adminSearchUsers({ search, role, status })
+        : await listAllUsersForAdmin();
     res.json({ users: allUsers });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to list users';
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to list users') });
   }
 });
 
 const adminUserUpdateSchema = z.object({
   role: z.enum(['pet_owner', 'veterinarian', 'business_owner', 'admin']).optional(),
   accountStatus: z.enum(['active', 'pending_verification', 'suspended']).optional(),
+  reason: z.string().trim().max(400).nullable().optional(),
 });
 
 app.patch(
   '/api/admin/users/:id/role',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid user identifier.' });
+      return;
+    }
     const parsed = adminUserUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid role or status update.' });
@@ -471,16 +545,70 @@ app.patch(
     }
 
     try {
-      const targetId = String(req.params['id']);
-      const updated = await adminUpdateUserRoleAndStatus(targetId, parsed.data);
+      const targetId = idCheck.data;
+      const updated = await adminUpdateUserRoleAndStatus(
+        targetId,
+        parsed.data,
+        req.dbUser
+          ? {
+              id: req.dbUser.id,
+              firebaseUid: req.dbUser.firebaseUid,
+              role: req.dbUser.role,
+              requestId: req.requestId ?? null,
+            }
+          : undefined,
+      );
       if (!updated) {
         res.status(404).json({ error: 'User not found.' });
         return;
       }
       res.json({ user: updated });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to update user';
-      res.status(500).json({ error: message });
+      if (error instanceof AdminGuardError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update user') });
+    }
+  },
+);
+
+app.get(
+  '/api/admin/platform/users',
+  requireAuth,
+  requireRole(['admin']),
+  async (req, res) => {
+    try {
+      const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+      const role = typeof req.query['role'] === 'string' ? req.query['role'] : undefined;
+      const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+      const list = await adminSearchUsers({ search, role, status });
+      res.json({ users: list });
+    } catch (error) {
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load users.') });
+    }
+  },
+);
+
+app.get(
+  '/api/admin/platform/users/:id',
+  requireAuth,
+  requireRole(['admin']),
+  async (req, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid user identifier.' });
+      return;
+    }
+    try {
+      const detail = await adminGetUserDetail(idCheck.data);
+      if (!detail) {
+        res.status(404).json({ error: 'User not found.' });
+        return;
+      }
+      res.json(detail);
+    } catch (error) {
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load user profile.') });
     }
   },
 );
@@ -490,8 +618,7 @@ app.get('/api/admin/verifications', requireAuth, requireRole(['admin']), async (
     const data = await listVerificationQueuesForAdmin();
     res.json(data);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to load verifications';
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load verifications') });
   }
 });
 
@@ -503,23 +630,33 @@ app.patch(
   '/api/admin/verifications/vet/:id',
   requireAuth,
   requireRole(['admin']),
-  async (req, res) => {
+  async (req: RequestWithContext, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
     const parsed = verificationUpdateSchema.safeParse(req.body);
-    if (!parsed.success) {
+    if (!idCheck.success || !parsed.success) {
       res.status(400).json({ error: 'Invalid verification status.' });
       return;
     }
 
     try {
-      const updated = await adminVerifyVeterinarian(String(req.params['id']), parsed.data.status);
+      const updated = await adminVerifyVeterinarian(idCheck.data, parsed.data.status);
       if (!updated) {
         res.status(404).json({ error: 'Veterinarian record not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: `vet_legacy_verification_${parsed.data.status}`,
+        affectedEntity: 'veterinarian',
+        entityId: updated.id,
+        summary: `Updated veterinarian verification to ${parsed.data.status}.`,
+        requestId: req.requestId,
+      });
       res.json({ veterinarian: updated });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to update veterinarian';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update veterinarian') });
     }
   },
 );
@@ -528,23 +665,33 @@ app.patch(
   '/api/admin/verifications/business/:id',
   requireAuth,
   requireRole(['admin']),
-  async (req, res) => {
+  async (req: RequestWithContext, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
     const parsed = verificationUpdateSchema.safeParse(req.body);
-    if (!parsed.success) {
+    if (!idCheck.success || !parsed.success) {
       res.status(400).json({ error: 'Invalid verification status.' });
       return;
     }
 
     try {
-      const updated = await adminVerifyBusiness(String(req.params['id']), parsed.data.status);
+      const updated = await adminVerifyBusiness(idCheck.data, parsed.data.status);
       if (!updated) {
         res.status(404).json({ error: 'Business record not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: `business_legacy_verification_${parsed.data.status}`,
+        affectedEntity: 'business',
+        entityId: updated.id,
+        summary: `Updated business "${updated.name}" verification to ${parsed.data.status}.`,
+        requestId: req.requestId,
+      });
       res.json({ business: updated });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to update business';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update business') });
     }
   },
 );
@@ -562,7 +709,7 @@ const createSpeciesSchema = z.object({
   description: z.string().trim().min(10).max(500),
 });
 
-app.post('/api/admin/species', requireAuth, requireRole(['admin']), async (req, res) => {
+app.post('/api/admin/species', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
   const parsed = createSpeciesSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid species data' });
@@ -571,12 +718,514 @@ app.post('/api/admin/species', requireAuth, requireRole(['admin']), async (req, 
 
   try {
     const created = await adminCreateSpecies(parsed.data);
+    await recordPlatformAuditLog({
+      actorUserId: req.dbUser?.id ?? null,
+      actorFirebaseUid: req.user!.uid,
+      actorRole: 'admin',
+      action: 'species_created',
+      affectedEntity: 'species',
+      entityId: String(created.id),
+      summary: `Added platform species "${created.name}" (${created.slug}).`,
+      requestId: req.requestId,
+    });
     res.status(201).json({ species: created });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to add species';
-    res.status(500).json({ error: message });
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to add species') });
   }
 });
+
+// Phase 8 Admin Platform Governance Endpoints
+app.get('/api/admin/platform/overview', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const overview = await getAdminFullOverview();
+    res.json(overview);
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load admin overview.') });
+  }
+});
+
+app.get('/api/admin/platform/analytics', requireAuth, requireRole(['admin']), async (req, res) => {
+  const rawRange = typeof req.query['range'] === 'string' ? req.query['range'] : '30d';
+  const validRange: AnalyticsRange =
+    rawRange === '7d' || rawRange === '30d' || rawRange === '90d' || rawRange === 'all'
+      ? rawRange
+      : '30d';
+  try {
+    const analytics = await getAdminPlatformAnalytics(validRange);
+    res.json(analytics);
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to compute platform analytics.') });
+  }
+});
+
+app.get('/api/admin/platform/species', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const data = await adminListSpeciesAndCatalog();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load species catalog.') });
+  }
+});
+
+const updatePlatformSpeciesSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  category: z.string().trim().min(2).max(60).optional(),
+  careDomain: z.string().trim().min(4).max(200).optional(),
+  description: z.string().trim().min(8).max(600).optional(),
+  isActive: z.boolean().optional(),
+});
+
+app.patch('/api/admin/platform/species/:id', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const speciesId = Number(req.params['id']);
+  if (!Number.isInteger(speciesId) || speciesId <= 0) {
+    res.status(400).json({ error: 'Invalid species identifier.' });
+    return;
+  }
+  const parsed = updatePlatformSpeciesSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid species update.' });
+    return;
+  }
+  try {
+    const updated = await adminUpdatePlatformSpecies(speciesId, parsed.data);
+    if (!updated) {
+      res.status(404).json({ error: 'Species record not found.' });
+      return;
+    }
+    await recordPlatformAuditLog({
+      actorUserId: req.dbUser?.id ?? null,
+      actorFirebaseUid: req.user!.uid,
+      actorRole: 'admin',
+      action:
+        parsed.data.isActive !== undefined && Object.keys(parsed.data).length === 1
+          ? parsed.data.isActive
+            ? 'species_activated'
+            : 'species_deactivated'
+          : 'species_updated',
+      affectedEntity: 'species',
+      entityId: String(updated.id),
+      summary: `Updated species "${updated.name}" (active=${updated.isActive}).`,
+      requestId: req.requestId,
+    });
+    res.json({ species: updated });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update species.') });
+  }
+});
+
+app.post(
+  '/api/admin/platform/species/:id/image',
+  requireAuth,
+  requireRole(['admin']),
+  (req: AuthRequest, res, next) => {
+    photoUploadMiddleware.single('image')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Species image must be 8 MB or smaller.'
+              : 'Invalid image upload.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: RequestWithContext, res) => {
+    const speciesId = Number(req.params['id']);
+    if (!Number.isInteger(speciesId) || speciesId <= 0 || !req.file) {
+      res.status(400).json({ error: 'Valid speciesId and image file are required.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_IMAGE_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: JPEG, PNG, WebP, GIF.' });
+      return;
+    }
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'species-media',
+        entityId: String(speciesId),
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const updated = await adminUpdatePlatformSpecies(speciesId, {
+        imageStoragePath: uploaded.storagePath,
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'Species not found.' });
+        return;
+      }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: 'species_image_updated',
+        affectedEntity: 'species',
+        entityId: String(speciesId),
+        summary: `Uploaded category image for species "${updated.name}".`,
+        requestId: req.requestId,
+      });
+      res.status(201).json({ species: updated });
+    } catch (error) {
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to upload species image.') });
+    }
+  },
+);
+
+const petSpeciesAdminSchema = z.object({
+  category: z.string().trim().min(2).max(80),
+  speciesName: z.string().trim().min(2).max(100),
+  defaultBreeds: z.array(z.string().trim().min(1).max(80)).max(30),
+  careHints: z
+    .object({
+      supportsMicrochip: z.boolean(),
+      supportsSterilization: z.boolean(),
+      weightUnit: z.string().trim().min(1).max(20),
+      activityLabel: z.string().trim().min(2).max(80),
+      habitatHint: z.string().trim().max(300).optional(),
+    })
+    .optional(),
+  isActive: z.boolean().optional(),
+});
+
+app.post('/api/admin/platform/pet-species', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const parsed = petSpeciesAdminSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid breed catalog payload.' });
+    return;
+  }
+  try {
+    const created = await adminCreateOrUpdatePetSpecies(parsed.data);
+    await recordPlatformAuditLog({
+      actorUserId: req.dbUser?.id ?? null,
+      actorFirebaseUid: req.user!.uid,
+      actorRole: 'admin',
+      action: 'pet_species_created',
+      affectedEntity: 'pet_species',
+      entityId: created!.id,
+      summary: `Created breed catalog "${created!.speciesName}" under ${created!.category}.`,
+      requestId: req.requestId,
+    });
+    res.status(201).json({ petSpecies: created });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to save breed catalog.') });
+  }
+});
+
+app.patch('/api/admin/platform/pet-species/:id', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  const parsed = petSpeciesAdminSchema.safeParse(req.body);
+  if (!idCheck.success || !parsed.success) {
+    res.status(400).json({ error: 'Invalid pet species update payload.' });
+    return;
+  }
+  try {
+    const updated = await adminCreateOrUpdatePetSpecies({ id: idCheck.data, ...parsed.data });
+    if (!updated) {
+      res.status(404).json({ error: 'Pet species catalog entry not found.' });
+      return;
+    }
+    await recordPlatformAuditLog({
+      actorUserId: req.dbUser?.id ?? null,
+      actorFirebaseUid: req.user!.uid,
+      actorRole: 'admin',
+      action: 'pet_species_updated',
+      affectedEntity: 'pet_species',
+      entityId: updated.id,
+      summary: `Updated breed catalog "${updated.speciesName}" (active=${updated.isActive}).`,
+      requestId: req.requestId,
+    });
+    res.json({ petSpecies: updated });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update breed catalog.') });
+  }
+});
+
+app.get('/api/admin/platform/notifications/templates', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const templates = await adminListNotificationTemplates();
+    res.json({ templates });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load templates.') });
+  }
+});
+
+const notificationTemplateSchema = z.object({
+  slug: z.string().trim().max(80).optional(),
+  name: z.string().trim().min(2).max(120),
+  titleTemplate: z.string().trim().min(2).max(140),
+  messageTemplate: z.string().trim().min(5).max(1000),
+  category: z.string().trim().min(2).max(60).default('announcement'),
+  defaultTargetScope: z.enum(['all', 'role', 'users']).default('all'),
+  defaultTargetRole: z.enum(['pet_owner', 'veterinarian', 'business_owner', 'admin']).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+app.post('/api/admin/platform/notifications/templates', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const parsed = notificationTemplateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid notification template.' });
+    return;
+  }
+  try {
+    const template = await adminSaveNotificationTemplate(
+      {
+        userId: req.dbUser!.id,
+        firebaseUid: req.user!.uid,
+        role: req.dbUser!.role,
+        requestId: req.requestId ?? null,
+      },
+      parsed.data,
+    );
+    res.status(201).json({ template });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to save template.') });
+  }
+});
+
+app.patch('/api/admin/platform/notifications/templates/:id', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['id']);
+  const parsed = notificationTemplateSchema.safeParse(req.body);
+  if (!idCheck.success || !parsed.success) {
+    res.status(400).json({ error: 'Invalid notification template payload.' });
+    return;
+  }
+  try {
+    const template = await adminSaveNotificationTemplate(
+      {
+        userId: req.dbUser!.id,
+        firebaseUid: req.user!.uid,
+        role: req.dbUser!.role,
+        requestId: req.requestId ?? null,
+      },
+      { id: idCheck.data, ...parsed.data },
+    );
+    if (!template) {
+      res.status(404).json({ error: 'Notification template not found.' });
+      return;
+    }
+    res.json({ template });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update template.') });
+  }
+});
+
+app.get('/api/admin/platform/notifications/broadcasts', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const broadcasts = await adminListNotificationBroadcasts();
+    res.json({ broadcasts });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load broadcast history.') });
+  }
+});
+
+const broadcastSendSchema = z.object({
+  templateId: z.string().uuid().nullable().optional(),
+  title: z.string().trim().min(2).max(140),
+  message: z.string().trim().min(4).max(1000),
+  category: z.string().trim().min(2).max(60).default('announcement'),
+  actionUrl: z.string().trim().max(240).nullable().optional(),
+  targetScope: z.enum(['all', 'role', 'users']),
+  targetRole: z.enum(['pet_owner', 'veterinarian', 'business_owner', 'admin']).nullable().optional(),
+  targetUserIds: z.array(z.string().uuid()).max(200).optional(),
+});
+
+app.post('/api/admin/platform/notifications/broadcast', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const parsed = broadcastSendSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid broadcast payload.' });
+    return;
+  }
+  if (parsed.data.targetScope === 'role' && !parsed.data.targetRole) {
+    res.status(400).json({ error: 'Please specify a target user role.' });
+    return;
+  }
+  if (
+    parsed.data.targetScope === 'users' &&
+    (!parsed.data.targetUserIds || parsed.data.targetUserIds.length === 0)
+  ) {
+    res.status(400).json({ error: 'Please select at least one recipient user.' });
+    return;
+  }
+  try {
+    const broadcast = await adminSendNotificationBroadcast(
+      {
+        userId: req.dbUser!.id,
+        firebaseUid: req.user!.uid,
+        role: req.dbUser!.role,
+        requestId: req.requestId ?? null,
+      },
+      parsed.data,
+    );
+    res.status(201).json({ broadcast });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to send notification broadcast.') });
+  }
+});
+
+app.get('/api/admin/platform/audit-logs', requireAuth, requireRole(['admin']), async (req, res) => {
+  try {
+    const action = typeof req.query['action'] === 'string' ? req.query['action'] : undefined;
+    const entity = typeof req.query['entity'] === 'string' ? req.query['entity'] : undefined;
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const limitVal =
+      typeof req.query['limit'] === 'string' && Number.isFinite(Number(req.query['limit']))
+        ? Number(req.query['limit'])
+        : undefined;
+    const logs = await adminListPlatformAuditLogs({
+      action,
+      entity,
+      search,
+      limit: limitVal,
+    });
+    res.json({ logs });
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load platform audit logs.') });
+  }
+});
+
+app.get('/api/admin/platform/settings', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const data = await adminGetPlatformSettingsAndHealth();
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to load platform settings.') });
+  }
+});
+
+const settingKeySchema = z.enum([
+  'app_branding',
+  'maintenance_mode',
+  'notification_config',
+  'platform_config',
+]);
+
+app.patch('/api/admin/platform/settings/:key', requireAuth, requireRole(['admin']), async (req: RequestWithContext, res) => {
+  const keyCheck = settingKeySchema.safeParse(req.params['key']);
+  if (!keyCheck.success) {
+    res.status(400).json({ error: 'Invalid platform setting key.' });
+    return;
+  }
+
+  let validatedValue: Record<string, unknown> | null = null;
+  if (keyCheck.data === 'app_branding') {
+    const parsed = z
+      .object({
+        appName: z.string().trim().min(2).max(60),
+        tagline: z.string().trim().min(4).max(160),
+        supportEmail: z.string().trim().email().max(180),
+        logoStoragePath: z.string().trim().max(300).nullable().optional(),
+      })
+      .safeParse(req.body);
+    if (parsed.success) validatedValue = parsed.data;
+  } else if (keyCheck.data === 'maintenance_mode') {
+    const parsed = z
+      .object({
+        enabled: z.boolean(),
+        message: z.string().trim().min(5).max(500),
+      })
+      .safeParse(req.body);
+    if (parsed.success) validatedValue = parsed.data;
+  } else if (keyCheck.data === 'notification_config') {
+    const parsed = z
+      .object({
+        announcementsEnabled: z.boolean(),
+        careRemindersEnabled: z.boolean(),
+        vetVerificationAlertsEnabled: z.boolean(),
+        businessVerificationAlertsEnabled: z.boolean(),
+        defaultCategory: z.string().trim().min(2).max(60),
+      })
+      .safeParse(req.body);
+    if (parsed.success) validatedValue = parsed.data;
+  } else if (keyCheck.data === 'platform_config') {
+    const parsed = z
+      .object({
+        allowCustomPetSpecies: z.boolean(),
+        allowPublicRegistration: z.boolean(),
+        requireVetVerificationBeforePractice: z.boolean(),
+        requireBusinessVerificationBeforeListing: z.boolean(),
+        defaultCurrency: z.string().trim().min(3).max(6),
+      })
+      .safeParse(req.body);
+    if (parsed.success) validatedValue = parsed.data;
+  }
+
+  if (!validatedValue) {
+    res.status(400).json({ error: 'Invalid setting payload.' });
+    return;
+  }
+
+  try {
+    const updated = await adminUpdatePlatformSettingKey(
+      {
+        userId: req.dbUser!.id,
+        firebaseUid: req.user!.uid,
+        role: req.dbUser!.role,
+        requestId: req.requestId ?? null,
+      },
+      keyCheck.data,
+      validatedValue,
+    );
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to update platform settings.') });
+  }
+});
+
+app.post(
+  '/api/admin/platform/branding/logo',
+  requireAuth,
+  requireRole(['admin']),
+  (req: AuthRequest, res, next) => {
+    photoUploadMiddleware.single('logo')(req, res, (err: unknown) => {
+      if (err) {
+        res.status(400).json({
+          error:
+            err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE'
+              ? 'Logo must be 8 MB or smaller.'
+              : 'Invalid logo upload.',
+        });
+        return;
+      }
+      next();
+    });
+  },
+  async (req: RequestWithContext, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Please select a logo image file.' });
+      return;
+    }
+    const detectedMime = detectValidatedMimeType(req.file.buffer, req.file.mimetype);
+    if (!detectedMime || !ALLOWED_IMAGE_MIME_TYPES.has(detectedMime)) {
+      res.status(400).json({ error: 'Allowed formats: JPEG, PNG, WebP, GIF.' });
+      return;
+    }
+    try {
+      const uploaded = await uploadScopedMediaObject({
+        ownerFirebaseUid: req.user!.uid,
+        scope: 'platform-branding',
+        entityId: 'petoo-logo',
+        buffer: req.file.buffer,
+        mimeType: detectedMime,
+      });
+      const updated = await adminUpdatePlatformSettingKey(
+        {
+          userId: req.dbUser!.id,
+          firebaseUid: req.user!.uid,
+          role: req.dbUser!.role,
+          requestId: req.requestId ?? null,
+        },
+        'app_branding',
+        { logoStoragePath: uploaded.storagePath },
+      );
+      res.status(201).json(updated);
+    } catch (error) {
+      res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to upload branding logo.') });
+    }
+  },
+);
 
 // ============================================================================
 // PHASE 2: PET MANAGEMENT SYSTEM ROUTES
@@ -2041,14 +2690,13 @@ function handlePortalError(res: express.Response, error: unknown) {
     error instanceof PortalAuthorizationError ||
     error instanceof PortalNotFoundError ||
     error instanceof PortalValidationError ||
-    error instanceof PortalConflictError
+    error instanceof PortalConflictError ||
+    error instanceof AdminGuardError
   ) {
     res.status(error.statusCode).json({ error: error.message });
     return;
   }
-  const message =
-    error instanceof Error ? error.message : 'Unable to process veterinarian portal request.';
-  res.status(500).json({ error: message });
+  res.status(500).json({ error: sanitizePublicErrorMessage(error, 'Unable to process request.') });
 }
 
 const vetOnboardingSchema = z.object({
@@ -2229,7 +2877,7 @@ app.patch(
   '/api/admin/vet-verifications/:id',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
     const idCheck = uuidParamSchema.safeParse(req.params['id']);
     if (!idCheck.success) {
       res.status(400).json({ error: 'Invalid veterinarian profile identifier.' });
@@ -2251,6 +2899,18 @@ app.patch(
         res.status(404).json({ error: 'Veterinarian profile not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: `vet_verification_${parsed.data.status}`,
+        affectedEntity: 'veterinarian_profile',
+        entityId: updated.id,
+        summary: `Set Dr. ${updated.fullName} verification status to ${parsed.data.status}${
+          parsed.data.rejectionReason ? `: ${parsed.data.rejectionReason}` : ''
+        }`,
+        requestId: req.requestId,
+      });
       res.json({ veterinarian: updated });
     } catch (error) {
       handlePortalError(res, error);
@@ -2267,7 +2927,7 @@ app.patch(
   '/api/admin/vet-verifications/:id/suspend',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
     const idCheck = uuidParamSchema.safeParse(req.params['id']);
     if (!idCheck.success) {
       res.status(400).json({ error: 'Invalid veterinarian profile identifier.' });
@@ -2289,6 +2949,16 @@ app.patch(
         res.status(404).json({ error: 'Veterinarian profile not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: parsed.data.suspended ? 'vet_suspended' : 'vet_reactivated',
+        affectedEntity: 'veterinarian_profile',
+        entityId: updated.id,
+        summary: `${parsed.data.suspended ? 'Suspended' : 'Reactivated'} Dr. ${updated.fullName}`,
+        requestId: req.requestId,
+      });
       res.json({ veterinarian: updated });
     } catch (error) {
       handlePortalError(res, error);
@@ -4030,7 +4700,7 @@ app.patch(
   '/api/admin/marketplace/businesses/:id/verification',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
     const idCheck = uuidParamSchema.safeParse(req.params['id']);
     const parsed = z
       .object({
@@ -4053,6 +4723,18 @@ app.patch(
         res.status(404).json({ error: 'Business not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: `business_verification_${parsed.data.status}`,
+        affectedEntity: 'business',
+        entityId: business.id,
+        summary: `Set business "${business.name}" verification status to ${parsed.data.status}${
+          parsed.data.reason ? `: ${parsed.data.reason}` : ''
+        }`,
+        requestId: req.requestId,
+      });
       res.json({ business });
     } catch (error) {
       handlePortalError(res, error);
@@ -4064,7 +4746,7 @@ app.patch(
   '/api/admin/marketplace/businesses/:id/suspend',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
     const idCheck = uuidParamSchema.safeParse(req.params['id']);
     const parsed = z
       .object({
@@ -4087,6 +4769,16 @@ app.patch(
         res.status(404).json({ error: 'Business not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: parsed.data.suspended ? 'business_suspended' : 'business_reactivated',
+        affectedEntity: 'business',
+        entityId: business.id,
+        summary: `${parsed.data.suspended ? 'Suspended' : 'Reactivated'} business "${business.name}".`,
+        requestId: req.requestId,
+      });
       res.json({ business });
     } catch (error) {
       handlePortalError(res, error);
@@ -4196,7 +4888,7 @@ app.patch(
   '/api/admin/marketplace/services/:serviceId/moderate',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
     const idCheck = uuidParamSchema.safeParse(req.params['serviceId']);
     const parsed = z.object({ action: z.enum(['clear_report', 'unpublish', 'archive']) }).safeParse(req.body);
     if (!idCheck.success || !parsed.success) {
@@ -4209,6 +4901,16 @@ app.patch(
         res.status(404).json({ error: 'Service not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: `service_moderated_${parsed.data.action}`,
+        affectedEntity: 'service',
+        entityId: idCheck.data,
+        summary: `Moderated marketplace service (${parsed.data.action}).`,
+        requestId: req.requestId,
+      });
       res.json({ service });
     } catch (error) {
       handlePortalError(res, error);
@@ -4220,7 +4922,7 @@ app.patch(
   '/api/admin/marketplace/reviews/:reviewId/moderate',
   requireAuth,
   requireRole(['admin']),
-  async (req: AuthRequest, res) => {
+  async (req: RequestWithContext, res) => {
     const idCheck = uuidParamSchema.safeParse(req.params['reviewId']);
     const parsed = z.object({ action: z.enum(['approve', 'hide']) }).safeParse(req.body);
     if (!idCheck.success || !parsed.success) {
@@ -4237,6 +4939,16 @@ app.patch(
         res.status(404).json({ error: 'Review not found.' });
         return;
       }
+      await recordPlatformAuditLog({
+        actorUserId: req.dbUser?.id ?? null,
+        actorFirebaseUid: req.user!.uid,
+        actorRole: 'admin',
+        action: `review_moderated_${parsed.data.action}`,
+        affectedEntity: 'review',
+        entityId: idCheck.data,
+        summary: `Moderated marketplace review (${parsed.data.action}).`,
+        requestId: req.requestId,
+      });
       res.json({ review });
     } catch (error) {
       handlePortalError(res, error);
@@ -4324,6 +5036,26 @@ async function verifyStartupInfrastructure(): Promise<void> {
   }
 }
 
+// Sanitized fallback error handler (never leaks raw SQL or stack traces)
+app.use(
+  (
+    err: unknown,
+    req: RequestWithContext,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    if (err instanceof SyntaxError && 'body' in err) {
+      res.status(400).json({ error: 'Malformed JSON request body.', requestId: req.requestId });
+      return;
+    }
+    console.error(`[PetOo Error requestId=${req.requestId ?? 'none'}]`, err);
+    res.status(500).json({
+      error: 'An unexpected server error occurred.',
+      requestId: req.requestId,
+    });
+  },
+);
+
 async function startServer() {
   try {
     await verifyStartupInfrastructure();
@@ -4354,4 +5086,11 @@ async function startServer() {
   });
 }
 
-startServer();
+if (
+  process.env['PETOO_DISABLE_SERVER_LISTEN'] !== 'true' &&
+  (process.env['NODE_ENV'] !== 'test' || process.env['PETOO_START_SERVER'] === 'true')
+) {
+  startServer();
+}
+
+export { app };

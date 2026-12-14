@@ -73,9 +73,9 @@ export function getRoleLabel(role: UserRole): string {
 async function syncPostgresBackend(
   user: FirebaseUser,
   payload?: SyncProfilePayload,
-): Promise<void> {
+): Promise<AuthMeResponse | null> {
   try {
-    await authFetch('/api/auth/sync', {
+    const res = await authFetch('/api/auth/sync', {
       method: 'POST',
       body: JSON.stringify({
         fullName: payload?.fullName || user.displayName || undefined,
@@ -112,9 +112,50 @@ async function syncPostgresBackend(
         }),
       });
     }
+
+    if (res.ok) {
+      return (await res.json().catch(() => null)) as AuthMeResponse | null;
+    }
+
+    // Suspended users still get structured profile via GET /api/auth/me
+    const meRes = await authFetch('/api/auth/me');
+    if (meRes.ok) {
+      return (await meRes.json().catch(() => null)) as AuthMeResponse | null;
+    }
+    return null;
   } catch (err) {
     console.warn('Postgres profile sync notice:', err);
+    return null;
   }
+}
+
+function mergeAuthoritativeProfile(
+  firestoreProfile: AuthMeResponse,
+  pgProfile: AuthMeResponse | null,
+): AuthMeResponse {
+  if (!pgProfile?.user) return firestoreProfile;
+
+  const existingNotifIds = new Set(firestoreProfile.notifications.map((n) => n.id));
+  const mergedNotifications = [
+    ...pgProfile.notifications.filter((n) => !existingNotifIds.has(n.id)),
+    ...firestoreProfile.notifications,
+  ].slice(0, 20);
+
+  return {
+    user: {
+      ...firestoreProfile.user,
+      id: pgProfile.user.id || firestoreProfile.user.id,
+      role: pgProfile.user.role,
+      accountStatus: pgProfile.user.accountStatus,
+      fullName: pgProfile.user.fullName || firestoreProfile.user.fullName,
+      phone: pgProfile.user.phone ?? firestoreProfile.user.phone,
+      preferredLocale: pgProfile.user.preferredLocale || firestoreProfile.user.preferredLocale,
+      emailVerified: pgProfile.user.emailVerified || firestoreProfile.user.emailVerified,
+    },
+    veterinarianProfile: pgProfile.veterinarianProfile ?? firestoreProfile.veterinarianProfile,
+    businessProfile: pgProfile.businessProfile ?? firestoreProfile.businessProfile,
+    notifications: mergedNotifications,
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -136,15 +177,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (pendingPayload) {
           pendingOnboardingRef.current = null;
         }
-        const [data] = await Promise.all([
+        const [fsData, pgData] = await Promise.all([
           pendingPayload
             ? syncFirestoreUser(user, pendingPayload)
             : getFirestoreUserProfile(user),
           syncPostgresBackend(user, pendingPayload ?? undefined),
         ]);
-        setProfile(data);
+        const merged = mergeAuthoritativeProfile(fsData, pgData);
+        setProfile(merged);
         setError(null);
-        return data;
+        return merged;
       } catch (err) {
         const msg = extractErrorMessage(err, 'Unable to load user profile.');
         setError(msg);
@@ -187,12 +229,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!user) {
         throw new Error('You must be signed in to complete this action.');
       }
-      const [data] = await Promise.all([
+      const [fsData, pgData] = await Promise.all([
         syncFirestoreUser(user, payload),
         syncPostgresBackend(user, payload),
       ]);
-      setProfile(data);
-      return data;
+      const merged = mergeAuthoritativeProfile(fsData, pgData);
+      setProfile(merged);
+      return merged;
     } catch (err) {
       const msg = extractErrorMessage(err, 'Failed to save user profile.');
       setError(msg);

@@ -387,7 +387,9 @@ export type ScopedMediaFolder =
   | 'business-photos'
   | 'business-verification-docs'
   | 'business-services'
-  | 'business-booking-attachments';
+  | 'business-booking-attachments'
+  | 'platform-branding'
+  | 'species-media';
 
 export async function uploadScopedMediaObject(params: {
   ownerFirebaseUid: string;

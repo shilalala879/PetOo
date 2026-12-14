@@ -1325,6 +1325,99 @@ export const businessAuditLogs = pgTable(
   ],
 );
 
+// ============================================================================
+// PHASE 8: PLATFORM GOVERNANCE, AUDIT LOGS & ADMIN NOTIFICATIONS
+// ============================================================================
+
+export const platformAuditLogs = pgTable(
+  'platform_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    actorFirebaseUid: text('actor_firebase_uid').notNull(),
+    actorRole: text('actor_role').notNull(),
+    action: text('action').notNull(),
+    affectedEntity: text('affected_entity').notNull(),
+    entityId: text('entity_id').notNull(),
+    summary: text('summary').notNull(),
+    requestId: text('request_id'),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('platform_audit_actor_idx').on(table.actorFirebaseUid),
+    index('platform_audit_entity_idx').on(table.affectedEntity, table.entityId),
+    index('platform_audit_action_idx').on(table.action),
+    index('platform_audit_created_idx').on(table.createdAt),
+  ],
+);
+
+export const userAccountHistory = pgTable(
+  'user_account_history',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    targetUserId: uuid('target_user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    actorFirebaseUid: text('actor_firebase_uid').notNull(),
+    actorRole: text('actor_role').notNull(),
+    previousRole: text('previous_role'),
+    newRole: text('new_role'),
+    previousStatus: text('previous_status'),
+    newStatus: text('new_status'),
+    reason: text('reason'),
+    requestId: text('request_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('user_account_history_target_idx').on(table.targetUserId, table.createdAt),
+  ],
+);
+
+export const notificationTemplates = pgTable(
+  'notification_templates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    titleTemplate: text('title_template').notNull(),
+    messageTemplate: text('message_template').notNull(),
+    category: text('category').notNull().default('announcement'),
+    defaultTargetScope: text('default_target_scope').notNull().default('all'),
+    defaultTargetRole: text('default_target_role'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdByUid: text('created_by_uid'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('notification_templates_active_idx').on(table.isActive)],
+);
+
+export const notificationBroadcasts = pgTable(
+  'notification_broadcasts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    templateId: uuid('template_id').references(() => notificationTemplates.id, {
+      onDelete: 'set null',
+    }),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    category: text('category').notNull().default('announcement'),
+    actionUrl: text('action_url'),
+    targetScope: text('target_scope').notNull().default('all'),
+    targetRole: text('target_role'),
+    targetUserIds: jsonb('target_user_ids').$type<string[]>().default([]).notNull(),
+    recipientCount: integer('recipient_count').notNull().default(0),
+    deliveredCount: integer('delivered_count').notNull().default(0),
+    deliveryStatus: text('delivery_status').notNull().default('sent'),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdByUid: text('created_by_uid').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('notification_broadcasts_created_idx').on(table.createdAt)],
+);
+
 export const usersRelations = relations(users, ({ one, many }) => ({
   pets: many(pets),
   veterinarianProfile: one(veterinarians, {

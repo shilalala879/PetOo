@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   BarChart3,
+  Bell,
   Building2,
   ChevronDown,
   ChevronUp,
@@ -8,38 +10,39 @@ import {
   FileText,
   History,
   LayoutDashboard,
-  Plus,
+  MessageSquare,
+  PawPrint,
   Settings,
   ShieldCheck,
   Sliders,
+  Store,
   Users,
 } from 'lucide-react';
 import { AccountSettingsPanel } from '../../components/AccountSettingsPanel';
+import { AdminAnalyticsPanel } from '../../components/admin/AdminAnalyticsPanel';
+import { AdminAuditLogsPanel } from '../../components/admin/AdminAuditLogsPanel';
 import {
   AdminMarketplaceGovernancePanel,
   AdminMarketplaceVerificationPanel,
 } from '../../components/admin/AdminMarketplacePanel';
+import { AdminNotificationsPanel } from '../../components/admin/AdminNotificationsPanel';
+import { AdminOverviewPanel } from '../../components/admin/AdminOverviewPanel';
+import { AdminPlatformSettingsPanel } from '../../components/admin/AdminPlatformSettingsPanel';
+import { AdminSpeciesPanel } from '../../components/admin/AdminSpeciesPanel';
+import { AdminUsersPanel } from '../../components/admin/AdminUsersPanel';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
 import { useAuth } from '../../context/AuthContext';
+import { fetchAdminPlatformOverview } from '../../lib/adminPlatformApi';
 import { extractErrorMessage } from '../../lib/firebase';
 import {
-  createAdminSpecies,
-  fetchAdminDashboardOverview,
-  fetchAdminUsersList,
   fetchAdminVerificationQueues,
   fetchAdminVetVerificationHistory,
   fetchAdminVetVerifications,
-  fetchPlatformSpecies,
   suspendAdminVetAccount,
-  updateAdminUserRoleStatus,
   updateAdminVetVerification,
 } from '../../lib/vetPortalApi';
 import type {
-  AccountStatus,
-  DashboardOverviewData,
-  SpeciesItem,
-  UserProfile,
-  UserRole,
+  AdminFullOverviewResponse,
   VetPortalProfile,
   VetVerificationHistoryItem,
 } from '../../types/petoo';
@@ -49,9 +52,14 @@ const ADMIN_NAV: DashboardNavItem[] = [
   { id: 'users', label: 'User Management', icon: Users },
   { id: 'vet-verification', label: 'Veterinarian Verification', icon: ShieldCheck },
   { id: 'business-verification', label: 'Business Verification', icon: Building2 },
-  { id: 'reports', label: 'Reports', icon: BarChart3 },
-  { id: 'platform', label: 'Platform Management', icon: Sliders },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'species', label: 'Species & Pets', icon: PawPrint },
+  { id: 'marketplace', label: 'Marketplace', icon: Store },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'audit-logs', label: 'Audit Logs', icon: Activity },
+  { id: 'platform-settings', label: 'Platform Settings', icon: Sliders },
+  { id: 'reports', label: 'Inquiries', icon: MessageSquare },
+  { id: 'settings', label: 'Account Settings', icon: Settings },
 ];
 
 interface ContactInquiryRow {
@@ -66,45 +74,31 @@ interface ContactInquiryRow {
 export function AdminDashboard() {
   const { profile } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
-  const [overview, setOverview] = useState<DashboardOverviewData | null>(null);
-  const [usersList, setUsersList] = useState<UserProfile[]>([]);
+  const [overview, setOverview] = useState<AdminFullOverviewResponse | null>(null);
   const [vets, setVets] = useState<VetPortalProfile[]>([]);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [historyByVet, setHistoryByVet] = useState<Record<string, VetVerificationHistoryItem[]>>({});
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
   const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null);
   const [inquiries, setInquiries] = useState<ContactInquiryRow[]>([]);
-  const [speciesList, setSpeciesList] = useState<SpeciesItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-
-  // Add new species form
-  const [newSlug, setNewSlug] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newCategory, setNewCategory] = useState('');
-  const [newCareDomain, setNewCareDomain] = useState('');
-  const [newDescription, setNewDescription] = useState('');
-  const [creatingSpecies, setCreatingSpecies] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     if (!profile?.user) return;
     setLoading(true);
     setActionError(null);
     try {
-      const [ovRes, usersRes, verRes, pgVetsRes, spRes] = await Promise.all([
-        fetchAdminDashboardOverview(),
-        fetchAdminUsersList(),
+      const [ovRes, verRes, pgVetsRes] = await Promise.all([
+        fetchAdminPlatformOverview(),
         fetchAdminVerificationQueues(),
         fetchAdminVetVerifications(),
-        fetchPlatformSpecies(),
       ]);
 
-      setOverview(ovRes.overview);
-      setUsersList(usersRes.users);
+      setOverview(ovRes);
       setVets(pgVetsRes.veterinarians);
       setInquiries(verRes.inquiries);
-      setSpeciesList(spRes.species);
     } catch (err) {
       setActionError(extractErrorMessage(err, 'Unable to load admin data from PostgreSQL.'));
     } finally {
@@ -113,30 +107,8 @@ export function AdminDashboard() {
   }, [profile?.user]);
 
   useEffect(() => {
-    loadAdminData();
+    void loadAdminData();
   }, [loadAdminData]);
-
-  const handleRoleChange = async (userId: string, role: UserRole) => {
-    setActionError(null);
-    setActionSuccess(null);
-    try {
-      await updateAdminUserRoleStatus(userId, { role });
-      await loadAdminData();
-    } catch (err) {
-      setActionError(extractErrorMessage(err, 'Failed to update role.'));
-    }
-  };
-
-  const handleStatusChange = async (userId: string, accountStatus: AccountStatus) => {
-    setActionError(null);
-    setActionSuccess(null);
-    try {
-      await updateAdminUserRoleStatus(userId, { accountStatus });
-      await loadAdminData();
-    } catch (err) {
-      setActionError(extractErrorMessage(err, 'Failed to update status.'));
-    }
-  };
 
   const handleVerifyVet = async (
     vet: VetPortalProfile,
@@ -146,7 +118,9 @@ export function AdminDashboard() {
     setActionSuccess(null);
     const note = reviewNotes[vet.id]?.trim() || '';
     if (status === 'requires_info' && !note) {
-      setActionError('Please enter a review note explaining what additional information is needed.');
+      setActionError(
+        'Please enter a review note explaining what additional information is needed.',
+      );
       return;
     }
 
@@ -211,32 +185,6 @@ export function AdminDashboard() {
     }
   };
 
-  const handleAddSpecies = async (e: FormEvent) => {
-    e.preventDefault();
-    setActionError(null);
-    setActionSuccess(null);
-    setCreatingSpecies(true);
-    try {
-      await createAdminSpecies({
-        slug: newSlug,
-        name: newName,
-        category: newCategory,
-        careDomain: newCareDomain,
-        description: newDescription,
-      });
-      setNewSlug('');
-      setNewName('');
-      setNewCategory('');
-      setNewCareDomain('');
-      setNewDescription('');
-      await loadAdminData();
-    } catch (err) {
-      setActionError(extractErrorMessage(err, 'Could not add species.'));
-    } finally {
-      setCreatingSpecies(false);
-    }
-  };
-
   return (
     <DashboardShell navItems={ADMIN_NAV} activeTab={activeTab} onSelectTab={setActiveTab}>
       {actionError && (
@@ -257,122 +205,15 @@ export function AdminDashboard() {
       )}
 
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
-            <p className="text-xs font-medium text-teal-800 dark:text-teal-400">
-              Platform Administration
-            </p>
-            <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
-              PetOo Governance Console
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-              Authoritative totals queried from PostgreSQL across registered users, veterinarian and
-              partner verification queues, supported animal species, and public inquiries.
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-slate-200/80 dark:border-slate-800">
-              <div>
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">Total Users</span>
-                <span className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                  {loading ? '—' : overview?.totalUsers ?? 0}
-                </span>
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                  Pending Vets
-                </span>
-                <span className="mt-1 font-mono text-2xl font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
-                  {loading ? '—' : overview?.pendingVetVerifications ?? 0}
-                </span>
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                  Pending Businesses
-                </span>
-                <span className="mt-1 font-mono text-2xl font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
-                  {loading ? '—' : overview?.pendingBusinessVerifications ?? 0}
-                </span>
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                  Active Species
-                </span>
-                <span className="mt-1 font-mono text-2xl font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
-                  {loading ? '—' : overview?.speciesCount ?? 0}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AdminOverviewPanel
+          overview={overview}
+          loading={loading}
+          onNavigateTab={setActiveTab}
+        />
       )}
 
       {activeTab === 'users' && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-          <div className="p-6 border-b border-slate-200 dark:border-slate-800">
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
-              User Management
-            </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Assign platform roles and account status directly in the PostgreSQL users registry.
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="py-3 px-4 font-medium">User</th>
-                  <th className="py-3 px-4 font-medium">Role</th>
-                  <th className="py-3 px-4 font-medium">Status</th>
-                  <th className="py-3 px-4 font-medium">Email Verified</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {usersList.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                    <td className="py-3 px-4">
-                      <p className="font-medium text-slate-900 dark:text-slate-100">{u.fullName}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{u.email}</p>
-                    </td>
-                    <td className="py-3 px-4">
-                      <select
-                        value={u.role}
-                        onChange={(e) => handleRoleChange(u.id, e.target.value as UserRole)}
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-                      >
-                        <option value="pet_owner">Pet Owner</option>
-                        <option value="veterinarian">Veterinarian</option>
-                        <option value="business_owner">Pet Business</option>
-                        <option value="admin">Administrator</option>
-                      </select>
-                    </td>
-                    <td className="py-3 px-4">
-                      <select
-                        value={u.accountStatus}
-                        onChange={(e) =>
-                          handleStatusChange(u.id, e.target.value as AccountStatus)
-                        }
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-                      >
-                        <option value="active">Active</option>
-                        <option value="pending_verification">Pending</option>
-                        <option value="suspended">Suspended</option>
-                      </select>
-                    </td>
-                    <td className="py-3 px-4 text-xs">
-                      {u.emailVerified ? (
-                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                          Verified
-                        </span>
-                      ) : (
-                        <span className="text-slate-500 dark:text-slate-400">Unverified</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <AdminUsersPanel currentAdminId={profile?.user.id} onUpdated={loadAdminData} />
       )}
 
       {activeTab === 'vet-verification' && (
@@ -416,16 +257,17 @@ export function AdminDashboard() {
                               Dr. {v.fullName}
                             </p>
                             <span
-                              className={`px-2 py-0.5 text-[11px] font-semibold border rounded-md ${
+                              className={`text-xs font-semibold ${
                                 v.verificationStatus === 'verified'
-                                  ? 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
                                   : v.verificationStatus === 'rejected'
-                                    ? 'text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800'
+                                    ? 'text-red-700 dark:text-red-400'
                                     : v.verificationStatus === 'requires_info'
-                                      ? 'text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800'
-                                      : 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800'
+                                      ? 'text-sky-700 dark:text-sky-400'
+                                      : 'text-amber-700 dark:text-amber-400'
                               }`}
                             >
+                              ·{' '}
                               {v.verificationStatus === 'requires_info'
                                 ? 'Additional Info Requested'
                                 : v.verificationStatus === 'verified'
@@ -435,13 +277,13 @@ export function AdminDashboard() {
                                     : 'Pending'}
                             </span>
                             {isSuspended && (
-                              <span className="px-2 py-0.5 text-[11px] font-semibold border rounded-md text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800">
-                                Account Suspended
+                              <span className="text-xs font-semibold text-red-700 dark:text-red-400">
+                                · Account Suspended
                               </span>
                             )}
                             {v.reverificationRequired && (
-                              <span className="px-2 py-0.5 text-[11px] font-semibold border rounded-md text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800">
-                                Re-verification Triggered
+                              <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                                · Re-verification Triggered
                               </span>
                             )}
                           </div>
@@ -451,7 +293,8 @@ export function AdminDashboard() {
                           </p>
                           <p className="text-xs text-slate-600 dark:text-slate-400">
                             {v.qualification || 'Qualification not specified'} · {v.specialization}{' '}
-                            · <span className="tabular-nums">{v.yearsExperience}</span> yrs experience
+                            · <span className="tabular-nums">{v.yearsExperience}</span> yrs
+                            experience
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
                             Clinic: {v.clinicName || 'Not provided'}
@@ -486,28 +329,28 @@ export function AdminDashboard() {
                         />
                         <button
                           type="button"
-                          onClick={() => handleVerifyVet(v, 'verified')}
+                          onClick={() => void handleVerifyVet(v, 'verified')}
                           className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
                         >
                           Approve
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleVerifyVet(v, 'requires_info')}
+                          onClick={() => void handleVerifyVet(v, 'requires_info')}
                           className="px-3 py-1.5 text-xs font-semibold text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/40 whitespace-nowrap cursor-pointer"
                         >
                           Request Info
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleVerifyVet(v, 'rejected')}
+                          onClick={() => void handleVerifyVet(v, 'rejected')}
                           className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
                         >
                           Reject
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleSuspendVet(v)}
+                          onClick={() => void handleSuspendVet(v)}
                           className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                         >
                           {isSuspended ? 'Reactivate Access' : 'Suspend Access'}
@@ -542,7 +385,7 @@ export function AdminDashboard() {
 
                       <button
                         type="button"
-                        onClick={() => toggleVetHistory(v.id)}
+                        onClick={() => void toggleVetHistory(v.id)}
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
                       >
                         <History className="w-3.5 h-3.5" />
@@ -602,6 +445,18 @@ export function AdminDashboard() {
         <AdminMarketplaceVerificationPanel onUpdated={loadAdminData} />
       )}
 
+      {activeTab === 'species' && <AdminSpeciesPanel onUpdated={loadAdminData} />}
+
+      {activeTab === 'marketplace' && <AdminMarketplaceGovernancePanel />}
+
+      {activeTab === 'analytics' && <AdminAnalyticsPanel />}
+
+      {activeTab === 'notifications' && <AdminNotificationsPanel onUpdated={loadAdminData} />}
+
+      {activeTab === 'audit-logs' && <AdminAuditLogsPanel />}
+
+      {activeTab === 'platform-settings' && <AdminPlatformSettingsPanel />}
+
       {activeTab === 'reports' && (
         <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
           <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
@@ -634,95 +489,6 @@ export function AdminDashboard() {
                 </div>
               ))
             )}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'platform' && (
-        <div className="space-y-6">
-          <AdminMarketplaceGovernancePanel />
-
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
-              Extensible Species Registry
-            </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Add new companion animal species without changing application code or database
-              structure.
-            </p>
-
-            <form
-              onSubmit={handleAddSpecies}
-              className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl"
-            >
-              <input
-                type="text"
-                required
-                value={newSlug}
-                onChange={(e) => setNewSlug(e.target.value)}
-                placeholder="Slug (e.g. amphibians)"
-                className="px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-              <input
-                type="text"
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Display Name (e.g. Amphibians)"
-                className="px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-              <input
-                type="text"
-                required
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                placeholder="Category (e.g. Exotic)"
-                className="px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-              <input
-                type="text"
-                required
-                value={newCareDomain}
-                onChange={(e) => setNewCareDomain(e.target.value)}
-                placeholder="Care Domain (e.g. Mist humidity, water dechlorination)"
-                className="px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-              <textarea
-                required
-                rows={2}
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder="Short species care overview..."
-                className="sm:col-span-2 px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-              />
-              <div>
-                <button
-                  type="submit"
-                  disabled={creatingSpecies}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  {creatingSpecies ? 'Adding Species...' : 'Add Species'}
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {speciesList.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="p-4 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl"
-                >
-                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-mono">{sp.slug}</span>
-                    <span>{sp.category}</span>
-                  </div>
-                  <p className="mt-1 font-display font-semibold text-slate-900 dark:text-slate-100">
-                    {sp.name}
-                  </p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       )}

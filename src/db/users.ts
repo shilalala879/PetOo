@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import {
   DatabaseConfigurationError,
   DatabaseConnectionError,
@@ -10,7 +10,9 @@ import {
   contactInquiries,
   notifications,
   pets,
+  platformAuditLogs,
   species,
+  userAccountHistory,
   users,
   veterinarianProfiles,
   veterinarians,
@@ -18,6 +20,30 @@ import {
   type UserRole,
 } from './schema.ts';
 import { ensureDefaultSpecies } from './seed.ts';
+
+export class AdminGuardError extends Error {
+  readonly statusCode: number;
+  constructor(message: string, statusCode = 409) {
+    super(message);
+    this.name = 'AdminGuardError';
+    this.statusCode = statusCode;
+  }
+}
+
+export function getConfiguredAdminEmails(): string[] {
+  const raw = process.env['ADMIN_EMAIL']?.trim() ?? '';
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isConfiguredAdminEmail(email: string | undefined | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return getConfiguredAdminEmails().includes(normalized);
+}
 
 export type PublicRegistrableRole = 'pet_owner' | 'veterinarian' | 'business_owner';
 
@@ -59,12 +85,9 @@ export async function getUserByFirebaseUid(firebaseUid: string): Promise<UserRec
 
 export async function syncAuthenticatedUser(input: SyncUserInput) {
   try {
-    const envAdminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
     const normalizedEmail = input.email.trim().toLowerCase();
     const isConfiguredAdmin =
-      input.emailVerified &&
-      ((Boolean(envAdminEmail) && normalizedEmail === envAdminEmail) ||
-        normalizedEmail === 'nidhikumari8781@gmail.com');
+      input.emailVerified && isConfiguredAdminEmail(normalizedEmail);
 
     const existing = await getUserByFirebaseUid(input.firebaseUid);
 
@@ -466,11 +489,55 @@ export async function listAllUsersForAdmin() {
   }
 }
 
+export async function countActiveAdmins(): Promise<number> {
+  const rows = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(users)
+    .where(and(eq(users.role, 'admin'), eq(users.accountStatus, 'active')));
+  return rows[0]?.count ?? 0;
+}
+
 export async function adminUpdateUserRoleAndStatus(
   targetUserId: string,
-  updates: { role?: UserRole; accountStatus?: 'active' | 'pending_verification' | 'suspended' },
+  updates: {
+    role?: UserRole;
+    accountStatus?: 'active' | 'pending_verification' | 'suspended';
+    reason?: string | null;
+  },
+  actor?: {
+    id: string;
+    firebaseUid: string;
+    role: string;
+    requestId?: string | null;
+  },
 ) {
   try {
+    const existingRows = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, targetUserId))
+      .limit(1);
+    const current = existingRows[0];
+    if (!current) return null;
+
+    const nextRole = updates.role ?? current.role;
+    const nextStatus = updates.accountStatus ?? current.accountStatus;
+
+    const wasActiveAdmin =
+      current.role === 'admin' && current.accountStatus === 'active';
+    const remainsActiveAdmin =
+      nextRole === 'admin' && nextStatus === 'active';
+
+    if (wasActiveAdmin && !remainsActiveAdmin) {
+      const activeAdmins = await countActiveAdmins();
+      if (activeAdmins <= 1) {
+        throw new AdminGuardError(
+          'Cannot demote or suspend the last active platform administrator.',
+          409,
+        );
+      }
+    }
+
     const rows = await db
       .update(users)
       .set({
@@ -480,8 +547,63 @@ export async function adminUpdateUserRoleAndStatus(
       })
       .where(eq(users.id, targetUserId))
       .returning();
-    return rows[0] ?? null;
+
+    const updated = rows[0] ?? null;
+    if (updated && (nextRole !== current.role || nextStatus !== current.accountStatus)) {
+      const reasonText = updates.reason?.trim() || null;
+      await db.insert(userAccountHistory).values({
+        targetUserId: updated.id,
+        actorUserId: actor?.id ?? null,
+        actorFirebaseUid: actor?.firebaseUid ?? 'system',
+        actorRole: actor?.role ?? 'admin',
+        previousRole: current.role,
+        newRole: updated.role,
+        previousStatus: current.accountStatus,
+        newStatus: updated.accountStatus,
+        reason: reasonText,
+        requestId: actor?.requestId ?? null,
+      });
+
+      const actions: string[] = [];
+      if (nextRole !== current.role) {
+        actions.push(`role ${current.role} -> ${updated.role}`);
+      }
+      if (nextStatus !== current.accountStatus) {
+        actions.push(`status ${current.accountStatus} -> ${updated.accountStatus}`);
+      }
+
+      await db.insert(platformAuditLogs).values({
+        actorUserId: actor?.id ?? null,
+        actorFirebaseUid: actor?.firebaseUid ?? 'system',
+        actorRole: actor?.role ?? 'admin',
+        action:
+          nextStatus === 'suspended' && current.accountStatus !== 'suspended'
+            ? 'user_suspended'
+            : nextStatus === 'active' && current.accountStatus === 'suspended'
+              ? 'user_reactivated'
+              : nextRole !== current.role
+                ? 'user_role_updated'
+                : 'user_status_updated',
+        affectedEntity: 'user',
+        entityId: updated.id,
+        summary: `Updated user ${updated.fullName} (${updated.email}): ${actions.join(', ')}${
+          reasonText ? ` — ${reasonText}` : ''
+        }`,
+        requestId: actor?.requestId ?? null,
+        metadata: {
+          previousRole: current.role,
+          newRole: updated.role,
+          previousStatus: current.accountStatus,
+          newStatus: updated.accountStatus,
+        },
+      });
+    }
+
+    return updated;
   } catch (error) {
+    if (error instanceof AdminGuardError) {
+      throw error;
+    }
     console.error('Database update failed in adminUpdateUserRoleAndStatus:', error);
     throw new Error('Unable to update user permissions.', { cause: error });
   }

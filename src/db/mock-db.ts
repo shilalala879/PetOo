@@ -440,7 +440,23 @@ function applyCascadeOnDelete(tableName: string, deletedRows: Row[]) {
       'business_chat_messages',
       msgRows.filter((r) => !deletedIds.has(r['conversationId'])),
     );
+  } else if (tableName === 'users') {
+    const histRows = getRows('user_account_history');
+    memoryStore.set(
+      'user_account_history',
+      histRows.filter((r) => !deletedIds.has(r['targetUserId'])),
+    );
   }
+}
+
+export function resetMockDbStore(): void {
+  if (
+    process.env['NODE_ENV'] !== 'test' ||
+    process.env['PETOO_TEST_USE_MOCK_DB'] !== 'true'
+  ) {
+    throw new Error('resetMockDbStore is only permitted inside isolated test runs.');
+  }
+  memoryStore.clear();
 }
 
 export function createMockDb() {
