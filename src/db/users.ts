@@ -12,6 +12,7 @@ import {
   pets,
   species,
   users,
+  veterinarianProfiles,
   veterinarians,
   type UserRecord,
   type UserRole,
@@ -29,7 +30,10 @@ export interface SyncUserInput {
   requestedRole?: PublicRegistrableRole;
   phone?: string;
   clinicName?: string;
+  clinicAddress?: string;
   licenseNumber?: string;
+  qualification?: string;
+  yearsExperience?: number;
   specialization?: string;
   businessName?: string;
   businessType?: string;
@@ -100,6 +104,7 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
             .insert(clinics)
             .values({
               name: input.clinicName.trim(),
+              address: input.clinicAddress?.trim() || null,
               city: input.city?.trim() || null,
               email: input.email,
               licenseNumber: input.licenseNumber?.trim() || null,
@@ -109,16 +114,43 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
           clinicId = clinicRows[0]?.id ?? null;
         }
 
-        await db
+        const safeYears =
+          typeof input.yearsExperience === 'number' && Number.isFinite(input.yearsExperience)
+            ? Math.max(0, Math.min(80, Math.floor(input.yearsExperience)))
+            : 0;
+
+        const vetInserted = await db
           .insert(veterinarians)
           .values({
             userId: user.id,
             clinicId,
             licenseNumber: input.licenseNumber?.trim() || null,
             specialization: input.specialization?.trim() || 'General Companion Medicine',
+            yearsExperience: safeYears,
             verificationStatus: 'pending',
           })
-          .onConflictDoNothing({ target: veterinarians.userId });
+          .onConflictDoNothing({ target: veterinarians.userId })
+          .returning();
+
+        await db
+          .insert(veterinarianProfiles)
+          .values({
+            userId: user.id,
+            veterinarianId: vetInserted[0]?.id ?? null,
+            firebaseUid: user.firebaseUid,
+            fullName: user.fullName,
+            email: user.email,
+            phone: user.phone,
+            qualification: input.qualification?.trim() || null,
+            specialization: input.specialization?.trim() || 'General Companion Medicine',
+            yearsExperience: safeYears,
+            licenseNumber: input.licenseNumber?.trim() || null,
+            clinicName: input.clinicName?.trim() || null,
+            clinicAddress: input.clinicAddress?.trim() || null,
+            city: input.city?.trim() || null,
+            verificationStatus: 'pending',
+          })
+          .onConflictDoNothing({ target: veterinarianProfiles.firebaseUid });
       } else if (assignedRole === 'business_owner') {
         await db.insert(businesses).values({
           ownerId: user.id,
@@ -386,12 +418,9 @@ export async function getDashboardOverview(user: UserRecord) {
     const speciesCount = speciesCountRows[0]?.count ?? 0;
 
     if (user.role === 'admin') {
-      const [userCountRow, pendingVetsRow, pendingBizRow, inquiryCountRow] = await Promise.all([
+      const [userCountRow, vetProfilesRows, pendingBizRow, inquiryCountRow] = await Promise.all([
         db.select({ count: sql<number>`count(*)::int` }).from(users),
-        db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(veterinarians)
-          .where(eq(veterinarians.verificationStatus, 'pending')),
+        db.select().from(veterinarianProfiles),
         db
           .select({ count: sql<number>`count(*)::int` })
           .from(businesses)
@@ -399,10 +428,14 @@ export async function getDashboardOverview(user: UserRecord) {
         db.select({ count: sql<number>`count(*)::int` }).from(contactInquiries),
       ]);
 
+      const pendingVetVerifications = vetProfilesRows.filter(
+        (v) => v.verificationStatus === 'pending' || v.verificationStatus === 'requires_info',
+      ).length;
+
       return {
         speciesCount,
         totalUsers: userCountRow[0]?.count ?? 0,
-        pendingVetVerifications: pendingVetsRow[0]?.count ?? 0,
+        pendingVetVerifications,
         pendingBusinessVerifications: pendingBizRow[0]?.count ?? 0,
         totalInquiries: inquiryCountRow[0]?.count ?? 0,
       };

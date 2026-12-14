@@ -272,6 +272,8 @@ CREATE TABLE IF NOT EXISTS public.vaccinations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   pet_id uuid NOT NULL REFERENCES public.pets(id) ON DELETE CASCADE,
   administered_by_vet_id uuid REFERENCES public.veterinarians(id) ON DELETE SET NULL,
+  veterinarian_profile_id uuid,
+  consultation_id uuid,
   vaccine_name text NOT NULL,
   batch_number text,
   administered_date text NOT NULL,
@@ -280,7 +282,11 @@ CREATE TABLE IF NOT EXISTS public.vaccinations (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.vaccinations ADD COLUMN IF NOT EXISTS veterinarian_profile_id uuid;
+ALTER TABLE public.vaccinations ADD COLUMN IF NOT EXISTS consultation_id uuid;
 CREATE INDEX IF NOT EXISTS vaccinations_pet_idx ON public.vaccinations (pet_id);
+CREATE INDEX IF NOT EXISTS vaccinations_vet_profile_idx ON public.vaccinations (veterinarian_profile_id);
+CREATE INDEX IF NOT EXISTS vaccinations_consultation_idx ON public.vaccinations (consultation_id);
 
 CREATE TABLE IF NOT EXISTS public.care_schedules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -389,11 +395,33 @@ CREATE TABLE IF NOT EXISTS public.veterinarian_profiles (
   supported_categories jsonb NOT NULL DEFAULT '["Dogs","Cats","Birds","Fish & Aquatic","Rabbits","Hamsters","Other Small Mammals","Reptiles","Other Companion Animals"]'::jsonb,
   verification_status text NOT NULL DEFAULT 'pending',
   rejection_reason text,
+  info_requested_reason text,
+  reverification_required boolean NOT NULL DEFAULT false,
   verified_by_admin_uid text,
   verified_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.veterinarian_profiles ADD COLUMN IF NOT EXISTS info_requested_reason text;
+ALTER TABLE public.veterinarian_profiles ADD COLUMN IF NOT EXISTS reverification_required boolean NOT NULL DEFAULT false;
+DO $$
+DECLARE
+  constraint_name text;
+BEGIN
+  SELECT c.conname INTO constraint_name
+  FROM pg_constraint c
+  JOIN pg_class t ON c.conrelid = t.oid
+  JOIN pg_namespace n ON t.relnamespace = n.oid
+  WHERE n.nspname = 'public'
+    AND t.relname = 'veterinarian_profiles'
+    AND c.contype = 'c'
+    AND pg_get_constraintdef(c.oid) LIKE '%verification_status%';
+  IF constraint_name IS NOT NULL THEN
+    EXECUTE format('ALTER TABLE public.veterinarian_profiles DROP CONSTRAINT %I', constraint_name);
+  END IF;
+END $$;
+ALTER TABLE public.veterinarian_profiles DROP CONSTRAINT IF EXISTS veterinarian_profiles_verification_status_check;
+ALTER TABLE public.veterinarian_profiles ADD CONSTRAINT veterinarian_profiles_verification_status_check CHECK (verification_status IN ('pending', 'verified', 'rejected', 'requires_info'));
 CREATE INDEX IF NOT EXISTS vet_profiles_status_idx ON public.veterinarian_profiles (verification_status);
 CREATE INDEX IF NOT EXISTS vet_profiles_city_idx ON public.veterinarian_profiles (city);
 CREATE INDEX IF NOT EXISTS vet_profiles_spec_idx ON public.veterinarian_profiles (specialization);
@@ -423,9 +451,11 @@ CREATE TABLE IF NOT EXISTS public.veterinarian_availability (
   slot_duration_minutes integer NOT NULL DEFAULT 30,
   timezone text NOT NULL DEFAULT 'UTC',
   is_available boolean NOT NULL DEFAULT true,
+  block_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.veterinarian_availability ADD COLUMN IF NOT EXISTS block_reason text;
 CREATE INDEX IF NOT EXISTS vet_availability_profile_idx ON public.veterinarian_availability (veterinarian_profile_id);
 CREATE INDEX IF NOT EXISTS vet_availability_day_idx ON public.veterinarian_availability (day_of_week, specific_date);
 
@@ -485,6 +515,7 @@ ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS owner_notes text;
 ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS vet_notes text;
 ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS rejection_reason text;
 ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS cancellation_reason text;
+ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS reschedule_reason text;
 ALTER TABLE public.appointments ADD COLUMN IF NOT EXISTS follow_up_recommended_date date;
 CREATE INDEX IF NOT EXISTS appointments_owner_idx ON public.appointments (owner_id);
 CREATE INDEX IF NOT EXISTS appointments_vet_idx ON public.appointments (veterinarian_id);
@@ -718,6 +749,7 @@ CREATE TABLE IF NOT EXISTS public.medical_record_audit_logs (
 );
 CREATE INDEX IF NOT EXISTS medical_audit_pet_idx ON public.medical_record_audit_logs (pet_id);
 CREATE INDEX IF NOT EXISTS medical_audit_actor_idx ON public.medical_record_audit_logs (actor_firebase_uid);
+CREATE INDEX IF NOT EXISTS medical_audit_entity_idx ON public.medical_record_audit_logs (entity_type, entity_id, created_at DESC);
 `;
 
 export async function ensureDatabaseSchema(): Promise<void> {

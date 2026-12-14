@@ -332,6 +332,10 @@ export const vaccinations = pgTable(
       .notNull(),
     administeredByVetId: uuid('administered_by_vet_id')
       .references(() => veterinarians.id, { onDelete: 'set null' }),
+    veterinarianProfileId: uuid('veterinarian_profile_id')
+      .references(() => veterinarianProfiles.id, { onDelete: 'set null' }),
+    consultationId: uuid('consultation_id')
+      .references(() => consultations.id, { onDelete: 'set null' }),
     vaccineName: text('vaccine_name').notNull(),
     batchNumber: text('batch_number'),
     administeredDate: text('administered_date').notNull(),
@@ -340,7 +344,11 @@ export const vaccinations = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('vaccinations_pet_idx').on(table.petId)],
+  (table) => [
+    index('vaccinations_pet_idx').on(table.petId),
+    index('vaccinations_vet_profile_idx').on(table.veterinarianProfileId),
+    index('vaccinations_consultation_idx').on(table.consultationId),
+  ],
 );
 
 export interface CareScheduleRepeatRule {
@@ -513,6 +521,7 @@ export const appointments = pgTable(
     vetNotes: text('vet_notes'),
     rejectionReason: text('rejection_reason'),
     cancellationReason: text('cancellation_reason'),
+    rescheduleReason: text('reschedule_reason'),
     followUpRecommendedDate: date('follow_up_recommended_date', { mode: 'string' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -755,6 +764,8 @@ export const veterinarianProfiles = pgTable(
       .notNull(),
     verificationStatus: text('verification_status').notNull().default('pending'),
     rejectionReason: text('rejection_reason'),
+    infoRequestedReason: text('info_requested_reason'),
+    reverificationRequired: boolean('reverification_required').notNull().default(false),
     verifiedByAdminUid: text('verified_by_admin_uid'),
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -803,6 +814,7 @@ export const veterinarianAvailability = pgTable(
     slotDurationMinutes: integer('slot_duration_minutes').notNull().default(30),
     timezone: text('timezone').notNull().default('UTC'),
     isAvailable: boolean('is_available').notNull().default(true),
+    blockReason: text('block_reason'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -1040,6 +1052,7 @@ export const medicalRecordAuditLogs = pgTable(
   (table) => [
     index('medical_audit_pet_idx').on(table.petId),
     index('medical_audit_actor_idx').on(table.actorFirebaseUid),
+    index('medical_audit_entity_idx').on(table.entityType, table.entityId),
   ],
 );
 

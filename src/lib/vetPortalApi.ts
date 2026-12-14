@@ -1,14 +1,19 @@
 import { authFetch } from './firebase';
 import type {
+  AccountStatus,
   ChatConversationItem,
   ChatMessageItem,
   ConsultationRecordItem,
+  DashboardOverviewData,
   NotificationItem,
   OwnerHealthOverviewResponse,
   PatientAccessGrantItem,
   PetRecord,
   PortalAppointmentItem,
   PrescriptionRecordItem,
+  SpeciesItem,
+  UserProfile,
+  UserRole,
   VetAvailabilitySlot,
   VetAuthorizedPatientChart,
   VetAuthorizedPatientSummary,
@@ -16,6 +21,7 @@ import type {
   VetDashboardData,
   VetPortalProfile,
   VetReviewItem,
+  VetVerificationHistoryItem,
 } from '../types/petoo';
 
 async function parseJson<T>(res: Response): Promise<T> {
@@ -77,7 +83,7 @@ export async function uploadVetCredentialDoc(
   file: File,
   documentCategory: 'qualification' | 'license' | 'other',
   documentName: string,
-): Promise<{ document: VetCredentialDocumentItem }> {
+): Promise<{ document: VetCredentialDocumentItem & { reverificationTriggered?: boolean } }> {
   const fd = new FormData();
   fd.append('document', file);
   fd.append('documentCategory', documentCategory);
@@ -86,12 +92,16 @@ export async function uploadVetCredentialDoc(
     method: 'POST',
     body: fd,
   });
-  return parseJson<{ document: VetCredentialDocumentItem }>(res);
+  return parseJson<{ document: VetCredentialDocumentItem & { reverificationTriggered?: boolean } }>(
+    res,
+  );
 }
 
-export async function deleteVetCredentialDoc(docId: string): Promise<void> {
+export async function deleteVetCredentialDoc(
+  docId: string,
+): Promise<{ deleted: boolean; reverificationTriggered?: boolean }> {
   const res = await authFetch(`/api/vet/documents/${docId}`, { method: 'DELETE' });
-  await parseJson<{ deleted: boolean }>(res);
+  return parseJson<{ deleted: boolean; reverificationTriggered?: boolean }>(res);
 }
 
 export async function fetchVetAvailability(): Promise<{ availability: VetAvailabilitySlot[] }> {
@@ -106,9 +116,31 @@ export async function createVetAvailability(payload: {
   endTime: string;
   slotDurationMinutes: number;
   timezone: string;
+  isAvailable?: boolean;
+  blockReason?: string | null;
 }): Promise<{ slot: VetAvailabilitySlot }> {
   const res = await authFetch('/api/vet/availability', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseJson<{ slot: VetAvailabilitySlot }>(res);
+}
+
+export async function updateVetAvailability(
+  slotId: string,
+  payload: {
+    dayOfWeek?: number | null;
+    specificDate?: string | null;
+    startTime?: string;
+    endTime?: string;
+    slotDurationMinutes?: number;
+    timezone?: string;
+    isAvailable?: boolean;
+    blockReason?: string | null;
+  },
+): Promise<{ slot: VetAvailabilitySlot }> {
+  const res = await authFetch(`/api/vet/availability/${slotId}`, {
+    method: 'PATCH',
     body: JSON.stringify(payload),
   });
   return parseJson<{ slot: VetAvailabilitySlot }>(res);
@@ -154,6 +186,7 @@ export async function recordVetVaccinationApi(
     batchNumber?: string | null;
     administeredDate: string;
     nextDueDate?: string | null;
+    consultationId?: string | null;
     notes?: string | null;
   },
 ) {
@@ -178,6 +211,7 @@ export async function vetRespondAppointment(
     action: 'confirm' | 'reject' | 'reschedule' | 'complete' | 'cancel';
     rejectionReason?: string | null;
     cancellationReason?: string | null;
+    rescheduleReason?: string | null;
     vetNotes?: string | null;
     appointmentDate?: string;
     startTime?: string;
@@ -300,8 +334,85 @@ export async function respondToVetReviewApi(reviewId: string, vetResponse: strin
 }
 
 // ============================================================================
-// ADMIN VERIFICATION API
+// ADMIN GOVERNANCE & VERIFICATION API (PostgreSQL Authoritative)
 // ============================================================================
+
+export async function fetchAdminDashboardOverview(): Promise<{
+  overview: DashboardOverviewData;
+}> {
+  const res = await authFetch('/api/dashboard/overview');
+  return parseJson<{ overview: DashboardOverviewData }>(res);
+}
+
+export async function fetchAdminUsersList(): Promise<{ users: UserProfile[] }> {
+  const res = await authFetch('/api/admin/users');
+  return parseJson<{ users: UserProfile[] }>(res);
+}
+
+export async function updateAdminUserRoleStatus(
+  userId: string,
+  payload: { role?: UserRole; accountStatus?: AccountStatus },
+): Promise<{ user: UserProfile }> {
+  const res = await authFetch(`/api/admin/users/${userId}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return parseJson<{ user: UserProfile }>(res);
+}
+
+export async function fetchAdminVerificationQueues(): Promise<{
+  businesses: Array<{
+    id: string;
+    ownerId: string;
+    ownerName: string;
+    ownerEmail: string;
+    name: string;
+    businessType: string;
+    city: string | null;
+    verificationStatus: 'pending' | 'verified' | 'rejected';
+  }>;
+  inquiries: Array<{
+    id: string;
+    fullName: string;
+    email: string;
+    roleInterest: string;
+    message: string;
+    createdAt: string;
+  }>;
+}> {
+  const res = await authFetch('/api/admin/verifications');
+  return parseJson(res);
+}
+
+export async function verifyAdminBusiness(
+  businessId: string,
+  status: 'verified' | 'rejected' | 'pending',
+) {
+  const res = await authFetch(`/api/admin/verifications/business/${businessId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+  return parseJson(res);
+}
+
+export async function fetchPlatformSpecies(): Promise<{ species: SpeciesItem[] }> {
+  const res = await authFetch('/api/species');
+  return parseJson<{ species: SpeciesItem[] }>(res);
+}
+
+export async function createAdminSpecies(payload: {
+  slug: string;
+  name: string;
+  category: string;
+  careDomain: string;
+  description: string;
+}): Promise<{ species: SpeciesItem }> {
+  const res = await authFetch('/api/admin/species', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseJson<{ species: SpeciesItem }>(res);
+}
 
 export async function fetchAdminVetVerifications(): Promise<{
   veterinarians: VetPortalProfile[];
@@ -312,7 +423,7 @@ export async function fetchAdminVetVerifications(): Promise<{
 
 export async function updateAdminVetVerification(
   profileId: string,
-  status: 'verified' | 'rejected' | 'pending',
+  status: 'verified' | 'rejected' | 'pending' | 'requires_info',
   rejectionReason?: string | null,
 ): Promise<{ veterinarian: VetPortalProfile }> {
   const res = await authFetch(`/api/admin/vet-verifications/${profileId}`, {
@@ -320,6 +431,25 @@ export async function updateAdminVetVerification(
     body: JSON.stringify({ status, rejectionReason: rejectionReason ?? null }),
   });
   return parseJson<{ veterinarian: VetPortalProfile }>(res);
+}
+
+export async function suspendAdminVetAccount(
+  profileId: string,
+  suspended: boolean,
+  reason?: string | null,
+): Promise<{ veterinarian: VetPortalProfile }> {
+  const res = await authFetch(`/api/admin/vet-verifications/${profileId}/suspend`, {
+    method: 'PATCH',
+    body: JSON.stringify({ suspended, reason: reason ?? null }),
+  });
+  return parseJson<{ veterinarian: VetPortalProfile }>(res);
+}
+
+export async function fetchAdminVetVerificationHistory(
+  profileId: string,
+): Promise<{ history: VetVerificationHistoryItem[] }> {
+  const res = await authFetch(`/api/admin/vet-verifications/${profileId}/history`);
+  return parseJson<{ history: VetVerificationHistoryItem[] }>(res);
 }
 
 // ============================================================================
@@ -391,6 +521,8 @@ export async function fetchVetAvailableSlots(
   date: string;
   slots: Array<{ startTime: string; endTime: string; timezone: string }>;
   hasConfiguredAvailability: boolean;
+  isBlockedDate?: boolean;
+  blockReason?: string | null;
 }> {
   const res = await authFetch(`/api/vets/${profileId}/slots?date=${encodeURIComponent(dateIso)}`);
   return parseJson(res);
@@ -549,6 +681,15 @@ export async function sendChatMessageApi(
     body: JSON.stringify({ messageText }),
   });
   return parseJson<{ message: ChatMessageItem }>(res);
+}
+
+export async function markChatConversationReadApi(
+  conversationId: string,
+): Promise<{ updated: number }> {
+  const res = await authFetch(`/api/chat/conversations/${conversationId}/read`, {
+    method: 'PATCH',
+  });
+  return parseJson<{ updated: number }>(res);
 }
 
 export async function fetchPortalNotifications(): Promise<{

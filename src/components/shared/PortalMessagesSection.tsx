@@ -3,6 +3,7 @@ import { Check, CheckCheck, MessageSquare, Plus, RefreshCw, Send } from 'lucide-
 import {
   fetchChatConversations,
   fetchChatMessages,
+  markChatConversationReadApi,
   openChatConversation,
   sendChatMessageApi,
 } from '../../lib/vetPortalApi';
@@ -64,7 +65,10 @@ export function PortalMessagesSection({
     async (convId: string) => {
       setLoadingMessages(true);
       try {
-        const res = await fetchChatMessages(convId);
+        const [res] = await Promise.all([
+          fetchChatMessages(convId),
+          markChatConversationReadApi(convId).catch(() => undefined),
+        ]);
         setMessages(res.messages);
         setConversations((prev) =>
           prev.map((c) => (c.id === convId ? { ...c, unreadCount: 0 } : c)),
@@ -153,13 +157,13 @@ export function PortalMessagesSection({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-      <div className="p-5 sm:p-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+      <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900">
+          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
             {role === 'veterinarian' ? 'Client & Patient Messages' : 'Veterinary Messages'}
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Direct, private communication with verified care partners and read receipts.
           </p>
         </div>
@@ -168,7 +172,7 @@ export function PortalMessagesSection({
             <button
               type="button"
               onClick={() => setShowNewPicker((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               New Message
@@ -180,7 +184,7 @@ export function PortalMessagesSection({
               loadConversations();
               if (selectedId) loadMessages(selectedId);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
@@ -189,11 +193,11 @@ export function PortalMessagesSection({
       </div>
 
       {showNewPicker && quickContacts.length > 0 && (
-        <div className="px-5 py-4 bg-[#FAFBF9] border-b border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="px-5 py-4 bg-[#FAFBF9] dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center gap-3">
           <select
             value={pickedTargetId}
             onChange={(e) => setPickedTargetId(e.target.value)}
-            className="flex-1 px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+            className="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700"
           >
             <option value="">
               {role === 'veterinarian' ? 'Select authorized pet owner...' : 'Select verified veterinarian...'}
@@ -217,7 +221,7 @@ export function PortalMessagesSection({
             <button
               type="button"
               onClick={() => setShowNewPicker(false)}
-              className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+              className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
             >
               Cancel
             </button>
@@ -226,21 +230,21 @@ export function PortalMessagesSection({
       )}
 
       {error && (
-        <div className="px-5 py-3 bg-red-50 border-b border-red-200 text-xs text-red-700">
+        <div className="px-5 py-3 bg-red-50 dark:bg-red-950/50 border-b border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
         {/* Left Conversation Sidebar */}
-        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-[520px] overflow-y-auto">
           {loadingConvos ? (
-            <div className="p-6 text-sm text-slate-500">Loading conversations...</div>
+            <div className="p-6 text-sm text-slate-500 dark:text-slate-400">Loading conversations...</div>
           ) : conversations.length === 0 ? (
             <div className="p-6 text-center space-y-2">
-              <MessageSquare className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-medium text-slate-800">No conversations yet</p>
-              <p className="text-xs text-slate-500">
+              <MessageSquare className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">No conversations yet</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {role === 'veterinarian'
                   ? 'Conversations appear once pet owners book appointments or message your clinic.'
                   : 'Start a conversation directly from a verified veterinarian profile or appointment.'}
@@ -263,11 +267,13 @@ export function PortalMessagesSection({
                   type="button"
                   onClick={() => setSelectedId(conv.id)}
                   className={`w-full text-left p-4 transition-colors cursor-pointer ${
-                    active ? 'bg-teal-50/70' : 'hover:bg-[#FAFBF9]'
+                    active
+                      ? 'bg-teal-50/70 dark:bg-teal-950/40'
+                      : 'hover:bg-[#FAFBF9] dark:hover:bg-slate-800/50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-900 truncate">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {counterpartName}
                     </span>
                     {conv.unreadCount > 0 && (
@@ -276,12 +282,12 @@ export function PortalMessagesSection({
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-teal-800 mt-0.5 truncate">{subLine}</p>
+                  <p className="text-xs text-teal-800 dark:text-teal-300 mt-0.5 truncate">{subLine}</p>
                   <div className="flex items-center justify-between gap-2 mt-1.5">
-                    <p className="text-xs text-slate-500 truncate">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {conv.lastMessagePreview || 'No messages yet'}
                     </p>
-                    <span className="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+                    <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0 tabular-nums">
                       {new Date(conv.lastMessageAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -292,25 +298,25 @@ export function PortalMessagesSection({
         </div>
 
         {/* Right Conversation Thread */}
-        <div className="lg:col-span-8 flex flex-col bg-[#FAFBF9]/50 max-h-[520px]">
+        <div className="lg:col-span-8 flex flex-col bg-[#FAFBF9]/50 dark:bg-slate-950/50 max-h-[520px]">
           {!activeConversation ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <MessageSquare className="w-10 h-10 text-slate-300" />
-              <p className="mt-3 text-sm font-medium text-slate-800">Select a conversation</p>
-              <p className="mt-1 text-xs text-slate-500 max-w-xs">
+              <MessageSquare className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+              <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">Select a conversation</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-xs">
                 Review clinical pre-visit messages, care clarifications, and follow-up updates.
               </p>
             </div>
           ) : (
             <>
-              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {role === 'veterinarian'
                       ? activeConversation.ownerName
                       : `Dr. ${activeConversation.vetName}`}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {activeConversation.petName
                       ? `Regarding ${activeConversation.petName}`
                       : activeConversation.vetClinicName || 'Direct Clinical Consultation Chat'}
@@ -320,9 +326,9 @@ export function PortalMessagesSection({
 
               <div className="flex-1 overflow-y-auto p-5 space-y-3">
                 {loadingMessages ? (
-                  <p className="text-xs text-slate-500 text-center py-6">Loading message history...</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">Loading message history...</p>
                 ) : messages.length === 0 ? (
-                  <p className="text-xs text-slate-500 text-center py-6">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">
                     No messages sent yet. Write a message below to begin.
                   </p>
                 ) : (
@@ -337,12 +343,12 @@ export function PortalMessagesSection({
                           className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed border ${
                             isMine
                               ? 'bg-teal-700 text-white border-teal-700'
-                              : 'bg-white text-slate-800 border-slate-200'
+                              : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
                           }`}
                         >
                           <p className="whitespace-pre-wrap">{msg.messageText}</p>
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400 font-mono tabular-nums px-1">
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums px-1">
                           <span>
                             {new Date(msg.createdAt).toLocaleTimeString([], {
                               hour: '2-digit',
@@ -351,7 +357,7 @@ export function PortalMessagesSection({
                           </span>
                           {isMine &&
                             (msg.isRead ? (
-                              <span className="inline-flex items-center gap-0.5 text-teal-700">
+                              <span className="inline-flex items-center gap-0.5 text-teal-700 dark:text-teal-400">
                                 <CheckCheck className="w-3 h-3" />
                                 Read
                               </span>
@@ -371,7 +377,7 @@ export function PortalMessagesSection({
 
               <form
                 onSubmit={handleSend}
-                className="p-4 bg-white border-t border-slate-200 flex items-center gap-2.5"
+                className="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2.5"
               >
                 <input
                   type="text"
@@ -379,7 +385,7 @@ export function PortalMessagesSection({
                   onChange={(e) => setMessageText(e.target.value)}
                   placeholder="Write a message..."
                   maxLength={2500}
-                  className="flex-1 px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-xl focus:outline-none focus:border-teal-700"
+                  className="flex-1 px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-700"
                 />
                 <button
                   type="submit"

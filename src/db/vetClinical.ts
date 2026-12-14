@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, or } from 'drizzle-orm';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { db } from './index.ts';
 import {
@@ -229,6 +229,27 @@ export async function getVetAuthorizedPatientChart(
     })),
   );
 
+  const isFullHistory = accessScope === 'full_history';
+
+  const scopedHealthRows = isFullHistory
+    ? healthRows
+    : healthRows.filter(
+        (h) => !h.veterinarianId || (vetProfile.veterinarianId && h.veterinarianId === vetProfile.veterinarianId),
+      );
+  const scopedVaccRows = isFullHistory
+    ? vaccRows
+    : vaccRows.filter(
+        (v) =>
+          v.veterinarianProfileId === vetProfile.id ||
+          (vetProfile.veterinarianId && v.administeredByVetId === vetProfile.veterinarianId),
+      );
+  const scopedConsultationRows = isFullHistory
+    ? consultationRows
+    : consultationRows.filter((c) => c.veterinarianProfileId === vetProfile.id);
+  const scopedPrescriptionRows = isFullHistory
+    ? prescriptionRows
+    : prescriptionRows.filter((rx) => rx.veterinarianProfileId === vetProfile.id);
+
   const noteRows = await db
     .select()
     .from(consultationNotes)
@@ -243,7 +264,7 @@ export async function getVetAuthorizedPatientChart(
   }
 
   const serializedConsultations = await Promise.all(
-    consultationRows.map(async (c) => {
+    scopedConsultationRows.map(async (c) => {
       const cVet = vetMap.get(c.veterinarianProfileId);
       const attached = await Promise.all(
         (c.attachedDocuments ?? []).map(async (docRef) => ({
@@ -282,7 +303,7 @@ export async function getVetAuthorizedPatientChart(
   );
 
   const serializedPrescriptions = await Promise.all(
-    prescriptionRows.map(async (rx) => {
+    scopedPrescriptionRows.map(async (rx) => {
       const rVet = vetMap.get(rx.veterinarianProfileId);
       return {
         id: rx.id,
@@ -342,7 +363,7 @@ export async function getVetAuthorizedPatientChart(
           firebaseUid: ownerUser.firebaseUid,
         }
       : null,
-    documents,
+    documents: isFullHistory ? documents : [],
     weightHistory: weightRows.map((w) => ({
       id: w.id,
       weightLabel: w.weightLabel,
@@ -351,7 +372,7 @@ export async function getVetAuthorizedPatientChart(
       recordedByRole: w.recordedByRole as 'pet_owner' | 'veterinarian',
       recordedAt: w.recordedAt.toISOString(),
     })),
-    healthRecords: healthRows.map((h) => ({
+    healthRecords: scopedHealthRows.map((h) => ({
       id: h.id,
       recordType: h.recordType,
       title: h.title,
@@ -360,14 +381,21 @@ export async function getVetAuthorizedPatientChart(
       source: h.veterinarianId ? ('veterinarian' as const) : ('pet_owner' as const),
       recordedAt: h.recordedAt.toISOString(),
     })),
-    vaccinations: vaccRows.map((v) => ({
+    vaccinations: scopedVaccRows.map((v) => ({
       id: v.id,
+      consultationId: v.consultationId ?? null,
       vaccineName: v.vaccineName,
       batchNumber: v.batchNumber,
       administeredDate: v.administeredDate,
       nextDueDate: v.nextDueDate,
       notes: v.notes,
-      source: v.administeredByVetId ? ('veterinarian' as const) : ('pet_owner' as const),
+      vetName: v.veterinarianProfileId
+        ? vetMap.get(v.veterinarianProfileId)?.fullName ?? 'Verified Veterinarian'
+        : null,
+      source:
+        v.veterinarianProfileId || v.administeredByVetId
+          ? ('veterinarian' as const)
+          : ('pet_owner' as const),
       createdAt: v.createdAt.toISOString(),
     })),
     consultations: serializedConsultations,
@@ -608,6 +636,7 @@ export async function recordVetVaccination(
   decodedToken: DecodedIdToken,
   input: {
     petId: string;
+    consultationId?: string | null;
     vaccineName: string;
     batchNumber?: string | null;
     administeredDate: string;
@@ -618,11 +647,30 @@ export async function recordVetVaccination(
   const { vetProfile } = await requireVerifiedVetProfile(decodedToken);
   const { pet, ownerUser } = await verifyVetCanAccessPet(vetProfile.id, input.petId);
 
+  if (input.consultationId) {
+    const consRows = await db
+      .select()
+      .from(consultations)
+      .where(
+        and(
+          eq(consultations.id, input.consultationId),
+          eq(consultations.petId, pet.id),
+          eq(consultations.veterinarianProfileId, vetProfile.id),
+        ),
+      )
+      .limit(1);
+    if (!consRows[0]) {
+      throw new PortalNotFoundError('Linked consultation was not found for this patient.');
+    }
+  }
+
   const inserted = await db
     .insert(vaccinations)
     .values({
       petId: pet.id,
       administeredByVetId: vetProfile.veterinarianId ?? null,
+      veterinarianProfileId: vetProfile.id,
+      consultationId: input.consultationId ?? null,
       vaccineName: input.vaccineName.trim(),
       batchNumber: input.batchNumber?.trim() || null,
       administeredDate: input.administeredDate,
@@ -769,6 +817,40 @@ export async function createPrescription(
   const { vetProfile } = await requireVerifiedVetProfile(decodedToken);
   const { pet, ownerUser } = await verifyVetCanAccessPet(vetProfile.id, input.petId);
 
+  if (input.consultationId) {
+    const consRows = await db
+      .select()
+      .from(consultations)
+      .where(
+        and(
+          eq(consultations.id, input.consultationId),
+          eq(consultations.petId, pet.id),
+          eq(consultations.veterinarianProfileId, vetProfile.id),
+        ),
+      )
+      .limit(1);
+    if (!consRows[0]) {
+      throw new PortalNotFoundError('Linked consultation was not found for this patient.');
+    }
+  }
+
+  if (input.appointmentId) {
+    const apptRows = await db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.id, input.appointmentId),
+          eq(appointments.petId, pet.id),
+          eq(appointments.veterinarianProfileId, vetProfile.id),
+        ),
+      )
+      .limit(1);
+    if (!apptRows[0]) {
+      throw new PortalNotFoundError('Linked appointment was not found for this patient.');
+    }
+  }
+
   const shared = input.sharedWithOwner ?? true;
 
   const inserted = await db
@@ -816,6 +898,8 @@ export async function createPrescription(
 
   return {
     ...rx,
+    vetName: vetProfile.fullName,
+    clinicName: vetProfile.clinicName,
     documentSignedUrl: rx.documentStoragePath
       ? await createSignedMediaUrl(rx.documentStoragePath)
       : null,
@@ -847,6 +931,8 @@ export async function listVetPrescriptions(decodedToken: DecodedIdToken) {
         petName: pet?.name ?? 'Patient',
         petSpecies: pet?.species ?? '',
         petCategory: pet?.category ?? '',
+        vetName: vetProfile.fullName,
+        clinicName: vetProfile.clinicName,
         medicationName: rx.medicationName,
         dosage: rx.dosage,
         frequency: rx.frequency,
@@ -1022,12 +1108,17 @@ export async function listOwnerPetHealthOverview(
       id: v.id,
       petId: v.petId,
       petName: petMap.get(v.petId)?.name ?? 'Pet',
+      consultationId: v.consultationId ?? null,
       vaccineName: v.vaccineName,
       batchNumber: v.batchNumber,
       administeredDate: v.administeredDate,
       nextDueDate: v.nextDueDate,
       notes: v.notes,
-      source: v.administeredByVetId ? ('veterinarian' as const) : ('pet_owner' as const),
+      vetName: v.veterinarianProfileId ? vetMap.get(v.veterinarianProfileId)?.fullName ?? 'Verified Veterinarian' : null,
+      source:
+        v.veterinarianProfileId || v.administeredByVetId
+          ? ('veterinarian' as const)
+          : ('pet_owner' as const),
     }));
 
   const serializedWeight = allWeightRows
@@ -1227,11 +1318,22 @@ export async function listChatConversationsForUser(
       .orderBy(desc(chatConversations.lastMessageAt));
   }
 
-  const [allVets, allUsers, allPets, allMessages] = await Promise.all([
+  const convIds = rows.map((c) => c.id);
+  const [allVets, allUsers, allPets, scopedMessages] = await Promise.all([
     db.select().from(veterinarianProfiles),
     db.select().from(users),
     db.select().from(pets),
-    db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)),
+    convIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select()
+          .from(chatMessages)
+          .where(
+            convIds.length === 1
+              ? eq(chatMessages.conversationId, convIds[0])
+              : or(...convIds.map((id) => eq(chatMessages.conversationId, id))),
+          )
+          .orderBy(desc(chatMessages.createdAt)),
   ]);
 
   const vetMap = new Map(allVets.map((v) => [v.id, v]));
@@ -1241,7 +1343,7 @@ export async function listChatConversationsForUser(
   const lastMsgMap = new Map<string, typeof chatMessages.$inferSelect>();
   const unreadMap = new Map<string, number>();
 
-  for (const m of allMessages) {
+  for (const m of scopedMessages) {
     if (!lastMsgMap.has(m.conversationId)) {
       lastMsgMap.set(m.conversationId, m);
     }
@@ -1499,6 +1601,53 @@ export async function sendChatMessage(
     readAt: m.readAt ? m.readAt.toISOString() : null,
     createdAt: m.createdAt.toISOString(),
   };
+}
+
+export async function markChatConversationRead(
+  decodedToken: DecodedIdToken,
+  conversationId: string,
+) {
+  const convRows = await db
+    .select()
+    .from(chatConversations)
+    .where(eq(chatConversations.id, conversationId))
+    .limit(1);
+
+  const conv = convRows[0];
+  if (!conv) {
+    throw new PortalNotFoundError('Conversation not found.');
+  }
+
+  const isParticipant =
+    conv.ownerFirebaseUid === decodedToken.uid || conv.vetFirebaseUid === decodedToken.uid;
+  if (!isParticipant) {
+    throw new PortalAuthorizationError('You do not have permission to update this conversation.');
+  }
+
+  if (conv.vetFirebaseUid === decodedToken.uid) {
+    await requireVerifiedVetProfile(decodedToken);
+  } else {
+    await ensureOwnerUserForPortal(decodedToken);
+  }
+
+  const msgs = await db
+    .select()
+    .from(chatMessages)
+    .where(eq(chatMessages.conversationId, conv.id));
+
+  const now = new Date();
+  let updatedCount = 0;
+  for (const m of msgs) {
+    if (!m.isRead && m.senderFirebaseUid !== decodedToken.uid) {
+      await db
+        .update(chatMessages)
+        .set({ isRead: true, readAt: now })
+        .where(eq(chatMessages.id, m.id));
+      updatedCount += 1;
+    }
+  }
+
+  return { conversationId: conv.id, markedReadCount: updatedCount };
 }
 
 // ============================================================================

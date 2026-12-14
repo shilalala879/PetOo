@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { db } from './index.ts';
 import {
@@ -19,7 +19,40 @@ import {
 } from './schema.ts';
 import { getUserByFirebaseUid, syncAuthenticatedUser } from './users.ts';
 import { createSignedMediaUrl, deletePetMediaObject } from '../lib/storage.ts';
-import { validateTimezone } from './care.ts';
+import { addDaysToDateStr, validateTimezone } from './care.ts';
+
+export type VetVerificationStatus = 'pending' | 'verified' | 'rejected' | 'requires_info';
+
+const vetSlotLocks = new Map<string, Promise<unknown>>();
+
+async function withVetDateLock<T>(
+  veterinarianProfileId: string,
+  appointmentDate: string,
+  fn: (tx: typeof db) => Promise<T>,
+): Promise<T> {
+  const key = `${veterinarianProfileId}:${appointmentDate}`;
+  const prev = vetSlotLocks.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vetSlotLocks.set(key, prev.then(() => current));
+
+  await prev;
+  try {
+    return await db.transaction(async (tx) => {
+      if (typeof (tx as any).execute === 'function') {
+        await (tx as any).execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+      }
+      return fn(tx as unknown as typeof db);
+    });
+  } finally {
+    release();
+    if (vetSlotLocks.get(key) === current) {
+      vetSlotLocks.delete(key);
+    }
+  }
+}
 
 export class PortalAuthorizationError extends Error {
   readonly statusCode = 403;
@@ -239,8 +272,10 @@ export async function requireVerifiedVetProfile(decodedToken: DecodedIdToken) {
   if (vetProfile.verificationStatus !== 'verified') {
     throw new PortalAuthorizationError(
       vetProfile.verificationStatus === 'rejected'
-        ? 'Your veterinarian verification was declined. Update your credentials and contact an administrator before accessing clinical tools.'
-        : 'Your veterinarian account is pending administrator verification. Clinical tools, patient charts, consultations, and prescriptions unlock after approval.',
+        ? 'Your veterinarian verification was declined. Update your credentials and submit for re-review before accessing clinical tools.'
+        : vetProfile.verificationStatus === 'requires_info'
+          ? 'An administrator requested additional credential details. Update your profile or upload supporting documents to complete verification.'
+          : 'Your veterinarian account is pending administrator verification. Clinical tools, patient charts, consultations, and prescriptions unlock after approval.',
     );
   }
   return { user, vetProfile };
@@ -249,10 +284,21 @@ export async function requireVerifiedVetProfile(decodedToken: DecodedIdToken) {
 async function serializeVetProfile(
   profile: typeof veterinarianProfiles.$inferSelect,
   includeDocs = false,
+  accountStatus?: 'active' | 'pending_verification' | 'suspended',
 ) {
   const profilePhotoUrl = profile.profilePhotoPath
     ? await createSignedMediaUrl(profile.profilePhotoPath)
     : null;
+
+  let resolvedAccountStatus = accountStatus;
+  if (!resolvedAccountStatus) {
+    const userRow = await db
+      .select({ accountStatus: users.accountStatus })
+      .from(users)
+      .where(eq(users.id, profile.userId))
+      .limit(1);
+    resolvedAccountStatus = userRow[0]?.accountStatus ?? 'active';
+  }
 
   let documents: Array<{
     id: string;
@@ -304,8 +350,11 @@ async function serializeVetProfile(
     consultationFeeCents: profile.consultationFeeCents,
     currency: profile.currency,
     supportedCategories: profile.supportedCategories ?? [],
-    verificationStatus: profile.verificationStatus as 'pending' | 'verified' | 'rejected',
+    verificationStatus: profile.verificationStatus as VetVerificationStatus,
     rejectionReason: profile.rejectionReason,
+    infoRequestedReason: profile.infoRequestedReason ?? null,
+    reverificationRequired: Boolean(profile.reverificationRequired),
+    accountStatus: resolvedAccountStatus,
     verifiedAt: profile.verifiedAt ? profile.verifiedAt.toISOString() : null,
     createdAt: profile.createdAt.toISOString(),
     updatedAt: profile.updatedAt.toISOString(),
@@ -350,8 +399,29 @@ export async function upsertVetOnboardingProfile(
   const user = await ensureVetUserForPortal(decodedToken, true);
   const existing = await getOrProvisionVetProfile(user);
 
-  const nextStatus =
-    existing.verificationStatus === 'rejected' ? 'pending' : existing.verificationStatus;
+  const normalizedIncomingLicense = input.licenseNumber.trim();
+  const normalizedExistingLicense = (existing.licenseNumber ?? '').trim();
+  const normalizedIncomingQualification =
+    input.qualification !== undefined
+      ? (input.qualification?.trim() || '')
+      : (existing.qualification ?? '').trim();
+  const normalizedExistingQualification = (existing.qualification ?? '').trim();
+  const normalizedIncomingClinic = input.clinicName.trim();
+  const normalizedExistingClinic = (existing.clinicName ?? '').trim();
+
+  const credentialChanged =
+    normalizedIncomingLicense !== normalizedExistingLicense ||
+    normalizedIncomingQualification !== normalizedExistingQualification ||
+    normalizedIncomingClinic !== normalizedExistingClinic;
+
+  const triggerReverification = existing.verificationStatus === 'verified' && credentialChanged;
+  const resubmittedFromReview =
+    existing.verificationStatus === 'rejected' || existing.verificationStatus === 'requires_info';
+
+  const nextStatus: VetVerificationStatus =
+    triggerReverification || resubmittedFromReview
+      ? 'pending'
+      : (existing.verificationStatus as VetVerificationStatus);
 
   await db
     .update(users)
@@ -366,11 +436,12 @@ export async function upsertVetOnboardingProfile(
     await db
       .update(veterinarians)
       .set({
-        licenseNumber: input.licenseNumber.trim(),
+        licenseNumber: normalizedIncomingLicense,
         specialization: input.specialization.trim(),
         yearsExperience: input.yearsExperience,
         bio: input.bio?.trim() || null,
-        verificationStatus: nextStatus as 'pending' | 'verified' | 'rejected',
+        verificationStatus: nextStatus === 'requires_info' ? 'pending' : nextStatus,
+        ...(triggerReverification ? { verifiedAt: null } : {}),
         updatedAt: new Date(),
       })
       .where(eq(veterinarians.id, existing.veterinarianId));
@@ -386,8 +457,8 @@ export async function upsertVetOnboardingProfile(
         input.qualification !== undefined ? input.qualification?.trim() || null : existing.qualification,
       specialization: input.specialization.trim(),
       yearsExperience: Math.max(0, Math.min(80, Math.floor(input.yearsExperience))),
-      licenseNumber: input.licenseNumber.trim(),
-      clinicName: input.clinicName.trim(),
+      licenseNumber: normalizedIncomingLicense,
+      clinicName: normalizedIncomingClinic,
       clinicAddress:
         input.clinicAddress !== undefined ? input.clinicAddress?.trim() || null : existing.clinicAddress,
       city: input.city !== undefined ? input.city?.trim() || null : existing.city,
@@ -402,15 +473,54 @@ export async function upsertVetOnboardingProfile(
           ? input.supportedCategories
           : existing.supportedCategories,
       verificationStatus: nextStatus,
-      ...(nextStatus === 'pending' && existing.verificationStatus === 'rejected'
-        ? { rejectionReason: null }
+      ...(triggerReverification
+        ? {
+            reverificationRequired: true,
+            verifiedAt: null,
+            verifiedByAdminUid: null,
+          }
+        : {}),
+      ...(resubmittedFromReview
+        ? {
+            rejectionReason: null,
+            infoRequestedReason: null,
+            reverificationRequired: false,
+          }
         : {}),
       updatedAt: new Date(),
     })
     .where(eq(veterinarianProfiles.id, existing.id))
     .returning();
 
-  return serializeVetProfile(updatedRows[0], true);
+  if (triggerReverification) {
+    await appendMedicalAuditLog({
+      actorFirebaseUid: user.firebaseUid,
+      actorRole: 'veterinarian',
+      entityType: 'veterinarian_profile',
+      entityId: existing.id,
+      action: 'reverification_triggered',
+      summary: 'Verified veterinarian modified license, qualification, or clinic credentials; status returned to pending review.',
+    });
+    await createPortalNotification({
+      userId: user.id,
+      title: 'Credential Change Submitted for Re-Verification',
+      message:
+        'Because your license, qualification, or clinic credentials changed, your profile was returned to pending review until an administrator re-approves.',
+      category: 'verification',
+      actionUrl: '/dashboard/vet',
+    });
+  } else if (resubmittedFromReview) {
+    await appendMedicalAuditLog({
+      actorFirebaseUid: user.firebaseUid,
+      actorRole: 'veterinarian',
+      entityType: 'veterinarian_profile',
+      entityId: existing.id,
+      action: 'resubmitted_for_verification',
+      summary: 'Veterinarian updated onboarding profile and resubmitted for administrator review.',
+    });
+  }
+
+  return serializeVetProfile(updatedRows[0], true, user.accountStatus);
 }
 
 export async function setVetProfilePhoto(
@@ -433,7 +543,7 @@ export async function setVetProfilePhoto(
     .where(eq(veterinarianProfiles.id, existing.id))
     .returning();
 
-  return serializeVetProfile(updatedRows[0], true);
+  return serializeVetProfile(updatedRows[0], true, user.accountStatus);
 }
 
 export async function addVetCredentialDocument(
@@ -462,6 +572,53 @@ export async function addVetCredentialDocument(
     })
     .returning();
 
+  const isCredentialDoc =
+    params.documentCategory === 'license' || params.documentCategory === 'qualification';
+  let reverificationTriggered = false;
+
+  if (isCredentialDoc && existing.verificationStatus === 'verified') {
+    reverificationTriggered = true;
+    await db
+      .update(veterinarianProfiles)
+      .set({
+        verificationStatus: 'pending',
+        reverificationRequired: true,
+        verifiedAt: null,
+        verifiedByAdminUid: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(veterinarianProfiles.id, existing.id));
+
+    if (existing.veterinarianId) {
+      await db
+        .update(veterinarians)
+        .set({ verificationStatus: 'pending', verifiedAt: null, updatedAt: new Date() })
+        .where(eq(veterinarians.id, existing.veterinarianId));
+    }
+
+    await appendMedicalAuditLog({
+      actorFirebaseUid: user.firebaseUid,
+      actorRole: 'veterinarian',
+      entityType: 'veterinarian_profile',
+      entityId: existing.id,
+      action: 'reverification_triggered',
+      summary: `Uploaded new ${params.documentCategory} document (${params.documentName}); verification returned to pending review.`,
+    });
+  } else if (
+    existing.verificationStatus === 'requires_info' ||
+    existing.verificationStatus === 'rejected'
+  ) {
+    await db
+      .update(veterinarianProfiles)
+      .set({
+        verificationStatus: 'pending',
+        infoRequestedReason: null,
+        rejectionReason: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(veterinarianProfiles.id, existing.id));
+  }
+
   const docRow = inserted[0];
   return {
     id: docRow.id,
@@ -471,6 +628,7 @@ export async function addVetCredentialDocument(
     byteSize: docRow.byteSize,
     signedUrl: await createSignedMediaUrl(docRow.storagePath),
     createdAt: docRow.createdAt.toISOString(),
+    reverificationTriggered,
   };
 }
 
@@ -491,12 +649,53 @@ export async function deleteVetCredentialDocument(
     .limit(1);
 
   if (!rows[0]) {
-    return false;
+    return null;
   }
 
-  await deletePetMediaObject(rows[0].storagePath);
+  const doc = rows[0];
+  await deletePetMediaObject(doc.storagePath);
   await db.delete(veterinarianDocuments).where(eq(veterinarianDocuments.id, docId));
-  return true;
+
+  let reverificationTriggered = false;
+  if (doc.documentCategory === 'license' || doc.documentCategory === 'qualification') {
+    const profileRows = await db
+      .select()
+      .from(veterinarianProfiles)
+      .where(eq(veterinarianProfiles.id, doc.veterinarianProfileId))
+      .limit(1);
+    const profile = profileRows[0];
+    if (profile && profile.verificationStatus === 'verified') {
+      reverificationTriggered = true;
+      await db
+        .update(veterinarianProfiles)
+        .set({
+          verificationStatus: 'pending',
+          reverificationRequired: true,
+          verifiedAt: null,
+          verifiedByAdminUid: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(veterinarianProfiles.id, profile.id));
+
+      if (profile.veterinarianId) {
+        await db
+          .update(veterinarians)
+          .set({ verificationStatus: 'pending', verifiedAt: null, updatedAt: new Date() })
+          .where(eq(veterinarians.id, profile.veterinarianId));
+      }
+
+      await appendMedicalAuditLog({
+        actorFirebaseUid: user.firebaseUid,
+        actorRole: 'veterinarian',
+        entityType: 'veterinarian_profile',
+        entityId: profile.id,
+        action: 'reverification_triggered',
+        summary: `Removed verified ${doc.documentCategory} document (${doc.documentName}); verification returned to pending review.`,
+      });
+    }
+  }
+
+  return { deleted: true, reverificationTriggered };
 }
 
 // ============================================================================
@@ -504,18 +703,26 @@ export async function deleteVetCredentialDocument(
 // ============================================================================
 
 export async function listVetVerificationsForAdmin() {
-  const profiles = await db
-    .select()
-    .from(veterinarianProfiles)
-    .orderBy(desc(veterinarianProfiles.createdAt));
+  const [profiles, allUsers] = await Promise.all([
+    db
+      .select()
+      .from(veterinarianProfiles)
+      .orderBy(desc(veterinarianProfiles.createdAt)),
+    db.select().from(users),
+  ]);
 
-  return Promise.all(profiles.map((p) => serializeVetProfile(p, true)));
+  const userMap = new Map(allUsers.map((u) => [u.id, u]));
+  return Promise.all(
+    profiles.map((p) =>
+      serializeVetProfile(p, true, userMap.get(p.userId)?.accountStatus ?? 'active'),
+    ),
+  );
 }
 
 export async function adminSetVetVerificationStatus(params: {
   profileId: string;
   adminFirebaseUid: string;
-  status: 'verified' | 'rejected' | 'pending';
+  status: VetVerificationStatus;
   rejectionReason?: string | null;
 }) {
   const existingRows = await db
@@ -527,11 +734,19 @@ export async function adminSetVetVerificationStatus(params: {
   const existing = existingRows[0];
   if (!existing) return null;
 
+  const trimmedReason = params.rejectionReason?.trim() || null;
+
   const updatedRows = await db
     .update(veterinarianProfiles)
     .set({
       verificationStatus: params.status,
-      rejectionReason: params.status === 'rejected' ? params.rejectionReason?.trim() || 'Credentials require revision' : null,
+      rejectionReason:
+        params.status === 'rejected' ? trimmedReason || 'Credentials require revision' : null,
+      infoRequestedReason:
+        params.status === 'requires_info'
+          ? trimmedReason || 'Please provide updated license or qualification documentation.'
+          : null,
+      reverificationRequired: params.status === 'verified' ? false : existing.reverificationRequired,
       verifiedByAdminUid: params.status === 'verified' ? params.adminFirebaseUid : null,
       verifiedAt: params.status === 'verified' ? new Date() : null,
       updatedAt: new Date(),
@@ -543,7 +758,7 @@ export async function adminSetVetVerificationStatus(params: {
     await db
       .update(veterinarians)
       .set({
-        verificationStatus: params.status,
+        verificationStatus: params.status === 'requires_info' ? 'pending' : params.status,
         verifiedAt: params.status === 'verified' ? new Date() : null,
         updatedAt: new Date(),
       })
@@ -557,7 +772,7 @@ export async function adminSetVetVerificationStatus(params: {
     entityId: existing.id,
     action: `verification_${params.status}`,
     summary: `Admin set verification status to ${params.status}${
-      params.rejectionReason ? `: ${params.rejectionReason}` : ''
+      trimmedReason ? `: ${trimmedReason}` : ''
     }`,
   });
 
@@ -567,19 +782,96 @@ export async function adminSetVetVerificationStatus(params: {
       params.status === 'verified'
         ? 'Veterinarian Credentials Verified'
         : params.status === 'rejected'
-          ? 'Verification Requires Attention'
-          : 'Verification Status Updated',
+          ? 'Verification Declined'
+          : params.status === 'requires_info'
+            ? 'Additional Verification Details Requested'
+            : 'Verification Status Updated',
     message:
       params.status === 'verified'
         ? 'Your PetOo veterinarian profile is now verified. Patient management, consultations, prescriptions, and appointment scheduling are active.'
         : params.status === 'rejected'
-          ? `Your verification update requires revision: ${params.rejectionReason?.trim() || 'Please review your clinic and license details.'}`
-          : 'Your veterinarian verification status was returned to pending review.',
+          ? `Your verification update requires revision: ${trimmedReason || 'Please review your clinic and license details.'}`
+          : params.status === 'requires_info'
+            ? `Administrator note: ${trimmedReason || 'Please upload clear license and qualification documents.'}`
+            : 'Your veterinarian verification status was returned to pending review.',
     category: 'verification',
     actionUrl: '/dashboard/vet',
   });
 
   return serializeVetProfile(updatedRows[0], true);
+}
+
+export async function adminSuspendVetAccount(params: {
+  profileId: string;
+  adminFirebaseUid: string;
+  suspended: boolean;
+  reason?: string | null;
+}) {
+  const existingRows = await db
+    .select()
+    .from(veterinarianProfiles)
+    .where(eq(veterinarianProfiles.id, params.profileId))
+    .limit(1);
+
+  const existing = existingRows[0];
+  if (!existing) return null;
+
+  const nextAccountStatus = params.suspended ? 'suspended' : 'active';
+  await db
+    .update(users)
+    .set({
+      accountStatus: nextAccountStatus,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, existing.userId));
+
+  await appendMedicalAuditLog({
+    actorFirebaseUid: params.adminFirebaseUid,
+    actorRole: 'admin',
+    entityType: 'veterinarian_profile',
+    entityId: existing.id,
+    action: params.suspended ? 'account_suspended' : 'account_reactivated',
+    summary: params.suspended
+      ? `Administrator suspended veterinarian access${params.reason?.trim() ? `: ${params.reason.trim()}` : ''}`
+      : 'Administrator reactivated veterinarian access.',
+  });
+
+  await createPortalNotification({
+    userId: existing.userId,
+    title: params.suspended
+      ? 'Veterinarian Portal Access Suspended'
+      : 'Veterinarian Portal Access Reactivated',
+    message: params.suspended
+      ? `Your veterinarian access was suspended${params.reason?.trim() ? `: ${params.reason.trim()}` : '.'}`
+      : 'Your veterinarian account access has been restored by an administrator.',
+    category: 'verification',
+    actionUrl: '/dashboard/vet',
+  });
+
+  return serializeVetProfile(existing, true, nextAccountStatus);
+}
+
+export async function listVetVerificationHistory(profileId: string) {
+  const rows = await db
+    .select()
+    .from(medicalRecordAuditLogs)
+    .where(
+      and(
+        eq(medicalRecordAuditLogs.entityType, 'veterinarian_profile'),
+        eq(medicalRecordAuditLogs.entityId, profileId),
+      ),
+    )
+    .orderBy(desc(medicalRecordAuditLogs.createdAt))
+    .limit(40);
+
+  return rows.map((r) => ({
+    id: r.id,
+    actorFirebaseUid: r.actorFirebaseUid,
+    actorRole: r.actorRole,
+    action: r.action,
+    summary: r.summary,
+    createdAt: r.createdAt.toISOString(),
+  }));
 }
 
 // ============================================================================
@@ -724,6 +1016,43 @@ export async function listVetAvailability(veterinarianProfileId: string) {
     .where(eq(veterinarianAvailability.veterinarianProfileId, veterinarianProfileId));
 }
 
+async function assertNoAvailabilityOverlap(params: {
+  veterinarianProfileId: string;
+  dayOfWeek: number | null;
+  specificDate: string | null;
+  startTime: string;
+  endTime: string;
+  isAvailable: boolean;
+  excludeId?: string;
+}) {
+  const existing = await db
+    .select()
+    .from(veterinarianAvailability)
+    .where(eq(veterinarianAvailability.veterinarianProfileId, params.veterinarianProfileId));
+
+  const reqStart = timeToMinutes(params.startTime);
+  const reqEnd = timeToMinutes(params.endTime);
+
+  for (const row of existing) {
+    if (params.excludeId && row.id === params.excludeId) continue;
+    if (row.isAvailable !== params.isAvailable) continue;
+
+    const sameScope = params.specificDate
+      ? row.specificDate === params.specificDate
+      : row.specificDate === null && row.dayOfWeek === params.dayOfWeek;
+
+    if (!sameScope) continue;
+
+    const exStart = timeToMinutes(row.startTime);
+    const exEnd = timeToMinutes(row.endTime);
+    if (reqStart < exEnd && reqEnd > exStart) {
+      throw new PortalConflictError(
+        `This ${params.isAvailable ? 'availability window' : 'unavailable block'} overlaps an existing rule (${row.startTime.slice(0, 5)}–${row.endTime.slice(0, 5)}).`,
+      );
+    }
+  }
+}
+
 export async function createVetAvailabilitySlot(
   decodedToken: DecodedIdToken,
   input: {
@@ -734,6 +1063,7 @@ export async function createVetAvailabilitySlot(
     slotDurationMinutes: number;
     timezone: string;
     isAvailable?: boolean;
+    blockReason?: string | null;
   },
 ) {
   const { vetProfile } = await requireVerifiedVetProfile(decodedToken);
@@ -747,22 +1077,118 @@ export async function createVetAvailabilitySlot(
     throw new PortalValidationError('Please select a day of week or specific date.');
   }
 
+  const normalizedSpecificDate = input.specificDate || null;
+  const normalizedDayOfWeek = normalizedSpecificDate ? null : input.dayOfWeek ?? null;
+  const isAvailable = input.isAvailable ?? true;
+
+  await assertNoAvailabilityOverlap({
+    veterinarianProfileId: vetProfile.id,
+    dayOfWeek: normalizedDayOfWeek,
+    specificDate: normalizedSpecificDate,
+    startTime: start,
+    endTime: end,
+    isAvailable,
+  });
+
   const inserted = await db
     .insert(veterinarianAvailability)
     .values({
       veterinarianProfileId: vetProfile.id,
       vetFirebaseUid: vetProfile.firebaseUid,
-      dayOfWeek: input.specificDate ? null : input.dayOfWeek ?? null,
-      specificDate: input.specificDate || null,
+      dayOfWeek: normalizedDayOfWeek,
+      specificDate: normalizedSpecificDate,
       startTime: `${start}:00`,
       endTime: `${end}:00`,
       slotDurationMinutes: input.slotDurationMinutes,
       timezone: validateTimezone(input.timezone),
-      isAvailable: input.isAvailable ?? true,
+      isAvailable,
+      blockReason: !isAvailable ? input.blockReason?.trim() || 'Unavailable / Clinic Leave' : null,
     })
     .returning();
 
   return inserted[0];
+}
+
+export async function updateVetAvailabilitySlot(
+  decodedToken: DecodedIdToken,
+  slotId: string,
+  input: {
+    dayOfWeek?: number | null;
+    specificDate?: string | null;
+    startTime?: string;
+    endTime?: string;
+    slotDurationMinutes?: number;
+    timezone?: string;
+    isAvailable?: boolean;
+    blockReason?: string | null;
+  },
+) {
+  const { vetProfile } = await requireVerifiedVetProfile(decodedToken);
+  const existingRows = await db
+    .select()
+    .from(veterinarianAvailability)
+    .where(
+      and(
+        eq(veterinarianAvailability.id, slotId),
+        eq(veterinarianAvailability.veterinarianProfileId, vetProfile.id),
+      ),
+    )
+    .limit(1);
+
+  const existing = existingRows[0];
+  if (!existing) {
+    throw new PortalNotFoundError('Availability slot not found.');
+  }
+
+  const nextSpecificDate =
+    input.specificDate !== undefined ? input.specificDate || null : existing.specificDate;
+  const nextDayOfWeek = nextSpecificDate
+    ? null
+    : input.dayOfWeek !== undefined
+      ? input.dayOfWeek
+      : existing.dayOfWeek;
+  const nextStart = input.startTime ? normalizeHhMm(input.startTime) : existing.startTime.slice(0, 5);
+  const nextEnd = input.endTime ? normalizeHhMm(input.endTime) : existing.endTime.slice(0, 5);
+  const nextIsAvailable = input.isAvailable !== undefined ? input.isAvailable : existing.isAvailable;
+
+  if (timeToMinutes(nextEnd) <= timeToMinutes(nextStart)) {
+    throw new PortalValidationError('End time must be after start time.');
+  }
+  if (nextDayOfWeek == null && !nextSpecificDate) {
+    throw new PortalValidationError('Please select a day of week or specific date.');
+  }
+
+  await assertNoAvailabilityOverlap({
+    veterinarianProfileId: vetProfile.id,
+    dayOfWeek: nextDayOfWeek,
+    specificDate: nextSpecificDate,
+    startTime: nextStart,
+    endTime: nextEnd,
+    isAvailable: nextIsAvailable,
+    excludeId: existing.id,
+  });
+
+  const updated = await db
+    .update(veterinarianAvailability)
+    .set({
+      dayOfWeek: nextDayOfWeek,
+      specificDate: nextSpecificDate,
+      startTime: `${nextStart}:00`,
+      endTime: `${nextEnd}:00`,
+      slotDurationMinutes: input.slotDurationMinutes ?? existing.slotDurationMinutes,
+      timezone: input.timezone ? validateTimezone(input.timezone) : existing.timezone,
+      isAvailable: nextIsAvailable,
+      blockReason: nextIsAvailable
+        ? null
+        : input.blockReason !== undefined
+          ? input.blockReason?.trim() || 'Unavailable / Clinic Leave'
+          : existing.blockReason || 'Unavailable / Clinic Leave',
+      updatedAt: new Date(),
+    })
+    .where(eq(veterinarianAvailability.id, existing.id))
+    .returning();
+
+  return updated[0];
 }
 
 export async function deleteVetAvailabilitySlot(
@@ -810,12 +1236,7 @@ export async function getAvailableTimeSlotsForDate(
     db
       .select()
       .from(veterinarianAvailability)
-      .where(
-        and(
-          eq(veterinarianAvailability.veterinarianProfileId, veterinarianProfileId),
-          eq(veterinarianAvailability.isAvailable, true),
-        ),
-      ),
+      .where(eq(veterinarianAvailability.veterinarianProfileId, veterinarianProfileId)),
     db
       .select()
       .from(appointments)
@@ -827,11 +1248,18 @@ export async function getAvailableTimeSlotsForDate(
       ),
   ]);
 
-  const dateSpecific = rules.filter((r) => r.specificDate === dateIso);
+  const openRulesAll = rules.filter((r) => r.isAvailable);
+  const blockedRulesForDate = rules.filter(
+    (r) =>
+      !r.isAvailable &&
+      (r.specificDate === dateIso || (r.specificDate === null && r.dayOfWeek === dow)),
+  );
+
+  const dateSpecificOpen = openRulesAll.filter((r) => r.specificDate === dateIso);
   const applicableRules =
-    dateSpecific.length > 0
-      ? dateSpecific
-      : rules.filter((r) => r.specificDate === null && r.dayOfWeek === dow);
+    dateSpecificOpen.length > 0
+      ? dateSpecificOpen
+      : openRulesAll.filter((r) => r.specificDate === null && r.dayOfWeek === dow);
 
   const blockingAppts = existingAppts.filter(
     (a) => a.status !== 'cancelled' && a.status !== 'rejected',
@@ -847,6 +1275,13 @@ export async function getAvailableTimeSlotsForDate(
     for (let t = startMins; t + step <= endMins; t += step) {
       const s = minutesToHhMm(t);
       const e = minutesToHhMm(t + step);
+      const overlapsBlockedWindow = blockedRulesForDate.some((b) => {
+        const bs = timeToMinutes(b.startTime);
+        const be = timeToMinutes(b.endTime);
+        return t < be && t + step > bs;
+      });
+      if (overlapsBlockedWindow) continue;
+
       const overlaps = blockingAppts.some((a) => {
         if (!a.startTime || !a.endTime) return false;
         const as = timeToMinutes(a.startTime);
@@ -861,10 +1296,16 @@ export async function getAvailableTimeSlotsForDate(
   }
 
   slots.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const primaryBlockReason =
+    blockedRulesForDate.find((b) => Boolean(b.blockReason))?.blockReason ??
+    (blockedRulesForDate.length > 0 ? 'Clinic leave / unavailable date' : null);
+
   return {
     date: dateIso,
     slots,
-    hasConfiguredAvailability: rules.length > 0,
+    hasConfiguredAvailability: openRulesAll.length > 0,
+    isBlockedDate: blockedRulesForDate.length > 0 && slots.length === 0,
+    blockReason: primaryBlockReason,
   };
 }
 
@@ -1227,25 +1668,58 @@ export async function verifyVetCanAccessPet(
 // APPOINTMENTS & CONFLICT PREVENTION
 // ============================================================================
 
-async function assertNoAppointmentConflict(params: {
-  veterinarianProfileId: string;
-  appointmentDate: string;
-  startTime: string;
-  endTime: string;
-  excludeAppointmentId?: string;
-}) {
-  const existing = await db
-    .select()
-    .from(appointments)
-    .where(
-      and(
-        eq(appointments.veterinarianProfileId, params.veterinarianProfileId),
-        eq(appointments.appointmentDate, params.appointmentDate),
+async function assertNoAppointmentConflict(
+  params: {
+    veterinarianProfileId: string;
+    appointmentDate: string;
+    startTime: string;
+    endTime: string;
+    excludeAppointmentId?: string;
+  },
+  dbClient: typeof db = db,
+) {
+  const d = new Date(`${params.appointmentDate}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) {
+    throw new PortalValidationError('Invalid appointment date.');
+  }
+  const dow = d.getUTCDay();
+
+  const [existing, availabilityRules] = await Promise.all([
+    dbClient
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.veterinarianProfileId, params.veterinarianProfileId),
+          eq(appointments.appointmentDate, params.appointmentDate),
+        ),
       ),
-    );
+    dbClient
+      .select()
+      .from(veterinarianAvailability)
+      .where(eq(veterinarianAvailability.veterinarianProfileId, params.veterinarianProfileId)),
+  ]);
 
   const reqStart = timeToMinutes(params.startTime);
   const reqEnd = timeToMinutes(params.endTime);
+
+  const blockedWindow = availabilityRules.find((r) => {
+    if (r.isAvailable) return false;
+    const matchesDate =
+      r.specificDate === params.appointmentDate || (r.specificDate === null && r.dayOfWeek === dow);
+    if (!matchesDate) return false;
+    const bs = timeToMinutes(r.startTime);
+    const be = timeToMinutes(r.endTime);
+    return reqStart < be && reqEnd > bs;
+  });
+
+  if (blockedWindow) {
+    throw new PortalConflictError(
+      `Time slot ${normalizeHhMm(params.startTime)}–${normalizeHhMm(params.endTime)} on ${params.appointmentDate} falls within an unavailable clinic block${
+        blockedWindow.blockReason ? ` (${blockedWindow.blockReason})` : ''
+      }.`,
+    );
+  }
 
   for (const a of existing) {
     if (params.excludeAppointmentId && a.id === params.excludeAppointmentId) continue;
@@ -1313,36 +1787,41 @@ export async function requestAppointment(
   }
 
   const tz = validateTimezone(input.timezone);
-  await assertNoAppointmentConflict({
-    veterinarianProfileId: vet.id,
-    appointmentDate: input.appointmentDate,
-    startTime: startHhMm,
-    endTime: endHhMm,
-  });
-
   const scheduledAt = new Date(`${input.appointmentDate}T${startHhMm}:00Z`);
 
-  const inserted = await db
-    .insert(appointments)
-    .values({
-      petId: pet.id,
-      ownerId: owner.id,
-      veterinarianId: vet.veterinarianId ?? null,
-      veterinarianProfileId: vet.id,
-      ownerFirebaseUid: owner.firebaseUid,
-      vetFirebaseUid: vet.firebaseUid,
-      appointmentDate: input.appointmentDate,
-      startTime: `${startHhMm}:00`,
-      endTime: `${endHhMm}:00`,
-      scheduledAt,
-      timezone: tz,
-      reason: input.reason.trim(),
-      ownerNotes: input.ownerNotes?.trim() || null,
-      status: 'pending',
-    })
-    .returning();
+  const appt = await withVetDateLock(vet.id, input.appointmentDate, async (tx) => {
+    await assertNoAppointmentConflict(
+      {
+        veterinarianProfileId: vet.id,
+        appointmentDate: input.appointmentDate,
+        startTime: startHhMm,
+        endTime: endHhMm,
+      },
+      tx,
+    );
 
-  const appt = inserted[0];
+    const inserted = await tx
+      .insert(appointments)
+      .values({
+        petId: pet.id,
+        ownerId: owner.id,
+        veterinarianId: vet.veterinarianId ?? null,
+        veterinarianProfileId: vet.id,
+        ownerFirebaseUid: owner.firebaseUid,
+        vetFirebaseUid: vet.firebaseUid,
+        appointmentDate: input.appointmentDate,
+        startTime: `${startHhMm}:00`,
+        endTime: `${endHhMm}:00`,
+        scheduledAt,
+        timezone: tz,
+        reason: input.reason.trim(),
+        ownerNotes: input.ownerNotes?.trim() || null,
+        status: 'pending',
+      })
+      .returning();
+
+    return inserted[0];
+  });
 
   await grantOrUpdatePatientAccess({
     ownerFirebaseUid: owner.firebaseUid,
@@ -1434,6 +1913,7 @@ async function hydrateAppointments(rows: Array<typeof appointments.$inferSelect>
         vetNotes: a.vetNotes,
         rejectionReason: a.rejectionReason,
         cancellationReason: a.cancellationReason,
+        rescheduleReason: a.rescheduleReason ?? null,
         followUpRecommendedDate: a.followUpRecommendedDate,
         hasReview: Boolean(review),
         reviewRating: review?.rating ?? null,
@@ -1479,6 +1959,7 @@ export async function vetUpdateAppointment(
     action: 'confirm' | 'reject' | 'reschedule' | 'complete' | 'cancel';
     rejectionReason?: string | null;
     cancellationReason?: string | null;
+    rescheduleReason?: string | null;
     vetNotes?: string | null;
     appointmentDate?: string;
     startTime?: string;
@@ -1487,7 +1968,7 @@ export async function vetUpdateAppointment(
   },
 ) {
   const { vetProfile } = await requireVerifiedVetProfile(decodedToken);
-  const rows = await db
+  const initialRows = await db
     .select()
     .from(appointments)
     .where(
@@ -1498,80 +1979,145 @@ export async function vetUpdateAppointment(
     )
     .limit(1);
 
-  const appt = rows[0];
-  if (!appt) {
+  const initialAppt = initialRows[0];
+  if (!initialAppt) {
     throw new PortalNotFoundError('Appointment not found.');
   }
 
-  let nextStatus = appt.status;
-  let nextDate = appt.appointmentDate ?? appt.scheduledAt.toISOString().slice(0, 10);
-  let nextStart = appt.startTime ? appt.startTime.slice(0, 5) : '09:00';
-  let nextEnd = appt.endTime ? appt.endTime.slice(0, 5) : '09:30';
+  const lockDate =
+    input.action === 'reschedule' && input.appointmentDate
+      ? input.appointmentDate
+      : initialAppt.appointmentDate ?? initialAppt.scheduledAt.toISOString().slice(0, 10);
 
-  if (input.action === 'confirm') {
-    await assertNoAppointmentConflict({
-      veterinarianProfileId: vetProfile.id,
-      appointmentDate: nextDate,
-      startTime: nextStart,
-      endTime: nextEnd,
-      excludeAppointmentId: appt.id,
+  const { updatedRows, nextStatus, nextDate, nextStart, apptOwnerId, apptPetId } =
+    await withVetDateLock(vetProfile.id, lockDate, async (tx) => {
+      const freshRows = await tx
+        .select()
+        .from(appointments)
+        .where(
+          and(
+            eq(appointments.id, appointmentId),
+            eq(appointments.veterinarianProfileId, vetProfile.id),
+          ),
+        )
+        .limit(1);
+
+      const appt = freshRows[0];
+      if (!appt) {
+        throw new PortalNotFoundError('Appointment not found.');
+      }
+
+      let computedStatus = appt.status;
+      let computedDate = appt.appointmentDate ?? appt.scheduledAt.toISOString().slice(0, 10);
+      let computedStart = appt.startTime ? appt.startTime.slice(0, 5) : '09:00';
+      let computedEnd = appt.endTime ? appt.endTime.slice(0, 5) : '09:30';
+
+      if (input.action === 'confirm') {
+        if (appt.status === 'cancelled' || appt.status === 'rejected' || appt.status === 'completed') {
+          throw new PortalValidationError(
+            `Cannot confirm an appointment that is already ${appt.status}.`,
+          );
+        }
+        await assertNoAppointmentConflict(
+          {
+            veterinarianProfileId: vetProfile.id,
+            appointmentDate: computedDate,
+            startTime: computedStart,
+            endTime: computedEnd,
+            excludeAppointmentId: appt.id,
+          },
+          tx,
+        );
+        computedStatus = 'confirmed';
+      } else if (input.action === 'reject') {
+        if (appt.status === 'completed' || appt.status === 'cancelled') {
+          throw new PortalValidationError(
+            `Cannot decline an appointment that is already ${appt.status}.`,
+          );
+        }
+        if (!input.rejectionReason?.trim()) {
+          throw new PortalValidationError('Please provide a reason for declining the appointment.');
+        }
+        computedStatus = 'rejected';
+      } else if (input.action === 'reschedule') {
+        if (appt.status === 'cancelled' || appt.status === 'rejected' || appt.status === 'completed') {
+          throw new PortalValidationError(
+            `Cannot reschedule an appointment that is already ${appt.status}.`,
+          );
+        }
+        if (!input.appointmentDate || !input.startTime) {
+          throw new PortalValidationError('Please provide the new date and start time.');
+        }
+        computedDate = input.appointmentDate;
+        computedStart = normalizeHhMm(input.startTime);
+        computedEnd = input.endTime
+          ? normalizeHhMm(input.endTime)
+          : minutesToHhMm(timeToMinutes(computedStart) + 30);
+        if (timeToMinutes(computedEnd) <= timeToMinutes(computedStart)) {
+          throw new PortalValidationError('End time must be after start time.');
+        }
+        await assertNoAppointmentConflict(
+          {
+            veterinarianProfileId: vetProfile.id,
+            appointmentDate: computedDate,
+            startTime: computedStart,
+            endTime: computedEnd,
+            excludeAppointmentId: appt.id,
+          },
+          tx,
+        );
+        computedStatus = 'rescheduled';
+      } else if (input.action === 'complete') {
+        if (appt.status === 'cancelled' || appt.status === 'rejected') {
+          throw new PortalValidationError(
+            `Cannot mark a ${appt.status} appointment as completed.`,
+          );
+        }
+        computedStatus = 'completed';
+      } else if (input.action === 'cancel') {
+        if (appt.status === 'completed') {
+          throw new PortalValidationError('Completed appointments cannot be cancelled.');
+        }
+        computedStatus = 'cancelled';
+      }
+
+      const updated = await tx
+        .update(appointments)
+        .set({
+          status: computedStatus,
+          appointmentDate: computedDate,
+          startTime: `${computedStart}:00`,
+          endTime: `${computedEnd}:00`,
+          scheduledAt: new Date(`${computedDate}T${computedStart}:00Z`),
+          ...(input.vetNotes !== undefined ? { vetNotes: input.vetNotes?.trim() || null } : {}),
+          ...(input.rejectionReason !== undefined
+            ? { rejectionReason: input.rejectionReason?.trim() || null }
+            : {}),
+          ...(input.cancellationReason !== undefined
+            ? { cancellationReason: input.cancellationReason?.trim() || null }
+            : {}),
+          ...(input.rescheduleReason !== undefined
+            ? { rescheduleReason: input.rescheduleReason?.trim() || null }
+            : {}),
+          ...(input.followUpRecommendedDate !== undefined
+            ? { followUpRecommendedDate: input.followUpRecommendedDate || null }
+            : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(appointments.id, appt.id))
+        .returning();
+
+      return {
+        updatedRows: updated,
+        nextStatus: computedStatus,
+        nextDate: computedDate,
+        nextStart: computedStart,
+        apptOwnerId: appt.ownerId,
+        apptPetId: appt.petId,
+      };
     });
-    nextStatus = 'confirmed';
-  } else if (input.action === 'reject') {
-    if (!input.rejectionReason?.trim()) {
-      throw new PortalValidationError('Please provide a reason for declining the appointment.');
-    }
-    nextStatus = 'rejected';
-  } else if (input.action === 'reschedule') {
-    if (!input.appointmentDate || !input.startTime) {
-      throw new PortalValidationError('Please provide the new date and start time.');
-    }
-    nextDate = input.appointmentDate;
-    nextStart = normalizeHhMm(input.startTime);
-    nextEnd = input.endTime
-      ? normalizeHhMm(input.endTime)
-      : minutesToHhMm(timeToMinutes(nextStart) + 30);
-    if (timeToMinutes(nextEnd) <= timeToMinutes(nextStart)) {
-      throw new PortalValidationError('End time must be after start time.');
-    }
-    await assertNoAppointmentConflict({
-      veterinarianProfileId: vetProfile.id,
-      appointmentDate: nextDate,
-      startTime: nextStart,
-      endTime: nextEnd,
-      excludeAppointmentId: appt.id,
-    });
-    nextStatus = 'rescheduled';
-  } else if (input.action === 'complete') {
-    nextStatus = 'completed';
-  } else if (input.action === 'cancel') {
-    nextStatus = 'cancelled';
-  }
 
-  const updatedRows = await db
-    .update(appointments)
-    .set({
-      status: nextStatus,
-      appointmentDate: nextDate,
-      startTime: `${nextStart}:00`,
-      endTime: `${nextEnd}:00`,
-      scheduledAt: new Date(`${nextDate}T${nextStart}:00Z`),
-      ...(input.vetNotes !== undefined ? { vetNotes: input.vetNotes?.trim() || null } : {}),
-      ...(input.rejectionReason !== undefined
-        ? { rejectionReason: input.rejectionReason?.trim() || null }
-        : {}),
-      ...(input.cancellationReason !== undefined
-        ? { cancellationReason: input.cancellationReason?.trim() || null }
-        : {}),
-      ...(input.followUpRecommendedDate !== undefined
-        ? { followUpRecommendedDate: input.followUpRecommendedDate || null }
-        : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(appointments.id, appt.id))
-    .returning();
-
-  const petRows = await db.select().from(pets).where(eq(pets.id, appt.petId)).limit(1);
+  const petRows = await db.select().from(pets).where(eq(pets.id, apptPetId)).limit(1);
   const petName = petRows[0]?.name ?? 'your pet';
 
   const statusTitleMap: Record<string, string> = {
@@ -1583,11 +2129,13 @@ export async function vetUpdateAppointment(
   };
 
   await createPortalNotification({
-    userId: appt.ownerId,
+    userId: apptOwnerId,
     title: statusTitleMap[nextStatus] ?? `Appointment Update for ${petName}`,
     message:
       nextStatus === 'rescheduled'
-        ? `Dr. ${vetProfile.fullName} proposed ${nextDate} at ${nextStart}.`
+        ? `Dr. ${vetProfile.fullName} proposed ${nextDate} at ${nextStart}${
+            input.rescheduleReason?.trim() ? ` (${input.rescheduleReason.trim()})` : ''
+          }.`
         : nextStatus === 'rejected'
           ? `Dr. ${vetProfile.fullName} could not accept the request: ${input.rejectionReason?.trim()}`
           : `Dr. ${vetProfile.fullName} marked your appointment on ${nextDate} as ${nextStatus}.`,
@@ -1622,6 +2170,9 @@ export async function ownerCancelAppointment(
   }
   if (appt.status === 'completed') {
     throw new PortalValidationError('Completed appointments cannot be cancelled.');
+  }
+  if (appt.status === 'cancelled' || appt.status === 'rejected') {
+    throw new PortalValidationError(`Appointment is already ${appt.status}.`);
   }
 
   const updated = await db
@@ -1661,7 +2212,7 @@ export async function ownerCancelAppointment(
 
 export async function getVetDashboardOverview(decodedToken: DecodedIdToken) {
   const { user, vetProfile } = await requireVerifiedVetProfile(decodedToken);
-  const profileSerialized = await serializeVetProfile(vetProfile, true);
+  const profileSerialized = await serializeVetProfile(vetProfile, true, user.accountStatus);
 
   const [accessRows, apptRows, consultationRows, notifRows, availabilityRows] =
     await Promise.all([
@@ -1706,7 +2257,6 @@ export async function getVetDashboardOverview(decodedToken: DecodedIdToken) {
   const patientIds = new Set<string>();
   for (const a of accessRows) patientIds.add(a.petId);
 
-  // Exclude pets with explicit revoked consent from appointment-derived count
   const revokedPetIds = new Set(
     (
       await db
@@ -1730,6 +2280,15 @@ export async function getVetDashboardOverview(decodedToken: DecodedIdToken) {
   }
 
   const pendingRequests = apptRows.filter((a) => a.status === 'pending');
+  const todaysAppointments = apptRows
+    .filter(
+      (a) =>
+        (a.appointmentDate ?? a.scheduledAt.toISOString().slice(0, 10)) === todayIso &&
+        a.status !== 'cancelled' &&
+        a.status !== 'rejected',
+    )
+    .sort((a, b) => (a.startTime ?? '09:00').localeCompare(b.startTime ?? '09:00'));
+
   const upcomingAppointments = apptRows.filter(
     (a) =>
       (a.status === 'confirmed' || a.status === 'rescheduled') &&
@@ -1740,8 +2299,11 @@ export async function getVetDashboardOverview(decodedToken: DecodedIdToken) {
     (c) => Boolean(c.followUpDate) && (c.followUpDate ?? '') >= todayIso,
   );
 
-  const hydratedUpcoming = await hydrateAppointments(upcomingAppointments.slice(0, 6));
-  const hydratedPending = await hydrateAppointments(pendingRequests.slice(0, 6));
+  const [hydratedToday, hydratedUpcoming, hydratedPending] = await Promise.all([
+    hydrateAppointments(todaysAppointments.slice(0, 10)),
+    hydrateAppointments(upcomingAppointments.slice(0, 6)),
+    hydrateAppointments(pendingRequests.slice(0, 6)),
+  ]);
 
   const allPets = await db.select().from(pets);
   const petMap = new Map(allPets.map((p) => [p.id, p]));
@@ -1763,7 +2325,7 @@ export async function getVetDashboardOverview(decodedToken: DecodedIdToken) {
     ...apptRows.slice(0, 5).map((a) => ({
       id: `appt-${a.id}`,
       type: 'appointment' as const,
-      title: `${petMap.get(a.petId)?.name ?? 'Patient'} — ${a.status}`,
+      title: `${petMap.get(a.petId)?.name ?? 'Patient'} — ${a.status === 'pending' ? 'requested' : a.status}`,
       subtitle: `${a.appointmentDate ?? a.scheduledAt.toISOString().slice(0, 10)} · ${a.reason}`,
       timestamp: a.updatedAt.toISOString(),
     })),
@@ -1778,20 +2340,61 @@ export async function getVetDashboardOverview(decodedToken: DecodedIdToken) {
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
     .slice(0, 8);
 
+  const statusBreakdown = {
+    requested: apptRows.filter((a) => a.status === 'pending').length,
+    confirmed: apptRows.filter((a) => a.status === 'confirmed').length,
+    rescheduled: apptRows.filter((a) => a.status === 'rescheduled').length,
+    completed: apptRows.filter((a) => a.status === 'completed').length,
+    cancelledOrRejected: apptRows.filter(
+      (a) => a.status === 'cancelled' || a.status === 'rejected',
+    ).length,
+  };
+
+  const weeklyActivity = Array.from({ length: 7 }, (_, idx) => {
+    const date = addDaysToDateStr(todayIso, idx - 6);
+    const appointmentsCount = apptRows.filter(
+      (a) => (a.appointmentDate ?? a.scheduledAt.toISOString().slice(0, 10)) === date,
+    ).length;
+    const consultationsCount = consultationRows.filter((c) => c.consultationDate === date).length;
+    return {
+      date,
+      label: date.slice(5),
+      appointmentsCount,
+      consultationsCount,
+    };
+  });
+
+  const speciesCountsMap = new Map<string, number>();
+  for (const pid of patientIds) {
+    const cat = petMap.get(pid)?.category ?? 'Other Companion Animals';
+    speciesCountsMap.set(cat, (speciesCountsMap.get(cat) ?? 0) + 1);
+  }
+  const speciesBreakdown = Array.from(speciesCountsMap.entries())
+    .map(([category, count]) => ({ category, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
   return {
     profile: profileSerialized,
     stats: {
       totalAssignedPatients: patientIds.size,
+      todayAppointmentsCount: todaysAppointments.length,
       upcomingAppointmentsCount: upcomingAppointments.length,
       pendingRequestsCount: pendingRequests.length,
       completedConsultationsCount,
       followUpAppointmentsCount: followUpConsultations.length,
       availabilitySlotsCount: availabilityRows.length,
     },
+    todaysSchedule: hydratedToday,
     upcomingAppointments: hydratedUpcoming,
     pendingRequests: hydratedPending,
     recentConsultations,
     recentActivity,
+    analytics: {
+      statusBreakdown,
+      weeklyActivity,
+      speciesBreakdown,
+    },
     notifications: notifRows.map((n) => ({
       id: n.id,
       title: n.title,

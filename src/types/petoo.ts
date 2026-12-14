@@ -2,7 +2,7 @@ export type UserRole = 'pet_owner' | 'veterinarian' | 'business_owner' | 'admin'
 
 export type AccountStatus = 'active' | 'pending_verification' | 'suspended';
 
-export type VerificationStatus = 'pending' | 'verified' | 'rejected';
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'requires_info';
 
 export interface UserProfile {
   id: string;
@@ -452,6 +452,9 @@ export interface VetPortalProfile {
   supportedCategories: string[];
   verificationStatus: VerificationStatus;
   rejectionReason: string | null;
+  infoRequestedReason?: string | null;
+  reverificationRequired?: boolean;
+  accountStatus?: AccountStatus;
   verifiedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -459,6 +462,15 @@ export interface VetPortalProfile {
   averageRating?: number | null;
   reviewCount?: number;
   availabilityRulesCount?: number;
+}
+
+export interface VetVerificationHistoryItem {
+  id: string;
+  actorFirebaseUid: string;
+  actorRole: string;
+  action: string;
+  summary: string;
+  createdAt: string;
 }
 
 export interface VetAvailabilitySlot {
@@ -471,6 +483,7 @@ export interface VetAvailabilitySlot {
   slotDurationMinutes: number;
   timezone: string;
   isAvailable: boolean;
+  blockReason?: string | null;
 }
 
 export interface PortalAppointmentItem {
@@ -501,6 +514,7 @@ export interface PortalAppointmentItem {
   vetNotes: string | null;
   rejectionReason: string | null;
   cancellationReason: string | null;
+  rescheduleReason?: string | null;
   followUpRecommendedDate: string | null;
   hasReview: boolean;
   reviewRating: number | null;
@@ -512,12 +526,14 @@ export interface VetDashboardData {
   profile: VetPortalProfile;
   stats: {
     totalAssignedPatients: number;
+    todayAppointmentsCount?: number;
     upcomingAppointmentsCount: number;
     pendingRequestsCount: number;
     completedConsultationsCount: number;
     followUpAppointmentsCount: number;
     availabilitySlotsCount: number;
   };
+  todaysSchedule?: PortalAppointmentItem[];
   upcomingAppointments: PortalAppointmentItem[];
   pendingRequests: PortalAppointmentItem[];
   recentConsultations: Array<{
@@ -536,6 +552,25 @@ export interface VetDashboardData {
     subtitle: string;
     timestamp: string;
   }>;
+  analytics?: {
+    statusBreakdown: {
+      requested: number;
+      confirmed: number;
+      rescheduled: number;
+      completed: number;
+      cancelledOrRejected: number;
+    };
+    weeklyActivity: Array<{
+      date: string;
+      label: string;
+      appointmentsCount: number;
+      consultationsCount: number;
+    }>;
+    speciesBreakdown: Array<{
+      category: string;
+      count: number;
+    }>;
+  };
   notifications: NotificationItem[];
 }
 
@@ -690,11 +725,13 @@ export interface VetAuthorizedPatientChart {
   }>;
   vaccinations: Array<{
     id: string;
+    consultationId?: string | null;
     vaccineName: string;
     batchNumber: string | null;
     administeredDate: string;
     nextDueDate: string | null;
     notes: string | null;
+    vetName?: string | null;
     source: 'veterinarian' | 'pet_owner';
     createdAt: string;
   }>;
@@ -783,11 +820,13 @@ export interface OwnerHealthOverviewResponse {
     id: string;
     petId: string;
     petName: string;
+    consultationId?: string | null;
     vaccineName: string;
     batchNumber: string | null;
     administeredDate: string;
     nextDueDate: string | null;
     notes: string | null;
+    vetName?: string | null;
     source: 'veterinarian' | 'pet_owner';
   }>;
   weightHistory: WeightHistoryEntry[];
