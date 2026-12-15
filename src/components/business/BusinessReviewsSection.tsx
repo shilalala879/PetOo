@@ -6,13 +6,16 @@ import {
   replyBusinessReviewApi,
   reportMarketplaceReviewApi,
 } from '../../lib/marketplaceApi';
-import type { BusinessReviewItem } from '../../types/petoo';
+import type { BusinessReviewItem, BusinessStaffRole } from '../../types/petoo';
 
 export function BusinessReviewsSection({
+  memberRole,
   onRefreshDashboard,
 }: {
+  memberRole?: BusinessStaffRole;
   onRefreshDashboard: () => Promise<void>;
 }) {
+  const canReply = memberRole !== 'service_staff';
   const [reviews, setReviews] = useState<BusinessReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -180,24 +183,28 @@ export function BusinessReviewsSection({
               )}
 
               <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                <input
-                  type="text"
-                  value={replyDrafts[rev.id] ?? rev.businessResponse ?? ''}
-                  onChange={(e) =>
-                    setReplyDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))
-                  }
-                  placeholder={rev.businessResponse ? 'Update your reply...' : 'Write a polite public response...'}
-                  className="flex-1 px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
-                />
-                <button
-                  type="button"
-                  disabled={busyId === rev.id}
-                  onClick={() => handleReply(rev.id)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-lg cursor-pointer"
-                >
-                  <MessageSquareReply className="w-3.5 h-3.5" />
-                  <span>{rev.businessResponse ? 'Update Reply' : 'Post Reply'}</span>
-                </button>
+                {canReply && (
+                  <>
+                    <input
+                      type="text"
+                      value={replyDrafts[rev.id] ?? rev.businessResponse ?? ''}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))
+                      }
+                      placeholder={rev.businessResponse ? 'Update your reply...' : 'Write a polite public response...'}
+                      className="flex-1 px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyId === rev.id}
+                      onClick={() => handleReply(rev.id)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-lg cursor-pointer"
+                    >
+                      <MessageSquareReply className="w-3.5 h-3.5" />
+                      <span>{rev.businessResponse ? 'Update Reply' : 'Post Reply'}</span>
+                    </button>
+                  </>
+                )}
                 {rev.moderationStatus === 'published' && (
                   <button
                     type="button"

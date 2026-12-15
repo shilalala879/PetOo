@@ -97,6 +97,32 @@ export async function appendBusinessAuditLog(params: {
   }
 }
 
+async function notifyPlatformAdmins(params: {
+  title: string;
+  message: string;
+  category: string;
+  actionUrl?: string;
+}) {
+  try {
+    const adminRows = await db.select().from(users).where(eq(users.role, 'admin'));
+    await Promise.all(
+      adminRows
+        .filter((admin) => admin.accountStatus !== 'suspended')
+        .map((admin) =>
+          createPortalNotification({
+            userId: admin.id,
+            title: params.title,
+            message: params.message,
+            category: params.category,
+            actionUrl: params.actionUrl ?? '/dashboard/admin',
+          }),
+        ),
+    );
+  } catch (err) {
+    console.error('Non-fatal admin notification error:', err);
+  }
+}
+
 export async function ensureBusinessMemberUser(
   decodedToken: DecodedIdToken,
   allowCreateAsBusinessOwner = false,
@@ -484,6 +510,30 @@ export async function upsertBusinessOnboardingProfile(
         : `Updated business profile for "${updated.name}".`,
   });
 
+  const isFirstSubmission =
+    nextStatus === 'pending' &&
+    ((!business.registrationNumber && Boolean(trimmedReg)) ||
+      (!business.description && Boolean(input.description?.trim())));
+  const isResubmission =
+    nextStatus === 'pending' &&
+    (business.verificationStatus === 'rejected' || business.verificationStatus === 'requires_info');
+  const isReverification =
+    nextStatus === 'pending' && business.verificationStatus === 'verified';
+
+  if (isReverification) {
+    await notifyPlatformAdmins({
+      title: 'Business Re-Verification Required',
+      message: `"${updated.name}" updated verified credentials and awaits administrator re-verification.`,
+      category: 'business_verification',
+    });
+  } else if (isResubmission || isFirstSubmission) {
+    await notifyPlatformAdmins({
+      title: isResubmission ? 'Business Verification Resubmitted' : 'New Business Verification Request',
+      message: `"${updated.name}" submitted onboarding details for marketplace approval.`,
+      category: 'business_verification',
+    });
+  }
+
   return hydrateBusinessRecord(updated);
 }
 
@@ -613,6 +663,12 @@ export async function addBusinessVerificationDoc(
     entityId: created.id,
     action: 'document_uploaded',
     summary: `Uploaded verification document "${doc.documentName}" (${doc.documentCategory}).`,
+  });
+
+  await notifyPlatformAdmins({
+    title: 'Business Verification Document Uploaded',
+    message: `"${business.name}" uploaded "${doc.documentName}" (${doc.documentCategory}) for verification review.`,
+    category: 'business_verification',
   });
 
   return {

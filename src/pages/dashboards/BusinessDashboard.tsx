@@ -53,6 +53,7 @@ const BUSINESS_NAV: DashboardNavItem[] = [
 
 export function BusinessDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +87,18 @@ export function BusinessDashboard() {
   useEffect(() => {
     loadWorkspace();
   }, [loadWorkspace]);
+
+  const canManageBusiness =
+    !overview ||
+    overview.memberRole === 'business_owner' ||
+    overview.memberRole === 'business_manager';
+
+  const handleOpenChat = (conversationId?: string) => {
+    if (conversationId) {
+      setSelectedConversationId(conversationId);
+    }
+    setActiveTab('messages');
+  };
 
   return (
     <DashboardShell navItems={BUSINESS_NAV} activeTab={activeTab} onSelectTab={setActiveTab}>
@@ -162,14 +175,16 @@ export function BusinessDashboard() {
 
                   {/* Quick Actions */}
                   <div className="flex flex-wrap gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('services')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Add Service
-                    </button>
+                    {canManageBusiness && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('services')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Service
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setActiveTab('bookings')}
@@ -178,21 +193,25 @@ export function BusinessDashboard() {
                       <CalendarRange className="w-3.5 h-3.5" />
                       Manage Bookings
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('staff')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      Manage Staff
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('business-profile')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      Edit Profile
-                    </button>
+                    {canManageBusiness && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('staff')}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          Manage Staff
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('business-profile')}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          Edit Profile
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -440,34 +459,47 @@ export function BusinessDashboard() {
             <BusinessServicesSection
               business={business}
               categories={categories}
+              memberRole={overview?.memberRole}
               onRefreshDashboard={loadWorkspace}
             />
           )}
 
           {activeTab === 'bookings' && (
             <BusinessBookingsSection
-              onOpenChat={() => setActiveTab('messages')}
+              memberRole={overview?.memberRole}
+              onOpenChat={handleOpenChat}
               onRefreshDashboard={loadWorkspace}
             />
           )}
 
           {activeTab === 'availability' && (
-            <BusinessAvailabilitySection business={business} />
+            <BusinessAvailabilitySection business={business} memberRole={overview?.memberRole} />
           )}
 
           {activeTab === 'customers' && (
-            <BusinessCustomersSection onOpenChat={() => setActiveTab('messages')} />
+            <BusinessCustomersSection onOpenChat={handleOpenChat} />
           )}
 
           {activeTab === 'staff' && (
-            <BusinessStaffSection onRefreshDashboard={loadWorkspace} />
+            <BusinessStaffSection
+              memberRole={overview?.memberRole}
+              onRefreshDashboard={loadWorkspace}
+            />
           )}
 
           {activeTab === 'reviews' && (
-            <BusinessReviewsSection onRefreshDashboard={loadWorkspace} />
+            <BusinessReviewsSection
+              memberRole={overview?.memberRole}
+              onRefreshDashboard={loadWorkspace}
+            />
           )}
 
-          {activeTab === 'messages' && <BusinessMessagesSection perspective="business" />}
+          {activeTab === 'messages' && (
+            <BusinessMessagesSection
+              perspective="business"
+              selectedConversationId={selectedConversationId}
+            />
+          )}
 
           {activeTab === 'business-profile' && (
             <BusinessOnboardingSection
@@ -475,6 +507,7 @@ export function BusinessDashboard() {
               documents={documents}
               categories={categories}
               auditHistory={auditHistory}
+              memberRole={overview?.memberRole}
               onUpdated={loadWorkspace}
             />
           )}

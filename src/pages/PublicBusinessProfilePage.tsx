@@ -64,8 +64,12 @@ export function PublicBusinessProfilePage() {
           }
           onAddPetFirst={() => navigate('/dashboard/owner/pets/new')}
           onRequireSignIn={() => navigate('/login')}
-          onBooked={() => navigate('/dashboard/owner/services')}
-          onOpenChat={() => navigate('/dashboard/owner/services')}
+          onBooked={() => navigate('/dashboard/owner/services?tab=bookings')}
+          onOpenChat={(convoId) =>
+            navigate(
+              `/dashboard/owner/services?tab=messages&conversationId=${encodeURIComponent(convoId)}`,
+            )
+          }
         />
       </main>
     </div>

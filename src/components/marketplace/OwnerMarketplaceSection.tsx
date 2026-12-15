@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   CalendarRange,
   CheckCircle2,
   Compass,
+  ExternalLink,
+  FileText,
   MapPin,
   MessageSquare,
   Search,
@@ -45,9 +47,15 @@ export function OwnerMarketplaceSection({
   onAddPetFirst,
 }: OwnerMarketplaceSectionProps) {
   const { businessId } = useParams<{ businessId?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [sectionTab, setSectionTab] = useState<'discover' | 'bookings' | 'messages'>('discover');
+  const initialTabParam = searchParams.get('tab');
+  const [sectionTab, setSectionTab] = useState<'discover' | 'bookings' | 'messages'>(
+    initialTabParam === 'bookings' || initialTabParam === 'messages'
+      ? initialTabParam
+      : 'discover',
+  );
   const [discoverMode, setDiscoverMode] = useState<'services' | 'businesses'>('services');
 
   // Search & filters
@@ -63,7 +71,20 @@ export function OwnerMarketplaceSection({
   const [services, setServices] = useState<BusinessServiceItem[]>([]);
   const [businesses, setBusinesses] = useState<MarketplaceBusinessListing[]>([]);
   const [bookings, setBookings] = useState<BusinessBookingItem[]>([]);
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(() =>
+    searchParams.get('conversationId'),
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    const convoParam = searchParams.get('conversationId');
+    if (tabParam === 'bookings' || tabParam === 'messages' || tabParam === 'discover') {
+      setSectionTab(tabParam);
+    }
+    if (convoParam) {
+      setActiveConversationId(convoParam);
+    }
+  }, [searchParams]);
 
   const [loadingDiscovery, setLoadingDiscovery] = useState(true);
   const [loadingBookings, setLoadingBookings] = useState(false);
@@ -254,7 +275,14 @@ export function OwnerMarketplaceSection({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setSectionTab(t.id)}
+                onClick={() => {
+                  setSectionTab(t.id);
+                  if (t.id === 'discover') {
+                    setSearchParams({});
+                  } else {
+                    setSearchParams({ tab: t.id });
+                  }
+                }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border cursor-pointer ${
                   sectionTab === t.id
                     ? 'bg-violet-700 text-white border-violet-700'
@@ -660,6 +688,28 @@ export function OwnerMarketplaceSection({
                         <p className="text-xs text-red-700 dark:text-red-400">
                           Declined: {bk.rejectionReason}
                         </p>
+                      )}
+
+                      {bk.attachments && bk.attachments.length > 0 && (
+                        <div className="pt-1 flex flex-wrap gap-2">
+                          {bk.attachments.map((att) => (
+                            <a
+                              key={att.storagePath}
+                              href={att.signedUrl || '#'}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border ${
+                                att.signedUrl
+                                  ? 'text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                  : 'text-slate-400 border-slate-200 dark:border-slate-800 pointer-events-none'
+                              }`}
+                            >
+                              <FileText className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate max-w-[180px]">{att.name}</span>
+                              {att.signedUrl && <ExternalLink className="w-3 h-3 shrink-0" />}
+                            </a>
+                          ))}
+                        </div>
                       )}
                     </div>
 

@@ -26,6 +26,7 @@ import type {
   BusinessCategoryItem,
   BusinessOperatingHoursEntry,
   BusinessPortalProfile,
+  BusinessStaffRole,
   BusinessVerificationDocItem,
 } from '../../types/petoo';
 
@@ -61,6 +62,7 @@ interface BusinessOnboardingSectionProps {
   documents: BusinessVerificationDocItem[];
   categories: BusinessCategoryItem[];
   auditHistory: Array<{ id: string; action: string; summary: string; createdAt: string }>;
+  memberRole?: BusinessStaffRole;
   onUpdated: () => Promise<void>;
 }
 
@@ -69,8 +71,10 @@ export function BusinessOnboardingSection({
   documents,
   categories,
   auditHistory,
+  memberRole,
   onUpdated,
 }: BusinessOnboardingSectionProps) {
+  const canEditProfile = memberRole !== 'service_staff';
   const categoryOptions =
     categories.length > 0 ? categories.map((c) => c.name) : [...MARKETPLACE_CATEGORIES];
 
@@ -301,7 +305,7 @@ export function BusinessOnboardingSection({
                       : 'Complete your profile details and upload verification documents below. Admin approval is required before your services can be published to pet owners.'}
             </p>
           </div>
-          {needsResubmit && !business.isSuspended && (
+          {needsResubmit && !business.isSuspended && canEditProfile && (
             <button
               type="button"
               disabled={saving}
@@ -313,6 +317,12 @@ export function BusinessOnboardingSection({
           )}
         </div>
       </div>
+
+      {!canEditProfile && (
+        <p className="text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
+          You are signed in as Service Staff. Only Business Owners and Business Managers can edit storefront credentials or upload verification documents.
+        </p>
+      )}
 
       {error && (
         <p
@@ -697,15 +707,17 @@ export function BusinessOnboardingSection({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-5 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl disabled:opacity-60 cursor-pointer"
-          >
-            {saving ? 'Saving...' : 'Save Business Profile'}
-          </button>
-        </div>
+        {canEditProfile && (
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save Business Profile'}
+            </button>
+          </div>
+        )}
       </form>
 
       {/* Verification Documents */}
@@ -719,6 +731,7 @@ export function BusinessOnboardingSection({
           </p>
         </div>
 
+        {canEditProfile && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -759,6 +772,7 @@ export function BusinessOnboardingSection({
             />
           </label>
         </div>
+        )}
 
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {documents.length === 0 ? (
@@ -792,14 +806,16 @@ export function BusinessOnboardingSection({
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteDoc(doc.id)}
-                    aria-label="Delete verification document"
-                    className="p-1.5 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {canEditProfile && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDoc(doc.id)}
+                      aria-label="Delete verification document"
+                      className="p-1.5 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))

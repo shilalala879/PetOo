@@ -28,19 +28,23 @@ import type {
   BusinessCategoryItem,
   BusinessPortalProfile,
   BusinessServiceItem,
+  BusinessStaffRole,
 } from '../../types/petoo';
 
 interface BusinessServicesSectionProps {
   business: BusinessPortalProfile;
   categories: BusinessCategoryItem[];
+  memberRole?: BusinessStaffRole;
   onRefreshDashboard: () => Promise<void>;
 }
 
 export function BusinessServicesSection({
   business,
   categories,
+  memberRole,
   onRefreshDashboard,
 }: BusinessServicesSectionProps) {
+  const canManageServices = memberRole !== 'service_staff';
   const categoryOptions =
     categories.length > 0 ? categories.map((c) => c.name) : [...MARKETPLACE_CATEGORIES];
 
@@ -265,16 +269,19 @@ export function BusinessServicesSection({
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Create species-aware services priced in INR (₹). {!isVerified && 'Drafts can be created anytime; publishing requires admin verification.'}
+            {!canManageServices && ' Read-only view for Service Staff.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreateForm}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Service</span>
-        </button>
+        {canManageServices && (
+          <button
+            type="button"
+            onClick={openCreateForm}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Service</span>
+          </button>
+        )}
       </div>
 
       {error && (
@@ -582,7 +589,7 @@ export function BusinessServicesSection({
                         return (
                           <div key={path || url} className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
                             <img src={url} alt={`${svc.name} ${idx + 1}`} className="w-full h-full object-cover" />
-                            {path && (
+                            {path && canManageServices && (
                               <button
                                 type="button"
                                 onClick={() => handleRemoveImage(svc.id, path)}
@@ -599,48 +606,50 @@ export function BusinessServicesSection({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => openEditForm(svc)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    Edit
-                  </button>
-
-                  {!svc.isArchived && (
+                {canManageServices && (
+                  <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <button
                       type="button"
-                      disabled={!isVerified && !svc.isActive}
-                      onClick={() => handleTogglePublish(svc)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-800 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-950/70 disabled:opacity-50 cursor-pointer"
+                      onClick={() => openEditForm(svc)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                     >
-                      {svc.isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      {svc.isActive ? 'Unpublish' : 'Publish'}
+                      <Pencil className="w-3.5 h-3.5" />
+                      Edit
                     </button>
-                  )}
 
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
-                    <ImagePlus className="w-3.5 h-3.5" />
-                    <span>{uploadingId === svc.id ? 'Uploading...' : 'Add Photo'}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      onChange={(e) => handleImageUpload(svc.id, e)}
-                      className="sr-only"
-                    />
-                  </label>
+                    {!svc.isArchived && (
+                      <button
+                        type="button"
+                        disabled={!isVerified && !svc.isActive}
+                        onClick={() => handleTogglePublish(svc)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-800 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-950/70 disabled:opacity-50 cursor-pointer"
+                      >
+                        {svc.isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {svc.isActive ? 'Unpublish' : 'Publish'}
+                      </button>
+                    )}
 
-                  <button
-                    type="button"
-                    onClick={() => handleArchiveToggle(svc)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 ml-auto cursor-pointer"
-                  >
-                    <Archive className="w-3.5 h-3.5" />
-                    {svc.isArchived ? 'Restore' : 'Archive'}
-                  </button>
-                </div>
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>{uploadingId === svc.id ? 'Uploading...' : 'Add Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={(e) => handleImageUpload(svc.id, e)}
+                        className="sr-only"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => handleArchiveToggle(svc)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 ml-auto cursor-pointer"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                      {svc.isArchived ? 'Restore' : 'Archive'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}

@@ -66,7 +66,7 @@ export default function App() {
           <Route
             path="/dashboard/business/*"
             element={
-              <ProtectedRoute allowedRoles={['business_owner']}>
+              <ProtectedRoute allowedRoles={['business_owner']} allowBusinessStaff>
                 <BusinessDashboard />
               </ProtectedRoute>
             }

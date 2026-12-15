@@ -59,6 +59,11 @@ export interface AuthMeResponse {
   user: UserProfile;
   veterinarianProfile: VeterinarianProfile | null;
   businessProfile: BusinessProfile | null;
+  businessStaffMembership?: {
+    businessId: string;
+    businessName: string;
+    role: BusinessStaffRole;
+  } | null;
   notifications: NotificationItem[];
 }
 
@@ -988,6 +993,7 @@ export interface BusinessBookingItem {
   businessName?: string;
   businessCity?: string | null;
   customerId: string;
+  customerFirebaseUid?: string | null;
   customerName?: string;
   customerEmail?: string | null;
   customerPhone?: string | null;
@@ -1027,6 +1033,13 @@ export interface BusinessBookingItem {
     storagePath: string;
     mimeType: string;
     byteSize: number;
+  }>;
+  attachments?: Array<{
+    name: string;
+    storagePath: string;
+    mimeType: string;
+    byteSize: number;
+    signedUrl: string | null;
   }>;
   createdAt: string;
 }

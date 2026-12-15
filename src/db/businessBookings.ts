@@ -737,24 +737,33 @@ export async function listOwnerBusinessBookings(decodedToken: DecodedIdToken) {
   const staffMap = new Map(allStaff.map((st) => [st.id, st]));
   const reviewedBookingIds = new Set(myReviews.map((r) => r.bookingId).filter(Boolean));
 
-  return myBookings.map((b) => {
-    const biz = bizMap.get(b.businessId);
-    const svc = svcMap.get(b.serviceId);
-    const pet = b.petId ? petMap.get(b.petId) : undefined;
-    const st = b.staffId ? staffMap.get(b.staffId) : undefined;
-    return {
-      ...b,
-      businessName: biz?.name ?? 'Business',
-      businessCity: biz?.city ?? null,
-      serviceName: svc?.name ?? 'Service',
-      serviceCategory: svc?.category ?? null,
-      bookingPolicy: svc?.bookingPolicy ?? null,
-      petName: pet?.name ?? null,
-      petSpecies: pet?.species ?? null,
-      staffName: st?.fullName ?? null,
-      hasReview: reviewedBookingIds.has(b.id),
-    };
-  });
+  return Promise.all(
+    myBookings.map(async (b) => {
+      const biz = bizMap.get(b.businessId);
+      const svc = svcMap.get(b.serviceId);
+      const pet = b.petId ? petMap.get(b.petId) : undefined;
+      const st = b.staffId ? staffMap.get(b.staffId) : undefined;
+      const attachments = await Promise.all(
+        (b.attachmentPaths ?? []).map(async (att) => ({
+          ...att,
+          signedUrl: await createSignedMediaUrl(att.storagePath).catch(() => null),
+        })),
+      );
+      return {
+        ...b,
+        businessName: biz?.name ?? 'Business',
+        businessCity: biz?.city ?? null,
+        serviceName: svc?.name ?? 'Service',
+        serviceCategory: svc?.category ?? null,
+        bookingPolicy: svc?.bookingPolicy ?? null,
+        petName: pet?.name ?? null,
+        petSpecies: pet?.species ?? null,
+        staffName: st?.fullName ?? null,
+        hasReview: reviewedBookingIds.has(b.id),
+        attachments,
+      };
+    }),
+  );
 }
 
 export async function ownerUpdateBusinessBooking(
@@ -926,33 +935,43 @@ export async function listBusinessBookings(
       ? bizBookings.filter((b) => b.status === statusFilter)
       : bizBookings;
 
-  return filtered.map((b) => {
-    const cust = userMap.get(b.customerId);
-    const pet = b.petId ? petMap.get(b.petId) : undefined;
-    const svc = serviceMap.get(b.serviceId);
-    const st = b.staffId ? staffMap.get(b.staffId) : undefined;
-    return {
-      ...b,
-      serviceName: svc?.name ?? 'Service',
-      serviceCategory: svc?.category ?? null,
-      durationMinutes: svc?.durationMinutes ?? 60,
-      customerName: cust?.fullName ?? 'Pet Owner',
-      customerEmail: cust?.email ?? null,
-      customerPhone: cust?.phone ?? null,
-      pet: pet
-        ? {
-            id: pet.id,
-            name: pet.name,
-            category: pet.category,
-            species: pet.species,
-            breed: pet.breed,
-            allergies: pet.allergies,
-            specialCareRequirements: pet.specialCareRequirements,
-          }
-        : null,
-      staffName: st?.fullName ?? null,
-    };
-  });
+  return Promise.all(
+    filtered.map(async (b) => {
+      const cust = userMap.get(b.customerId);
+      const pet = b.petId ? petMap.get(b.petId) : undefined;
+      const svc = serviceMap.get(b.serviceId);
+      const st = b.staffId ? staffMap.get(b.staffId) : undefined;
+      const attachments = await Promise.all(
+        (b.attachmentPaths ?? []).map(async (att) => ({
+          ...att,
+          signedUrl: await createSignedMediaUrl(att.storagePath).catch(() => null),
+        })),
+      );
+      return {
+        ...b,
+        customerFirebaseUid: cust?.firebaseUid ?? b.customerFirebaseUid ?? null,
+        serviceName: svc?.name ?? 'Service',
+        serviceCategory: svc?.category ?? null,
+        durationMinutes: svc?.durationMinutes ?? 60,
+        customerName: cust?.fullName ?? 'Pet Owner',
+        customerEmail: cust?.email ?? null,
+        customerPhone: cust?.phone ?? null,
+        pet: pet
+          ? {
+              id: pet.id,
+              name: pet.name,
+              category: pet.category,
+              species: pet.species,
+              breed: pet.breed,
+              allergies: pet.allergies,
+              specialCareRequirements: pet.specialCareRequirements,
+            }
+          : null,
+        staffName: st?.fullName ?? null,
+        attachments,
+      };
+    }),
+  );
 }
 
 export async function businessUpdateBooking(
@@ -969,10 +988,20 @@ export async function businessUpdateBooking(
     startTime?: string;
   },
 ) {
-  const { user, business } = await requireBusinessMemberAccess(decodedToken, {
+  const { user, business, memberRole } = await requireBusinessMemberAccess(decodedToken, {
     requireVerified: true,
     allowedStaffRoles: ['business_owner', 'business_manager', 'service_staff'],
   });
+
+  if (
+    input.action === 'assign_staff' &&
+    memberRole !== 'business_owner' &&
+    memberRole !== 'business_manager'
+  ) {
+    throw new PortalAuthorizationError(
+      'Only business owners or managers can assign or reassign staff members.',
+    );
+  }
 
   const existingRows = await db
     .select()
@@ -1553,8 +1582,26 @@ export async function getOrCreateBusinessChatConversation(
     const { business } = await requireBusinessMemberAccess(decodedToken, {
       targetBusinessId: input.businessId,
     });
+    const targetCustomer = await getUserByFirebaseUid(input.ownerFirebaseUid);
+    if (!targetCustomer) {
+      throw new PortalNotFoundError('Target customer account not found.');
+    }
+    const bizBookings = await db
+      .select()
+      .from(bookings)
+      .where(eq(bookings.businessId, business.id));
+    const hasRelationship = bizBookings.some(
+      (bk) =>
+        bk.customerId === targetCustomer.id ||
+        bk.customerFirebaseUid === targetCustomer.firebaseUid,
+    );
+    if (!hasRelationship) {
+      throw new PortalAuthorizationError(
+        'Businesses can only initiate messages with customers who have booked a service.',
+      );
+    }
     businessId = business.id;
-    ownerFirebaseUid = input.ownerFirebaseUid;
+    ownerFirebaseUid = targetCustomer.firebaseUid;
   } else {
     await ensureOwnerUserForBooking(decodedToken);
     if (!businessId) {

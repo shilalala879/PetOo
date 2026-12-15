@@ -7,12 +7,14 @@ import type { PublicPlatformConfig, UserRole } from '../types/petoo';
 interface ProtectedRouteProps {
   children: ReactNode;
   allowedRoles?: UserRole[];
+  allowBusinessStaff?: boolean;
   requireEmailVerification?: boolean;
 }
 
 export function ProtectedRoute({
   children,
   allowedRoles,
+  allowBusinessStaff = false,
   requireEmailVerification = true,
 }: ProtectedRouteProps) {
   const { firebaseUser, profile, loading, error, refreshProfile, signOutUser } = useAuth();
@@ -147,7 +149,12 @@ export function ProtectedRoute({
     );
   }
 
-  if (allowedRoles && !allowedRoles.includes(profile.user.role)) {
+  const hasRoleAccess =
+    !allowedRoles ||
+    allowedRoles.includes(profile.user.role) ||
+    (allowBusinessStaff && Boolean(profile.businessStaffMembership));
+
+  if (!hasRoleAccess) {
     return <Navigate to={getRoleDashboardPath(profile.user.role)} replace />;
   }
 

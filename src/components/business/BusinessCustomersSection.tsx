@@ -19,7 +19,7 @@ import type { BusinessCustomerItem } from '../../types/petoo';
 export function BusinessCustomersSection({
   onOpenChat,
 }: {
-  onOpenChat: () => void;
+  onOpenChat: (conversationId?: string) => void;
 }) {
   const [customers, setCustomers] = useState<BusinessCustomerItem[]>([]);
   const [search, setSearch] = useState('');
@@ -76,10 +76,10 @@ export function BusinessCustomersSection({
 
   const handleMessageCustomer = async (cust: BusinessCustomerItem) => {
     try {
-      await openBusinessChatConversation({
+      const res = await openBusinessChatConversation({
         ownerFirebaseUid: cust.customerFirebaseUid,
       });
-      onOpenChat();
+      onOpenChat(res.conversation.id);
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not start conversation.'));
     }

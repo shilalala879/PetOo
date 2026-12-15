@@ -13,15 +13,19 @@ import type {
   BusinessPortalProfile,
   BusinessServiceItem,
   BusinessStaffItem,
+  BusinessStaffRole,
 } from '../../types/petoo';
 
 const DAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export function BusinessAvailabilitySection({
   business,
+  memberRole,
 }: {
   business: BusinessPortalProfile;
+  memberRole?: BusinessStaffRole;
 }) {
+  const canManageAvailability = memberRole !== 'service_staff';
   const [rules, setRules] = useState<BusinessAvailabilityRule[]>([]);
   const [services, setServices] = useState<BusinessServiceItem[]>([]);
   const [staff, setStaff] = useState<BusinessStaffItem[]>([]);
@@ -118,8 +122,10 @@ export function BusinessAvailabilitySection({
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Configure weekly hours, date-specific schedules, staff capacity, and holiday blocks in{' '}
           <span className="font-mono text-xs">{business.timezone || 'Asia/Kolkata'}</span>. Pet owners can only book open slots.
+          {!canManageAvailability && ' Schedule rules are read-only for Service Staff.'}
         </p>
 
+        {canManageAvailability && (
         <form onSubmit={handleCreate} className="mt-6 space-y-4">
           <div className="flex flex-wrap gap-2">
             {[
@@ -323,6 +329,7 @@ export function BusinessAvailabilitySection({
             </span>
           </button>
         </form>
+        )}
       </div>
 
       <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
@@ -375,14 +382,16 @@ export function BusinessAvailabilitySection({
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(rule.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 self-start sm:self-auto cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Remove
-                </button>
+                {canManageAvailability && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(rule.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 self-start sm:self-auto cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove
+                  </button>
+                )}
               </div>
             ))
           )}

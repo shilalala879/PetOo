@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarClock,
   CheckCircle2,
+  ExternalLink,
+  FileText,
   MessageSquare,
   UserCheck,
   XCircle,
@@ -17,6 +19,7 @@ import { formatMoneyFromCents } from '../../lib/marketplaceCategories';
 import type {
   BusinessBookingItem,
   BusinessStaffItem,
+  BusinessStaffRole,
   MarketplaceBookingStatus,
 } from '../../types/petoo';
 
@@ -31,12 +34,15 @@ const STATUS_FILTERS: Array<{ id: 'all' | MarketplaceBookingStatus; label: strin
 ];
 
 export function BusinessBookingsSection({
+  memberRole,
   onOpenChat,
   onRefreshDashboard,
 }: {
-  onOpenChat: () => void;
+  memberRole?: BusinessStaffRole;
+  onOpenChat: (conversationId?: string) => void;
   onRefreshDashboard: () => Promise<void>;
 }) {
+  const canAssignStaff = memberRole !== 'service_staff';
   const [bookings, setBookings] = useState<BusinessBookingItem[]>([]);
   const [staff, setStaff] = useState<BusinessStaffItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | MarketplaceBookingStatus>('all');
@@ -97,13 +103,17 @@ export function BusinessBookingsSection({
   };
 
   const handleStartChat = async (booking: BusinessBookingItem) => {
+    if (!booking.customerFirebaseUid) {
+      setError('Customer messaging account reference is unavailable for this booking.');
+      return;
+    }
     try {
-      await openBusinessChatConversation({
-        ownerFirebaseUid: booking.customerId,
+      const res = await openBusinessChatConversation({
+        ownerFirebaseUid: booking.customerFirebaseUid,
         petId: booking.petId,
         bookingId: booking.id,
       });
-      onOpenChat();
+      onOpenChat(res.conversation.id);
     } catch (err) {
       setError(extractErrorMessage(err, 'Unable to open chat with customer.'));
     }
@@ -250,11 +260,33 @@ export function BusinessBookingsSection({
                         Cancellation reason: {bk.cancellationReason}
                       </p>
                     )}
+
+                    {bk.attachments && bk.attachments.length > 0 && (
+                      <div className="pt-1 flex flex-wrap gap-2">
+                        {bk.attachments.map((att) => (
+                          <a
+                            key={att.storagePath}
+                            href={att.signedUrl || '#'}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border ${
+                              att.signedUrl
+                                ? 'text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                : 'text-slate-400 border-slate-200 dark:border-slate-800 pointer-events-none'
+                            }`}
+                          >
+                            <FileText className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate max-w-[180px]">{att.name}</span>
+                            {att.signedUrl && <ExternalLink className="w-3 h-3 shrink-0" />}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Staff assignment & actions */}
                   <div className="flex flex-col gap-2.5 lg:items-end shrink-0">
-                    {isActive && staff.length > 0 && (
+                    {isActive && staff.length > 0 && canAssignStaff ? (
                       <div className="flex items-center gap-2">
                         <UserCheck className="w-3.5 h-3.5 text-slate-400" />
                         <select
@@ -280,6 +312,13 @@ export function BusinessBookingsSection({
                           ))}
                         </select>
                       </div>
+                    ) : (
+                      bk.staffName && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Assigned: {bk.staffName}</span>
+                        </p>
+                      )
                     )}
 
                     <div className="flex flex-wrap gap-2">

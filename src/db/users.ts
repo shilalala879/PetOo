@@ -6,6 +6,7 @@ import {
 } from './index.ts';
 import {
   businesses,
+  businessStaff,
   clinics,
   contactInquiries,
   notifications,
@@ -199,7 +200,33 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
         actionUrl: '/dashboard',
       });
 
+      const emailMatches = await db
+        .select()
+        .from(businessStaff)
+        .where(eq(businessStaff.email, input.email.trim().toLowerCase()));
+      for (const row of emailMatches) {
+        if (!row.staffFirebaseUid && row.isActive) {
+          await db
+            .update(businessStaff)
+            .set({ staffFirebaseUid: user.firebaseUid, updatedAt: new Date() })
+            .where(eq(businessStaff.id, row.id));
+        }
+      }
+
       return await getUserWithRoleDetails(user.firebaseUid);
+    }
+
+    const emailMatches = await db
+      .select()
+      .from(businessStaff)
+      .where(eq(businessStaff.email, input.email.trim().toLowerCase()));
+    for (const row of emailMatches) {
+      if (!row.staffFirebaseUid && row.isActive) {
+        await db
+          .update(businessStaff)
+          .set({ staffFirebaseUid: input.firebaseUid, updatedAt: new Date() })
+          .where(eq(businessStaff.id, row.id));
+      }
     }
 
     const updated = await db
@@ -260,6 +287,38 @@ export async function getUserWithRoleDetails(firebaseUid: string) {
       businessProfile = bizRows[0] ?? null;
     }
 
+    let businessStaffMembership: {
+      businessId: string;
+      businessName: string;
+      role: 'business_owner' | 'business_manager' | 'service_staff';
+    } | null = null;
+    const staffRows = await db
+      .select()
+      .from(businessStaff)
+      .where(
+        and(
+          eq(businessStaff.staffFirebaseUid, user.firebaseUid),
+          eq(businessStaff.isActive, true),
+        ),
+      )
+      .limit(1);
+    if (staffRows[0]) {
+      const staffBizRows = await db
+        .select()
+        .from(businesses)
+        .where(eq(businesses.id, staffRows[0].businessId))
+        .limit(1);
+      if (staffBizRows[0]) {
+        businessStaffMembership = {
+          businessId: staffBizRows[0].id,
+          businessName: staffBizRows[0].name,
+          role:
+            (staffRows[0].role as 'business_owner' | 'business_manager' | 'service_staff') ||
+            'service_staff',
+        };
+      }
+    }
+
     const userNotifications = await db
       .select()
       .from(notifications)
@@ -271,6 +330,7 @@ export async function getUserWithRoleDetails(firebaseUid: string) {
       user,
       veterinarianProfile,
       businessProfile,
+      businessStaffMembership,
       notifications: userNotifications,
     };
   } catch (error) {

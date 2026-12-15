@@ -30,10 +30,13 @@ const ROLE_LABELS: Record<BusinessStaffRole, string> = {
 };
 
 export function BusinessStaffSection({
+  memberRole,
   onRefreshDashboard,
 }: {
+  memberRole?: BusinessStaffRole;
   onRefreshDashboard: () => Promise<void>;
 }) {
+  const canManageStaff = memberRole !== 'service_staff';
   const [staff, setStaff] = useState<BusinessStaffItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
@@ -169,16 +172,19 @@ export function BusinessStaffSection({
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Manage groomers, trainers, sitters, and managers strictly scoped to your business.
+            {!canManageStaff && ' Directory is read-only for Service Staff.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Staff Member</span>
-        </button>
+        {canManageStaff && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Staff Member</span>
+          </button>
+        )}
       </div>
 
       {error && (
@@ -367,22 +373,26 @@ export function BusinessStaffSection({
                       <span>Bookings</span>
                       {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(m)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(m)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      {m.isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-                      {m.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
+                    {canManageStaff && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(m)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(m)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          {m.isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                          {m.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 
