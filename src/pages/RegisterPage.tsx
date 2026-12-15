@@ -1,25 +1,52 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Building2, Eye, EyeOff, HeartPulse, Lock, Mail, Stethoscope, User } from 'lucide-react';
+import {
+  AlertTriangle,
+  Building2,
+  Eye,
+  EyeOff,
+  HeartPulse,
+  Lock,
+  Mail,
+  Stethoscope,
+  User,
+} from 'lucide-react';
 import { PetOoWordmark } from '../components/BrandMark';
-import { getRoleDashboardPath, useAuth } from '../context/AuthContext';
+import { CompleteRoleSetupCard } from '../components/CompleteRoleSetupCard';
+import {
+  getRoleDashboardPath,
+  getRoleLabel,
+  useAuth,
+  type PublicRegistrationRole,
+} from '../context/AuthContext';
 import { mapFirebaseAuthError, registerWithEmail, signInWithGoogle } from '../lib/firebase';
 import { MARKETPLACE_CATEGORIES } from '../lib/marketplaceCategories';
 
-type PublicRoleOption = 'pet_owner' | 'veterinarian' | 'business_owner';
+function parseInitialRoleParam(raw: string | null): PublicRegistrationRole {
+  const normalized = (raw ?? '').trim().toLowerCase();
+  if (normalized === 'veterinarian' || normalized === 'vet') return 'veterinarian';
+  if (normalized === 'business_owner' || normalized === 'business') return 'business_owner';
+  return 'pet_owner';
+}
 
 export function RegisterPage() {
   const [searchParams] = useSearchParams();
-  const initialRoleParam = searchParams.get('role');
-  const initialRole: PublicRoleOption =
-    initialRoleParam === 'veterinarian' || initialRoleParam === 'business_owner'
-      ? initialRoleParam
-      : 'pet_owner';
+  const initialRole = parseInitialRoleParam(searchParams.get('role'));
 
-  const { firebaseUser, profile, error: authError, setPendingOnboardingPayload } = useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading,
+    error: authError,
+    needsRoleSelection,
+    roleConflict,
+    setPendingOnboardingPayload,
+    clearRoleConflict,
+    signOutUser,
+  } = useAuth();
   const navigate = useNavigate();
 
-  const [role, setRole] = useState<PublicRoleOption>(initialRole);
+  const [role, setRole] = useState<PublicRegistrationRole>(initialRole);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,15 +66,20 @@ export function RegisterPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [existingEmailConflict, setExistingEmailConflict] = useState(false);
 
   useEffect(() => {
-    if (authError) {
+    if (authError && !roleConflict) {
       setError(authError);
       setSubmitting(false);
     }
-  }, [authError]);
+    if (roleConflict) {
+      setSubmitting(false);
+    }
+  }, [authError, roleConflict]);
 
   useEffect(() => {
+    if (loading || roleConflict || needsRoleSelection) return;
     if (firebaseUser && profile) {
       if (!firebaseUser.emailVerified) {
         navigate('/verify-email', { replace: true });
@@ -55,34 +87,45 @@ export function RegisterPage() {
         navigate(getRoleDashboardPath(profile.user.role), { replace: true });
       }
     }
-  }, [firebaseUser, profile, navigate]);
+  }, [firebaseUser, profile, loading, roleConflict, needsRoleSelection, navigate]);
 
-  const buildOnboardingPayload = (fallbackName?: string) => ({
-    fullName: fullName.trim() || fallbackName,
-    requestedRole: role,
-    phone: phone.trim() || undefined,
-    city: city.trim() || undefined,
-    ...(role === 'veterinarian'
-      ? {
-          qualification: qualification.trim() || undefined,
-          yearsExperience: yearsExperience ? Number(yearsExperience) : undefined,
-          clinicName: clinicName.trim() || undefined,
-          clinicAddress: clinicAddress.trim() || undefined,
-          licenseNumber: licenseNumber.trim() || undefined,
-          specialization: specialization.trim() || undefined,
-        }
-      : {}),
-    ...(role === 'business_owner'
-      ? {
-          businessName: businessName.trim() || undefined,
-          businessType: businessType.trim() || undefined,
-        }
-      : {}),
-  });
+  const buildOnboardingPayload = (fallbackName?: string, emailHint?: string) => {
+    const parsedYears = yearsExperience.trim() ? Number(yearsExperience) : undefined;
+    const roundedYears =
+      parsedYears !== undefined && Number.isFinite(parsedYears)
+        ? Math.max(0, Math.min(80, Math.round(parsedYears)))
+        : undefined;
+
+    return {
+      fullName: fullName.trim() || fallbackName,
+      requestedRole: role,
+      mode: 'register' as const,
+      emailHint,
+      phone: phone.trim() || undefined,
+      city: city.trim() || undefined,
+      ...(role === 'veterinarian'
+        ? {
+            qualification: qualification.trim() || undefined,
+            yearsExperience: roundedYears,
+            clinicName: clinicName.trim() || undefined,
+            clinicAddress: clinicAddress.trim() || undefined,
+            licenseNumber: licenseNumber.trim() || undefined,
+            specialization: specialization.trim() || undefined,
+          }
+        : {}),
+      ...(role === 'business_owner'
+        ? {
+            businessName: businessName.trim() || undefined,
+            businessType: businessType.trim() || undefined,
+          }
+        : {}),
+    };
+  };
 
   const handleEmailRegister = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setExistingEmailConflict(false);
 
     if (fullName.trim().length < 2) {
       setError('Please enter your full name.');
@@ -94,12 +137,26 @@ export function RegisterPage() {
     }
 
     setSubmitting(true);
-    setPendingOnboardingPayload(buildOnboardingPayload());
+    const trimmedEmail = email.trim();
+    setPendingOnboardingPayload(buildOnboardingPayload(undefined, trimmedEmail.toLowerCase()));
     try {
-      await registerWithEmail(email.trim(), password, fullName.trim());
+      await registerWithEmail(trimmedEmail, password, fullName.trim());
     } catch (err) {
       setPendingOnboardingPayload(null);
-      setError(mapFirebaseAuthError(err));
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'auth/email-already-in-use') {
+        setExistingEmailConflict(true);
+        setError(
+          role === 'veterinarian'
+            ? 'An account with this email already exists. Sign in with your existing account to keep your records intact, or submit a Veterinarian Onboarding Request from Account Settings.'
+            : 'An account with this email address already exists. Please sign in instead.',
+        );
+      } else {
+        setError(mapFirebaseAuthError(err));
+      }
       setSubmitting(false);
     }
   };
@@ -107,6 +164,7 @@ export function RegisterPage() {
   const handleGoogleRegister = async () => {
     if (submitting) return;
     setError(null);
+    setExistingEmailConflict(false);
     setSubmitting(true);
     setPendingOnboardingPayload(buildOnboardingPayload());
     try {
@@ -117,6 +175,97 @@ export function RegisterPage() {
       setSubmitting(false);
     }
   };
+
+  if (firebaseUser && !profile && needsRoleSelection) {
+    return (
+      <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
+        <div className="max-w-lg w-full mx-auto pt-4">
+          <Link to="/" className="inline-flex">
+            <PetOoWordmark />
+          </Link>
+        </div>
+        <div className="my-8 mx-auto w-full flex justify-center">
+          <CompleteRoleSetupCard defaultRole={role} />
+        </div>
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-slate-500 pb-4">
+          Role permissions are enforced securely by the PetOo backend database.
+        </div>
+      </div>
+    );
+  }
+
+  if (roleConflict) {
+    const onboardingTarget =
+      roleConflict.existingRole === 'pet_owner'
+        ? '/dashboard/owner/settings?intent=vet-onboarding'
+        : roleConflict.existingRole === 'business_owner'
+          ? '/dashboard/business?tab=settings&intent=vet-onboarding'
+          : getRoleDashboardPath(roleConflict.existingRole);
+
+    return (
+      <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
+        <div className="max-w-lg w-full mx-auto pt-4">
+          <Link to="/" className="inline-flex">
+            <PetOoWordmark />
+          </Link>
+        </div>
+
+        <div className="max-w-lg w-full mx-auto my-8 bg-white border border-amber-200 rounded-2xl p-6 sm:p-8 space-y-4">
+          <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+          <h1 className="font-display text-xl font-bold text-slate-900">
+            Existing Account Detected ({getRoleLabel(roleConflict.existingRole)})
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">{roleConflict.message}</p>
+          <p className="text-xs text-slate-500">
+            Signed in as <strong>{firebaseUser?.email}</strong>. Your existing profile and records remain untouched.
+          </p>
+
+          <div className="pt-2 flex flex-col gap-2.5">
+            {(roleConflict.existingRole === 'pet_owner' ||
+              roleConflict.existingRole === 'business_owner') &&
+              roleConflict.requestedRole === 'veterinarian' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearRoleConflict();
+                    navigate(onboardingTarget, { replace: true });
+                  }}
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                >
+                  Apply for Veterinarian Onboarding (Keep Existing Pets)
+                </button>
+              )}
+
+            <button
+              type="button"
+              onClick={() => {
+                const dest = getRoleDashboardPath(roleConflict.existingRole);
+                clearRoleConflict();
+                navigate(dest, { replace: true });
+              }}
+              className="w-full py-2.5 px-4 text-sm font-semibold text-slate-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+            >
+              Continue to My {getRoleLabel(roleConflict.existingRole)} Dashboard
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+            >
+              Sign out and register with a different email
+            </button>
+          </div>
+        </div>
+
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-slate-500 pb-4">
+          PetOo Account Protection
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
@@ -315,6 +464,7 @@ export function RegisterPage() {
                   type="number"
                   min={0}
                   max={80}
+                  step="any"
                   value={yearsExperience}
                   onChange={(e) => setYearsExperience(e.target.value)}
                   placeholder="Years of Experience"
@@ -395,9 +545,21 @@ export function RegisterPage() {
           )}
 
           {error && (
-            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
-              {error}
-            </p>
+            <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5 space-y-1.5">
+              <p>{error}</p>
+              {existingEmailConflict && (
+                <p className="text-xs">
+                  <Link
+                    to={role === 'veterinarian' ? '/login?intent=vet-onboarding' : '/login'}
+                    className="font-semibold text-teal-800 underline hover:text-teal-900"
+                  >
+                    {role === 'veterinarian'
+                      ? 'Sign in and request Veterinarian onboarding →'
+                      : 'Sign in with this email →'}
+                  </Link>
+                </p>
+              )}
+            </div>
           )}
 
           <button

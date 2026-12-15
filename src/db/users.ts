@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 import {
   DatabaseConfigurationError,
   DatabaseConnectionError,
@@ -12,6 +12,7 @@ import {
   notifications,
   pets,
   platformAuditLogs,
+  roleChangeRequests,
   species,
   userAccountHistory,
   users,
@@ -27,6 +28,51 @@ export class AdminGuardError extends Error {
   constructor(message: string, statusCode = 409) {
     super(message);
     this.name = 'AdminGuardError';
+    this.statusCode = statusCode;
+  }
+}
+
+export class RoleSelectionRequiredError extends Error {
+  readonly statusCode = 400;
+  readonly code = 'ROLE_SELECTION_REQUIRED';
+  constructor(
+    message = 'Please select your account role (Pet Owner, Veterinarian, or Pet Business) to complete registration.',
+  ) {
+    super(message);
+    this.name = 'RoleSelectionRequiredError';
+  }
+}
+
+export class ExistingAccountRoleConflictError extends Error {
+  readonly statusCode = 409;
+  readonly code = 'ROLE_CONFLICT_EXISTING_ACCOUNT';
+  readonly existingRole: UserRole;
+  readonly requestedRole: PublicRegistrableRole;
+  constructor(existingRole: UserRole, requestedRole: PublicRegistrableRole) {
+    const roleLabelMap: Record<UserRole, string> = {
+      pet_owner: 'Pet Owner',
+      veterinarian: 'Veterinarian',
+      business_owner: 'Pet Business',
+      admin: 'Administrator',
+    };
+    super(
+      `An account with this email already exists as a ${roleLabelMap[existingRole]}. Sign in to keep your existing account intact${
+        existingRole === 'pet_owner' && requestedRole === 'veterinarian'
+          ? ', or submit a Veterinarian Onboarding Request from Account Settings.'
+          : '.'
+      }`,
+    );
+    this.name = 'ExistingAccountRoleConflictError';
+    this.existingRole = existingRole;
+    this.requestedRole = requestedRole;
+  }
+}
+
+export class RoleChangeRequestError extends Error {
+  readonly statusCode: number;
+  constructor(message: string, statusCode = 400) {
+    super(message);
+    this.name = 'RoleChangeRequestError';
     this.statusCode = statusCode;
   }
 }
@@ -48,6 +94,76 @@ export function isConfiguredAdminEmail(email: string | undefined | null): boolea
 
 export type PublicRegistrableRole = 'pet_owner' | 'veterinarian' | 'business_owner';
 
+const ROLE_ORDER: UserRole[] = ['pet_owner', 'veterinarian', 'business_owner', 'admin'];
+const VALID_ROLES = new Set<UserRole>(ROLE_ORDER);
+
+export function mergeApprovedRoles(
+  rawExisting: unknown,
+  currentRole: UserRole,
+  extraRoles: UserRole[] = [],
+  allowAdminGrant = false,
+): UserRole[] {
+  const existingArr = Array.isArray(rawExisting) ? rawExisting : [];
+  const hasAdminAlready =
+    currentRole === 'admin' || existingArr.includes('admin') || allowAdminGrant;
+  const collected = new Set<UserRole>();
+
+  for (const r of [...existingArr, currentRole, ...extraRoles]) {
+    if (typeof r === 'string' && VALID_ROLES.has(r as UserRole)) {
+      const roleVal = r as UserRole;
+      if (roleVal === 'admin' && !hasAdminAlready) continue;
+      collected.add(roleVal);
+    }
+  }
+
+  return ROLE_ORDER.filter((r) => collected.has(r));
+}
+
+export async function getEffectiveApprovedRolesForUser(
+  user: UserRecord,
+): Promise<UserRole[]> {
+  let approvedRequestRoles: UserRole[] = [];
+  try {
+    const approvedRequests = await db
+      .select({
+        currentRole: roleChangeRequests.currentRole,
+        requestedRole: roleChangeRequests.requestedRole,
+      })
+      .from(roleChangeRequests)
+      .where(
+        and(
+          eq(roleChangeRequests.userId, user.id),
+          eq(roleChangeRequests.status, 'approved'),
+        ),
+      );
+    for (const r of approvedRequests) {
+      if (r.currentRole && r.currentRole !== 'admin') {
+        approvedRequestRoles.push(r.currentRole);
+      }
+      if (r.requestedRole && r.requestedRole !== 'admin') {
+        approvedRequestRoles.push(r.requestedRole);
+      }
+    }
+  } catch {
+    approvedRequestRoles = [];
+  }
+
+  return mergeApprovedRoles(user.approvedRoles, user.role, approvedRequestRoles);
+}
+
+export function normalizePublicRegistrableRole(
+  rawRole: string | undefined | null,
+): PublicRegistrableRole | 'admin' | 'invalid' | undefined {
+  if (rawRole === undefined || rawRole === null) return undefined;
+  const normalized = rawRole.trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (normalized === 'admin' || normalized === 'administrator') return 'admin';
+  if (normalized === 'owner' || normalized === 'pet_owner') return 'pet_owner';
+  if (normalized === 'veterinarian' || normalized === 'vet') return 'veterinarian';
+  if (normalized === 'business' || normalized === 'business_owner') return 'business_owner';
+  return 'invalid';
+}
+
 export interface SyncUserInput {
   firebaseUid: string;
   email: string;
@@ -55,6 +171,8 @@ export interface SyncUserInput {
   fullName?: string;
   avatarUrl?: string;
   requestedRole?: PublicRegistrableRole;
+  mode?: 'register' | 'login';
+  requireExplicitRole?: boolean;
   phone?: string;
   clinicName?: string;
   clinicAddress?: string;
@@ -84,6 +202,32 @@ export async function getUserByFirebaseUid(firebaseUid: string): Promise<UserRec
   }
 }
 
+async function notifyActiveAdmins(params: {
+  title: string;
+  message: string;
+  category: string;
+  actionUrl: string;
+}) {
+  try {
+    const adminRows = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.role, 'admin'), eq(users.accountStatus, 'active')));
+    for (const admin of adminRows) {
+      await db.insert(notifications).values({
+        userId: admin.id,
+        title: params.title.slice(0, 140),
+        message: params.message.slice(0, 500),
+        category: params.category.slice(0, 60),
+        isRead: false,
+        actionUrl: params.actionUrl,
+      });
+    }
+  } catch (err) {
+    console.error('Non-fatal admin notification failure:', err);
+  }
+}
+
 export async function syncAuthenticatedUser(input: SyncUserInput) {
   try {
     const normalizedEmail = input.email.trim().toLowerCase();
@@ -93,6 +237,10 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
     const existing = await getUserByFirebaseUid(input.firebaseUid);
 
     if (!existing) {
+      if (!isConfiguredAdmin && !input.requestedRole && input.requireExplicitRole) {
+        throw new RoleSelectionRequiredError();
+      }
+
       const assignedRole: UserRole = isConfiguredAdmin
         ? 'admin'
         : input.requestedRole ?? 'pet_owner';
@@ -106,6 +254,7 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
           phone: input.phone?.trim() || null,
           avatarUrl: input.avatarUrl || null,
           role: assignedRole,
+          approvedRoles: [assignedRole],
           emailVerified: input.emailVerified,
           accountStatus: 'active',
         })
@@ -192,13 +341,38 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
         title: 'Welcome to PetOo',
         message:
           assignedRole === 'pet_owner'
-            ? 'Your PetOo account is ready. Phase 2 pet profiles and care tools are queued next.'
+            ? 'Your PetOo account is ready. Add your companion profiles and build Smart Care routines.'
             : assignedRole === 'admin'
               ? 'Administrator console access is active.'
-              : 'Your partner profile is saved and queued for administrator verification.',
+              : assignedRole === 'veterinarian'
+                ? 'Your Veterinarian Portal profile is saved with pending verification. Upload your license and clinic documents inside My Profile.'
+                : 'Your partner profile is saved and queued for administrator verification.',
         category: 'onboarding',
-        actionUrl: '/dashboard',
+        actionUrl:
+          assignedRole === 'veterinarian'
+            ? '/dashboard/vet'
+            : assignedRole === 'business_owner'
+              ? '/dashboard/business'
+              : assignedRole === 'admin'
+                ? '/dashboard/admin'
+                : '/dashboard/owner',
       });
+
+      if (assignedRole === 'veterinarian') {
+        await notifyActiveAdmins({
+          title: 'New Veterinarian Verification Pending',
+          message: `${user.fullName} (${user.email}) registered as a Veterinarian and is awaiting credential verification.`,
+          category: 'vet_verification',
+          actionUrl: '/dashboard/admin',
+        });
+      } else if (assignedRole === 'business_owner') {
+        await notifyActiveAdmins({
+          title: 'New Pet Business Verification Pending',
+          message: `${user.fullName} (${user.email}) registered a Pet Business and is awaiting verification.`,
+          category: 'business_verification',
+          actionUrl: '/dashboard/admin',
+        });
+      }
 
       const emailMatches = await db
         .select()
@@ -216,6 +390,16 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
       return await getUserWithRoleDetails(user.firebaseUid);
     }
 
+    // Existing account protection: NEVER silently switch an existing account's role on public registration
+    if (
+      input.mode === 'register' &&
+      input.requestedRole &&
+      input.requestedRole !== existing.role &&
+      !isConfiguredAdmin
+    ) {
+      throw new ExistingAccountRoleConflictError(existing.role, input.requestedRole);
+    }
+
     const emailMatches = await db
       .select()
       .from(businessStaff)
@@ -229,12 +413,18 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
       }
     }
 
+    const existingApprovedRoles = await getEffectiveApprovedRolesForUser(existing);
+    const shouldGrantEnvAdmin = isConfiguredAdmin && !existingApprovedRoles.includes('admin');
+    const nextApprovedRoles = shouldGrantEnvAdmin
+      ? mergeApprovedRoles(existingApprovedRoles, 'admin', [], true)
+      : existingApprovedRoles;
+
     const updated = await db
       .update(users)
       .set({
         email: input.email,
         emailVerified: input.emailVerified,
-        ...(isConfiguredAdmin && existing.role !== 'admin' ? { role: 'admin' as UserRole } : {}),
+        ...(shouldGrantEnvAdmin ? { role: 'admin' as UserRole, approvedRoles: nextApprovedRoles } : {}),
         ...(input.avatarUrl && !existing.avatarUrl ? { avatarUrl: input.avatarUrl } : {}),
         updatedAt: new Date(),
       })
@@ -243,7 +433,12 @@ export async function syncAuthenticatedUser(input: SyncUserInput) {
 
     return await getUserWithRoleDetails(updated[0].firebaseUid);
   } catch (error) {
-    if (error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError) {
+    if (
+      error instanceof DatabaseConfigurationError ||
+      error instanceof DatabaseConnectionError ||
+      error instanceof RoleSelectionRequiredError ||
+      error instanceof ExistingAccountRoleConflictError
+    ) {
       throw error;
     }
     console.error('Database user sync failed:', error);
@@ -256,29 +451,54 @@ export async function getUserWithRoleDetails(firebaseUid: string) {
     const user = await getUserByFirebaseUid(firebaseUid);
     if (!user) return null;
 
+    const effectiveApprovedRoles = await getEffectiveApprovedRolesForUser(user);
+    const userWithApprovedRoles: UserRecord = {
+      ...user,
+      approvedRoles: effectiveApprovedRoles,
+    };
+
     let veterinarianProfile = null;
     let businessProfile = null;
 
-    if (user.role === 'veterinarian') {
-      const vetRows = await db
+    if (user.role === 'veterinarian' || effectiveApprovedRoles.includes('veterinarian')) {
+      const vpRows = await db
         .select({
-          id: veterinarians.id,
-          licenseNumber: veterinarians.licenseNumber,
-          specialization: veterinarians.specialization,
-          yearsExperience: veterinarians.yearsExperience,
-          bio: veterinarians.bio,
-          verificationStatus: veterinarians.verificationStatus,
-          clinicName: clinics.name,
-          clinicCity: clinics.city,
+          id: veterinarianProfiles.id,
+          licenseNumber: veterinarianProfiles.licenseNumber,
+          specialization: veterinarianProfiles.specialization,
+          yearsExperience: veterinarianProfiles.yearsExperience,
+          bio: veterinarianProfiles.bio,
+          verificationStatus: veterinarianProfiles.verificationStatus,
+          clinicName: veterinarianProfiles.clinicName,
+          clinicCity: veterinarianProfiles.city,
         })
-        .from(veterinarians)
-        .leftJoin(clinics, eq(veterinarians.clinicId, clinics.id))
-        .where(eq(veterinarians.userId, user.id))
+        .from(veterinarianProfiles)
+        .where(eq(veterinarianProfiles.firebaseUid, user.firebaseUid))
         .limit(1);
-      veterinarianProfile = vetRows[0] ?? null;
+
+      if (vpRows[0]) {
+        veterinarianProfile = vpRows[0];
+      } else {
+        const vetRows = await db
+          .select({
+            id: veterinarians.id,
+            licenseNumber: veterinarians.licenseNumber,
+            specialization: veterinarians.specialization,
+            yearsExperience: veterinarians.yearsExperience,
+            bio: veterinarians.bio,
+            verificationStatus: veterinarians.verificationStatus,
+            clinicName: clinics.name,
+            clinicCity: clinics.city,
+          })
+          .from(veterinarians)
+          .leftJoin(clinics, eq(veterinarians.clinicId, clinics.id))
+          .where(eq(veterinarians.userId, user.id))
+          .limit(1);
+        veterinarianProfile = vetRows[0] ?? null;
+      }
     }
 
-    if (user.role === 'business_owner') {
+    if (user.role === 'business_owner' || effectiveApprovedRoles.includes('business_owner')) {
       const bizRows = await db
         .select()
         .from(businesses)
@@ -319,18 +539,27 @@ export async function getUserWithRoleDetails(firebaseUid: string) {
       }
     }
 
-    const userNotifications = await db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.userId, user.id))
-      .orderBy(desc(notifications.createdAt))
-      .limit(10);
+    const [roleRequestRows, userNotifications] = await Promise.all([
+      db
+        .select()
+        .from(roleChangeRequests)
+        .where(eq(roleChangeRequests.userId, user.id))
+        .orderBy(desc(roleChangeRequests.createdAt))
+        .limit(1),
+      db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.userId, user.id))
+        .orderBy(desc(notifications.createdAt))
+        .limit(10),
+    ]);
 
     return {
-      user,
+      user: userWithApprovedRoles,
       veterinarianProfile,
       businessProfile,
       businessStaffMembership,
+      pendingVetRoleRequest: roleRequestRows[0] ?? null,
       notifications: userNotifications,
     };
   } catch (error) {
@@ -598,10 +827,30 @@ export async function adminUpdateUserRoleAndStatus(
       }
     }
 
+    const currentApproved = await getEffectiveApprovedRolesForUser(current);
+    let nextApprovedRoles = currentApproved;
+    if (updates.role) {
+      if (current.role === 'admin' && updates.role !== 'admin') {
+        nextApprovedRoles = currentApproved.filter((r) => r !== 'admin');
+        if (!nextApprovedRoles.includes(updates.role)) {
+          nextApprovedRoles = mergeApprovedRoles(nextApprovedRoles, updates.role);
+        }
+      } else {
+        nextApprovedRoles = mergeApprovedRoles(
+          currentApproved,
+          updates.role,
+          [],
+          updates.role === 'admin',
+        );
+      }
+    }
+
     const rows = await db
       .update(users)
       .set({
-        ...(updates.role ? { role: updates.role } : {}),
+        ...(updates.role
+          ? { role: updates.role, approvedRoles: nextApprovedRoles }
+          : {}),
         ...(updates.accountStatus ? { accountStatus: updates.accountStatus } : {}),
         updatedAt: new Date(),
       })
@@ -786,4 +1035,439 @@ export async function adminCreateSpecies(input: {
       cause: error,
     });
   }
+}
+
+export async function submitVeterinarianRoleRequest(
+  user: UserRecord,
+  input: {
+    fullName: string;
+    phone?: string | null;
+    qualification?: string | null;
+    specialization: string;
+    yearsExperience: number;
+    licenseNumber: string;
+    clinicName: string;
+    clinicAddress?: string | null;
+    city?: string | null;
+    bio?: string | null;
+  },
+) {
+  if (user.accountStatus === 'suspended') {
+    throw new RoleChangeRequestError('Your account is suspended and cannot request role changes.', 403);
+  }
+  const effectiveApproved = await getEffectiveApprovedRolesForUser(user);
+  if (user.role === 'veterinarian' || effectiveApproved.includes('veterinarian')) {
+    throw new RoleChangeRequestError('Your account already has approved Veterinarian Portal access.', 409);
+  }
+  if (user.role === 'admin') {
+    throw new RoleChangeRequestError('Administrator accounts cannot request a role downgrade here.', 403);
+  }
+
+  const existingPending = await db
+    .select()
+    .from(roleChangeRequests)
+    .where(and(eq(roleChangeRequests.userId, user.id), eq(roleChangeRequests.status, 'pending')))
+    .limit(1);
+
+  const safeYears = Math.max(0, Math.min(80, Math.floor(input.yearsExperience)));
+  let savedRequest;
+
+  if (existingPending[0]) {
+    const updated = await db
+      .update(roleChangeRequests)
+      .set({
+        fullName: input.fullName.trim(),
+        phone: input.phone?.trim() || null,
+        qualification: input.qualification?.trim() || null,
+        specialization: input.specialization.trim(),
+        yearsExperience: safeYears,
+        licenseNumber: input.licenseNumber.trim(),
+        clinicName: input.clinicName.trim(),
+        clinicAddress: input.clinicAddress?.trim() || null,
+        city: input.city?.trim() || null,
+        bio: input.bio?.trim() || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(roleChangeRequests.id, existingPending[0].id))
+      .returning();
+    savedRequest = updated[0];
+  } else {
+    const inserted = await db
+      .insert(roleChangeRequests)
+      .values({
+        userId: user.id,
+        firebaseUid: user.firebaseUid,
+        currentRole: user.role,
+        requestedRole: 'veterinarian',
+        fullName: input.fullName.trim(),
+        email: user.email,
+        phone: input.phone?.trim() || user.phone || null,
+        qualification: input.qualification?.trim() || null,
+        specialization: input.specialization.trim(),
+        yearsExperience: safeYears,
+        licenseNumber: input.licenseNumber.trim(),
+        clinicName: input.clinicName.trim(),
+        clinicAddress: input.clinicAddress?.trim() || null,
+        city: input.city?.trim() || null,
+        bio: input.bio?.trim() || null,
+        status: 'pending',
+      })
+      .returning();
+    savedRequest = inserted[0];
+  }
+
+  await db.insert(platformAuditLogs).values({
+    actorUserId: user.id,
+    actorFirebaseUid: user.firebaseUid,
+    actorRole: user.role,
+    action: 'vet_role_change_requested',
+    affectedEntity: 'role_change_request',
+    entityId: savedRequest.id,
+    summary: `${user.fullName} (${user.email}) submitted a Veterinarian onboarding & role-change request (License: ${input.licenseNumber.trim()}).`,
+    metadata: {
+      currentRole: user.role,
+      requestedRole: 'veterinarian',
+      clinicName: input.clinicName.trim(),
+    },
+  });
+
+  await notifyActiveAdmins({
+    title: 'Veterinarian Role-Change Request Submitted',
+    message: `${user.fullName} (${user.email}) applied to transition from ${user.role} to Veterinarian.`,
+    category: 'vet_verification',
+    actionUrl: '/dashboard/admin',
+  });
+
+  return savedRequest;
+}
+
+export async function listVeterinarianRoleRequestsForAdmin() {
+  return db
+    .select()
+    .from(roleChangeRequests)
+    .orderBy(desc(roleChangeRequests.createdAt));
+}
+
+export async function reviewVeterinarianRoleRequest(params: {
+  requestId: string;
+  adminUser: UserRecord;
+  decision: 'approve_pending_docs' | 'approve_verified' | 'reject';
+  reviewNotes?: string | null;
+  traceRequestId?: string | null;
+}) {
+  const existingRows = await db
+    .select()
+    .from(roleChangeRequests)
+    .where(eq(roleChangeRequests.id, params.requestId))
+    .limit(1);
+
+  const reqRecord = existingRows[0];
+  if (!reqRecord) {
+    return null;
+  }
+
+  if (reqRecord.status !== 'pending') {
+    throw new RoleChangeRequestError('This role-change request has already been reviewed.', 409);
+  }
+
+  const targetUserRows = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, reqRecord.userId))
+    .limit(1);
+  const targetUser = targetUserRows[0];
+  if (!targetUser) {
+    throw new RoleChangeRequestError('Target user account no longer exists.', 404);
+  }
+
+  const trimmedNotes = params.reviewNotes?.trim() || null;
+
+  if (params.decision === 'reject') {
+    const rejectedRows = await db
+      .update(roleChangeRequests)
+      .set({
+        status: 'rejected',
+        reviewNotes: trimmedNotes || 'Veterinary credentials did not meet approval requirements.',
+        reviewedByAdminUid: params.adminUser.firebaseUid,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(roleChangeRequests.id, reqRecord.id))
+      .returning();
+
+    await db.insert(notifications).values({
+      userId: targetUser.id,
+      title: 'Veterinarian Role Request Declined',
+      message:
+        trimmedNotes ||
+        'Your request to transition to a Veterinarian account was declined. Your existing Pet Owner account remains active.',
+      category: 'verification',
+      actionUrl: '/dashboard/owner/settings',
+    });
+
+    await db.insert(platformAuditLogs).values({
+      actorUserId: params.adminUser.id,
+      actorFirebaseUid: params.adminUser.firebaseUid,
+      actorRole: 'admin',
+      action: 'vet_role_change_rejected',
+      affectedEntity: 'role_change_request',
+      entityId: reqRecord.id,
+      summary: `Rejected Veterinarian role-change request for ${targetUser.email}.`,
+      requestId: params.traceRequestId ?? null,
+    });
+
+    return { request: rejectedRows[0], user: targetUser, vetProfile: null };
+  }
+
+  if (targetUser.role === 'admin') {
+    throw new RoleChangeRequestError('Cannot overwrite an active administrator role.', 409);
+  }
+
+  const nextVerificationStatus =
+    params.decision === 'approve_verified' ? 'verified' : 'pending';
+
+  const existingApprovedRoles = await getEffectiveApprovedRolesForUser(targetUser);
+  const nextApprovedRoles = mergeApprovedRoles(
+    existingApprovedRoles,
+    'veterinarian',
+    [targetUser.role, reqRecord.currentRole],
+  );
+
+  const updatedUsers = await db
+    .update(users)
+    .set({
+      role: 'veterinarian',
+      approvedRoles: nextApprovedRoles,
+      fullName: reqRecord.fullName || targetUser.fullName,
+      phone: reqRecord.phone ?? targetUser.phone,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, targetUser.id))
+    .returning();
+  const updatedUser = {
+    ...updatedUsers[0],
+    approvedRoles: nextApprovedRoles,
+  };
+
+  let clinicId: string | null = null;
+  if (reqRecord.clinicName.trim()) {
+    const clinicRows = await db
+      .insert(clinics)
+      .values({
+        name: reqRecord.clinicName.trim(),
+        address: reqRecord.clinicAddress ?? null,
+        city: reqRecord.city ?? null,
+        phone: reqRecord.phone ?? null,
+        email: reqRecord.email,
+        licenseNumber: reqRecord.licenseNumber,
+        verificationStatus: nextVerificationStatus,
+      })
+      .returning();
+    clinicId = clinicRows[0]?.id ?? null;
+  }
+
+  const existingVetRows = await db
+    .select()
+    .from(veterinarians)
+    .where(eq(veterinarians.userId, targetUser.id))
+    .limit(1);
+
+  let vetId = existingVetRows[0]?.id ?? null;
+  if (!vetId) {
+    const insertedVet = await db
+      .insert(veterinarians)
+      .values({
+        userId: targetUser.id,
+        clinicId,
+        licenseNumber: reqRecord.licenseNumber,
+        specialization: reqRecord.specialization,
+        yearsExperience: reqRecord.yearsExperience,
+        bio: reqRecord.bio ?? null,
+        verificationStatus: nextVerificationStatus,
+        verifiedAt: nextVerificationStatus === 'verified' ? new Date() : null,
+      })
+      .returning();
+    vetId = insertedVet[0]?.id ?? null;
+  } else {
+    await db
+      .update(veterinarians)
+      .set({
+        clinicId: clinicId ?? existingVetRows[0].clinicId,
+        licenseNumber: reqRecord.licenseNumber,
+        specialization: reqRecord.specialization,
+        yearsExperience: reqRecord.yearsExperience,
+        bio: reqRecord.bio ?? null,
+        verificationStatus: nextVerificationStatus,
+        verifiedAt: nextVerificationStatus === 'verified' ? new Date() : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(veterinarians.id, vetId));
+  }
+
+  const existingVpRows = await db
+    .select()
+    .from(veterinarianProfiles)
+    .where(
+      or(
+        eq(veterinarianProfiles.firebaseUid, targetUser.firebaseUid),
+        eq(veterinarianProfiles.userId, targetUser.id),
+      ),
+    )
+    .limit(1);
+
+  let vetProfile;
+  if (!existingVpRows[0]) {
+    const insertedVp = await db
+      .insert(veterinarianProfiles)
+      .values({
+        userId: targetUser.id,
+        veterinarianId: vetId,
+        firebaseUid: targetUser.firebaseUid,
+        fullName: updatedUser.fullName,
+        email: updatedUser.email,
+        phone: updatedUser.phone,
+        qualification: reqRecord.qualification ?? null,
+        specialization: reqRecord.specialization,
+        yearsExperience: reqRecord.yearsExperience,
+        licenseNumber: reqRecord.licenseNumber,
+        clinicName: reqRecord.clinicName,
+        clinicAddress: reqRecord.clinicAddress ?? null,
+        city: reqRecord.city ?? null,
+        bio: reqRecord.bio ?? null,
+        verificationStatus: nextVerificationStatus,
+        verifiedByAdminUid: nextVerificationStatus === 'verified' ? params.adminUser.firebaseUid : null,
+        verifiedAt: nextVerificationStatus === 'verified' ? new Date() : null,
+      })
+      .returning();
+    vetProfile = insertedVp[0];
+  } else {
+    const updatedVp = await db
+      .update(veterinarianProfiles)
+      .set({
+        veterinarianId: vetId,
+        fullName: updatedUser.fullName,
+        phone: updatedUser.phone,
+        qualification: reqRecord.qualification ?? null,
+        specialization: reqRecord.specialization,
+        yearsExperience: reqRecord.yearsExperience,
+        licenseNumber: reqRecord.licenseNumber,
+        clinicName: reqRecord.clinicName,
+        clinicAddress: reqRecord.clinicAddress ?? null,
+        city: reqRecord.city ?? null,
+        bio: reqRecord.bio ?? null,
+        verificationStatus: nextVerificationStatus,
+        rejectionReason: null,
+        infoRequestedReason: null,
+        reverificationRequired: false,
+        verifiedByAdminUid: nextVerificationStatus === 'verified' ? params.adminUser.firebaseUid : null,
+        verifiedAt: nextVerificationStatus === 'verified' ? new Date() : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(veterinarianProfiles.id, existingVpRows[0].id))
+      .returning();
+    vetProfile = updatedVp[0];
+  }
+
+  const approvedRows = await db
+    .update(roleChangeRequests)
+    .set({
+      status: 'approved',
+      reviewNotes: trimmedNotes,
+      reviewedByAdminUid: params.adminUser.firebaseUid,
+      reviewedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(roleChangeRequests.id, reqRecord.id))
+    .returning();
+
+  await db.insert(userAccountHistory).values({
+    targetUserId: targetUser.id,
+    actorUserId: params.adminUser.id,
+    actorFirebaseUid: params.adminUser.firebaseUid,
+    actorRole: 'admin',
+    previousRole: targetUser.role,
+    newRole: 'veterinarian',
+    previousStatus: targetUser.accountStatus,
+    newStatus: updatedUser.accountStatus,
+    reason:
+      trimmedNotes ||
+      `Approved Veterinarian role-change request (${nextVerificationStatus})`,
+    requestId: params.traceRequestId ?? null,
+  });
+
+  await db.insert(platformAuditLogs).values({
+    actorUserId: params.adminUser.id,
+    actorFirebaseUid: params.adminUser.firebaseUid,
+    actorRole: 'admin',
+    action: 'vet_role_change_approved',
+    affectedEntity: 'role_change_request',
+    entityId: reqRecord.id,
+    summary: `Approved Veterinarian role transition for ${updatedUser.email} (verification: ${nextVerificationStatus}).`,
+    requestId: params.traceRequestId ?? null,
+  });
+
+  await db.insert(notifications).values({
+    userId: targetUser.id,
+    title:
+      nextVerificationStatus === 'verified'
+        ? 'Veterinarian Portal Access Activated'
+        : 'Veterinarian Role Approved — Verification Pending',
+    message:
+      nextVerificationStatus === 'verified'
+        ? 'Your Veterinarian onboarding request has been approved and verified. Open the Veterinarian Portal or switch workspaces anytime.'
+        : 'Your account now has Veterinarian Portal access (pending credential verification). Upload your documents inside My Profile while keeping your Pet Owner records intact.',
+    category: 'verification',
+    actionUrl: '/dashboard/vet',
+  });
+
+  return { request: approvedRows[0], user: updatedUser, vetProfile };
+}
+
+export async function switchUserActiveRole(
+  user: UserRecord,
+  targetRole: UserRole,
+  traceRequestId?: string | null,
+) {
+  if (user.accountStatus === 'suspended') {
+    throw new RoleChangeRequestError('Your account is suspended.', 403);
+  }
+
+  const effectiveApprovedRoles = await getEffectiveApprovedRolesForUser(user);
+  if (!effectiveApprovedRoles.includes(targetRole)) {
+    throw new RoleChangeRequestError(
+      'You do not have approved access to switch to this workspace role.',
+      403,
+    );
+  }
+
+  if (user.role !== targetRole || JSON.stringify(user.approvedRoles ?? []) !== JSON.stringify(effectiveApprovedRoles)) {
+    await db
+      .update(users)
+      .set({
+        role: targetRole,
+        approvedRoles: effectiveApprovedRoles,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.id));
+
+    if (user.role !== targetRole) {
+      await db.insert(platformAuditLogs).values({
+        actorUserId: user.id,
+        actorFirebaseUid: user.firebaseUid,
+        actorRole: targetRole,
+        action: 'workspace_role_switched',
+        affectedEntity: 'user',
+        entityId: user.id,
+        summary: `Switched active workspace from ${user.role} to ${targetRole}.`,
+        requestId: traceRequestId ?? null,
+        metadata: {
+          previousRole: user.role,
+          newRole: targetRole,
+          approvedRoles: effectiveApprovedRoles,
+        },
+      });
+    }
+  }
+
+  return await getUserWithRoleDetails(user.firebaseUid);
 }

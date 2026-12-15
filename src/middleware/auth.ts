@@ -7,6 +7,7 @@ import {
 } from '../db/index.ts';
 import type { UserRecord, UserRole } from '../db/schema.ts';
 import {
+  getEffectiveApprovedRolesForUser,
   getUserByFirebaseUid,
   isConfiguredAdminEmail,
   syncAuthenticatedUser,
@@ -91,12 +92,15 @@ export const requireRole = (allowedRoles: UserRole[]) => {
         });
         dbUser = synced?.user ?? null;
       } else if (dbUser && isEnvAdminEmail && dbUser.role !== 'admin') {
-        const synced = await syncAuthenticatedUser({
-          firebaseUid: req.user.uid,
-          email: req.user.email ?? dbUser.email,
-          emailVerified: true,
-        });
-        dbUser = synced?.user ?? dbUser;
+        const effectiveRoles = await getEffectiveApprovedRolesForUser(dbUser);
+        if (!effectiveRoles.includes('admin')) {
+          const synced = await syncAuthenticatedUser({
+            firebaseUid: req.user.uid,
+            email: req.user.email ?? dbUser.email,
+            emailVerified: true,
+          });
+          dbUser = synced?.user ?? dbUser;
+        }
       }
 
       if (!dbUser) {

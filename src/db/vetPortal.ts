@@ -367,7 +367,7 @@ async function serializeVetProfile(
 // ============================================================================
 
 export async function getVetPortalMe(decodedToken: DecodedIdToken) {
-  const user = await ensureVetUserForPortal(decodedToken, true);
+  const user = await ensureVetUserForPortal(decodedToken, false);
   const vetProfile = await getOrProvisionVetProfile(user);
   return {
     user,
@@ -396,7 +396,7 @@ export async function upsertVetOnboardingProfile(
   decodedToken: DecodedIdToken,
   input: VetOnboardingInput,
 ) {
-  const user = await ensureVetUserForPortal(decodedToken, true);
+  const user = await ensureVetUserForPortal(decodedToken, false);
   const existing = await getOrProvisionVetProfile(user);
 
   const normalizedIncomingLicense = input.licenseNumber.trim();

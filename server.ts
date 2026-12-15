@@ -24,11 +24,20 @@ import {
   adminVerifyBusiness,
   adminVerifyVeterinarian,
   createContactInquiry,
+  ExistingAccountRoleConflictError,
   getActiveSpeciesList,
   getDashboardOverview,
   getUserWithRoleDetails,
+  isConfiguredAdminEmail,
   listAllUsersForAdmin,
   listVerificationQueuesForAdmin,
+  listVeterinarianRoleRequestsForAdmin,
+  normalizePublicRegistrableRole,
+  reviewVeterinarianRoleRequest,
+  RoleChangeRequestError,
+  RoleSelectionRequiredError,
+  submitVeterinarianRoleRequest,
+  switchUserActiveRole,
   syncAuthenticatedUser,
   updateOwnProfile,
   updatePartnerDetails,
@@ -106,7 +115,7 @@ import {
   isMockDbActive,
   verifyDatabaseConnection,
 } from './src/db/index.ts';
-import { ensureDatabaseSchema } from './src/db/bootstrap.ts';
+import { ensureDatabaseSchema, getSchemaBootstrapStatus } from './src/db/bootstrap.ts';
 import {
   AiAuthorizationError,
   AiNotFoundError,
@@ -261,6 +270,7 @@ app.get('/api/health', async (_req, res) => {
     checkStorageConnectivity(),
   ]);
 
+  const schemaStatus = getSchemaBootstrapStatus();
   const healthy = database.connected && storage.connected;
   res.status(healthy ? 200 : 503).json({
     status: healthy ? 'ok' : 'degraded',
@@ -272,6 +282,8 @@ app.get('/api/health', async (_req, res) => {
       configured: database.configured,
       connected: database.connected,
       sslEnabled: database.sslEnabled,
+      schemaVerified: schemaStatus.verified,
+      ...(schemaStatus.error ? { schemaError: schemaStatus.error } : {}),
       ...(database.error ? { error: database.error } : {}),
     },
     storage: {
@@ -334,12 +346,19 @@ app.post('/api/contact', publicWriteRateLimiter, async (req, res) => {
 const syncSchema = z.object({
   fullName: z.string().trim().min(1).max(120).optional(),
   requestedRole: z.string().trim().optional(),
+  mode: z.enum(['register', 'login']).optional(),
   phone: z.string().trim().max(40).optional(),
   clinicName: z.string().trim().max(150).optional(),
   clinicAddress: z.string().trim().max(300).optional(),
   licenseNumber: z.string().trim().max(80).optional(),
   qualification: z.string().trim().max(180).optional(),
-  yearsExperience: z.number().int().min(0).max(80).optional(),
+  yearsExperience: z.coerce
+    .number()
+    .finite()
+    .min(0)
+    .max(80)
+    .transform((n) => Math.round(n))
+    .optional(),
   specialization: z.string().trim().max(120).optional(),
   businessName: z.string().trim().max(150).optional(),
   businessType: z.string().trim().max(100).optional(),
@@ -353,17 +372,20 @@ app.post('/api/auth/sync', authRateLimiter, requireAuth, async (req: AuthRequest
     return;
   }
 
-  const requestedRole = parsed.data.requestedRole;
-  if (requestedRole === 'admin') {
+  const normalizedRole = normalizePublicRegistrableRole(parsed.data.requestedRole);
+  if (normalizedRole === 'admin') {
     res.status(403).json({
       error: 'Administrator privileges cannot be granted through public registration.',
+      code: 'FORBIDDEN_ADMIN_REGISTRATION',
     });
     return;
   }
 
-  const allowedPublicRoles = new Set(['pet_owner', 'veterinarian', 'business_owner']);
-  if (requestedRole && !allowedPublicRoles.has(requestedRole)) {
-    res.status(400).json({ error: 'Selected account role is invalid.' });
+  if (normalizedRole === 'invalid') {
+    res.status(400).json({
+      error: 'Selected account role is invalid.',
+      code: 'INVALID_ROLE',
+    });
     return;
   }
 
@@ -375,7 +397,9 @@ app.post('/api/auth/sync', authRateLimiter, requireAuth, async (req: AuthRequest
       emailVerified: Boolean(decoded.email_verified),
       fullName: parsed.data.fullName ?? (decoded.name as string | undefined),
       avatarUrl: decoded.picture,
-      requestedRole: requestedRole as 'pet_owner' | 'veterinarian' | 'business_owner' | undefined,
+      requestedRole: normalizedRole,
+      mode: parsed.data.mode,
+      requireExplicitRole: true,
       phone: parsed.data.phone,
       clinicName: parsed.data.clinicName,
       clinicAddress: parsed.data.clinicAddress,
@@ -390,6 +414,19 @@ app.post('/api/auth/sync', authRateLimiter, requireAuth, async (req: AuthRequest
 
     res.json(profile);
   } catch (error) {
+    if (error instanceof RoleSelectionRequiredError) {
+      res.status(400).json({ error: error.message, code: error.code });
+      return;
+    }
+    if (error instanceof ExistingAccountRoleConflictError) {
+      res.status(409).json({
+        error: error.message,
+        code: error.code,
+        existingRole: error.existingRole,
+        requestedRole: error.requestedRole,
+      });
+      return;
+    }
     const status =
       error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError
         ? 503
@@ -404,15 +441,32 @@ app.get('/api/auth/me', authRateLimiter, requireAuth, async (req: AuthRequest, r
   try {
     const decoded = req.user!;
     let profile = await getUserWithRoleDetails(decoded.uid);
+    const isEnvAdmin = Boolean(decoded.email_verified) && isConfiguredAdminEmail(decoded.email);
+
     if (!profile) {
-      profile = await syncAuthenticatedUser({
-        firebaseUid: decoded.uid,
-        email: decoded.email ?? '',
-        emailVerified: Boolean(decoded.email_verified),
-        fullName: decoded.name as string | undefined,
-        avatarUrl: decoded.picture,
-      });
-    } else if (profile.user.emailVerified !== Boolean(decoded.email_verified)) {
+      if (isEnvAdmin) {
+        profile = await syncAuthenticatedUser({
+          firebaseUid: decoded.uid,
+          email: decoded.email ?? '',
+          emailVerified: Boolean(decoded.email_verified),
+          fullName: decoded.name as string | undefined,
+          avatarUrl: decoded.picture,
+        });
+      } else {
+        // Never silently create a default pet_owner account when profile is missing.
+        res.status(404).json({
+          error: 'Account setup is incomplete. Select your account role to continue.',
+          code: 'PROFILE_NOT_FOUND',
+          needsRegistration: true,
+        });
+        return;
+      }
+    } else if (
+      profile.user.emailVerified !== Boolean(decoded.email_verified) ||
+      (isEnvAdmin &&
+        profile.user.role !== 'admin' &&
+        !(profile.user.approvedRoles ?? []).includes('admin'))
+    ) {
       profile = await syncAuthenticatedUser({
         firebaseUid: decoded.uid,
         email: decoded.email ?? '',
@@ -426,6 +480,42 @@ app.get('/api/auth/me', authRateLimiter, requireAuth, async (req: AuthRequest, r
         ? 503
         : 500;
     res.status(status).json({ error: sanitizePublicErrorMessage(error, 'Unable to load profile') });
+  }
+});
+
+// Switch active workspace role among user's server-approved roles (cannot self-assign unapproved or admin roles)
+const switchRoleSchema = z.object({
+  role: z.enum(['pet_owner', 'veterinarian', 'business_owner', 'admin']),
+});
+
+app.post('/api/auth/switch-role', authRateLimiter, requireAuth, async (req: RequestWithContext, res) => {
+  const parsed = switchRoleSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid workspace role requested.' });
+    return;
+  }
+
+  try {
+    if (!req.dbUser) {
+      res.status(403).json({ error: 'User profile is not registered in the database.' });
+      return;
+    }
+    const updatedProfile = await switchUserActiveRole(
+      req.dbUser,
+      parsed.data.role,
+      req.requestId ?? null,
+    );
+    res.json(updatedProfile);
+  } catch (error) {
+    if (error instanceof RoleChangeRequestError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+    const status =
+      error instanceof DatabaseConfigurationError || error instanceof DatabaseConnectionError
+        ? 503
+        : 500;
+    res.status(status).json({ error: sanitizePublicErrorMessage(error, 'Unable to switch workspace role.') });
   }
 });
 
@@ -485,6 +575,49 @@ app.patch('/api/profile', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to update profile';
     res.status(500).json({ error: message });
+  }
+});
+
+// Existing non-veterinarian user requests Veterinarian onboarding / role transition (admin approval required)
+const vetRoleRequestSchema = z.object({
+  fullName: z.string().trim().min(2, 'Please provide your full professional name.').max(120),
+  phone: z.string().trim().max(40).nullable().optional(),
+  qualification: z.string().trim().max(180).nullable().optional(),
+  specialization: z.string().trim().min(2, 'Please specify your specialization.').max(120),
+  yearsExperience: z.coerce
+    .number()
+    .finite()
+    .min(0)
+    .max(80)
+    .transform((n) => Math.round(n)),
+  licenseNumber: z.string().trim().min(2, 'Please enter your veterinary license number.').max(80),
+  clinicName: z.string().trim().min(2, 'Please enter your clinic or workplace name.').max(150),
+  clinicAddress: z.string().trim().max(300).nullable().optional(),
+  city: z.string().trim().max(100).nullable().optional(),
+  bio: z.string().trim().max(1500).nullable().optional(),
+});
+
+app.post('/api/profile/veterinarian-request', requireAuth, async (req: AuthRequest, res) => {
+  if (!req.dbUser) {
+    res.status(403).json({ error: 'Please complete account registration before requesting a role change.' });
+    return;
+  }
+  const parsed = vetRoleRequestSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid veterinarian onboarding request.' });
+    return;
+  }
+  try {
+    const requestRecord = await submitVeterinarianRoleRequest(req.dbUser, parsed.data);
+    res.status(201).json({ request: requestRecord });
+  } catch (error) {
+    if (error instanceof RoleChangeRequestError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+    res.status(500).json({
+      error: sanitizePublicErrorMessage(error, 'Unable to submit veterinarian onboarding request.'),
+    });
   }
 });
 
@@ -2981,6 +3114,63 @@ app.get(
       res.json({ history });
     } catch (error) {
       handlePortalError(res, error);
+    }
+  },
+);
+
+// Admin review queue for existing users requesting Veterinarian onboarding / role transition
+app.get('/api/admin/vet-role-requests', requireAuth, requireRole(['admin']), async (_req, res) => {
+  try {
+    const requests = await listVeterinarianRoleRequestsForAdmin();
+    res.json({ requests });
+  } catch (error) {
+    res.status(500).json({
+      error: sanitizePublicErrorMessage(error, 'Unable to load veterinarian role-change requests.'),
+    });
+  }
+});
+
+const vetRoleRequestDecisionSchema = z.object({
+  decision: z.enum(['approve_pending_docs', 'approve_verified', 'reject']),
+  reviewNotes: z.string().trim().max(500).nullable().optional(),
+});
+
+app.patch(
+  '/api/admin/vet-role-requests/:id',
+  requireAuth,
+  requireRole(['admin']),
+  async (req: RequestWithContext, res) => {
+    const idCheck = uuidParamSchema.safeParse(req.params['id']);
+    if (!idCheck.success) {
+      res.status(400).json({ error: 'Invalid role-change request identifier.' });
+      return;
+    }
+    const parsed = vetRoleRequestDecisionSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid decision payload.' });
+      return;
+    }
+    try {
+      const result = await reviewVeterinarianRoleRequest({
+        requestId: idCheck.data,
+        adminUser: req.dbUser!,
+        decision: parsed.data.decision,
+        reviewNotes: parsed.data.reviewNotes ?? null,
+        traceRequestId: req.requestId ?? null,
+      });
+      if (!result) {
+        res.status(404).json({ error: 'Veterinarian role-change request not found.' });
+        return;
+      }
+      res.json(result);
+    } catch (error) {
+      if (error instanceof RoleChangeRequestError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      res.status(500).json({
+        error: sanitizePublicErrorMessage(error, 'Unable to review veterinarian role-change request.'),
+      });
     }
   },
 );

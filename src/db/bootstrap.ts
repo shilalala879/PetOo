@@ -2,6 +2,7 @@ import { createPool, isMockDbActive } from './index.ts';
 
 let schemaEnsured = false;
 let ensurePromise: Promise<void> | null = null;
+let lastSchemaError: string | null = null;
 
 const SCHEMA_BOOTSTRAP_SQL = `
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -1059,7 +1060,73 @@ CREATE TABLE IF NOT EXISTS public.notification_broadcasts (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS notification_broadcasts_created_idx ON public.notification_broadcasts (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.role_change_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  firebase_uid text NOT NULL,
+  "current_role" public.user_role NOT NULL,
+  requested_role public.user_role NOT NULL DEFAULT 'veterinarian',
+  full_name text NOT NULL,
+  email text NOT NULL,
+  phone text,
+  qualification text,
+  specialization text NOT NULL,
+  years_experience integer NOT NULL DEFAULT 0,
+  license_number text NOT NULL,
+  clinic_name text NOT NULL,
+  clinic_address text,
+  city text,
+  bio text,
+  status text NOT NULL DEFAULT 'pending',
+  review_notes text,
+  reviewed_by_admin_uid text,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS role_change_requests_user_idx ON public.role_change_requests (user_id);
+CREATE INDEX IF NOT EXISTS role_change_requests_status_idx ON public.role_change_requests (status);
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS approved_roles jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+UPDATE public.users
+SET approved_roles = jsonb_build_array(role::text)
+WHERE approved_roles IS NULL OR jsonb_array_length(approved_roles) = 0;
+
+UPDATE public.users u
+SET approved_roles = COALESCE(
+  (
+    SELECT jsonb_agg(DISTINCT elem.role_name)
+    FROM (
+      SELECT jsonb_array_elements_text(u.approved_roles) AS role_name
+      UNION
+      SELECT rcr."current_role"::text AS role_name
+      FROM public.role_change_requests rcr
+      WHERE rcr.user_id = u.id AND rcr.status = 'approved'
+      UNION
+      SELECT rcr.requested_role::text AS role_name
+      FROM public.role_change_requests rcr
+      WHERE rcr.user_id = u.id AND rcr.status = 'approved'
+    ) AS elem
+    WHERE elem.role_name <> 'admin' OR u.role::text = 'admin'
+  ),
+  u.approved_roles
+)
+WHERE EXISTS (
+  SELECT 1
+  FROM public.role_change_requests rcr
+  WHERE rcr.user_id = u.id AND rcr.status = 'approved'
+);
 `;
+
+export function getSchemaBootstrapStatus(): { verified: boolean; error: string | null } {
+  return {
+    verified: isMockDbActive() ? true : schemaEnsured,
+    error: lastSchemaError,
+  };
+}
 
 export async function ensureDatabaseSchema(): Promise<void> {
   if (schemaEnsured || isMockDbActive()) {
@@ -1070,8 +1137,10 @@ export async function ensureDatabaseSchema(): Promise<void> {
       const pool = createPool();
       await pool.query(SCHEMA_BOOTSTRAP_SQL);
       schemaEnsured = true;
+      lastSchemaError = null;
     })().catch((err) => {
       ensurePromise = null;
+      lastSchemaError = err instanceof Error ? err.message : String(err);
       throw err;
     });
   }

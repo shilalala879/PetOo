@@ -1,14 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { PetOoWordmark } from '../components/BrandMark';
+import { CompleteRoleSetupCard } from '../components/CompleteRoleSetupCard';
 import { getRoleDashboardPath, useAuth } from '../context/AuthContext';
 import { loginWithEmail, mapFirebaseAuthError, signInWithGoogle } from '../lib/firebase';
 
 export function LoginPage() {
-  const { firebaseUser, profile, error: authError } = useAuth();
+  const { firebaseUser, profile, loading, error: authError, needsRoleSelection } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const intent = searchParams.get('intent');
   const fromPath = (location.state as { from?: string } | null)?.from;
 
   const [email, setEmail] = useState('');
@@ -25,14 +28,25 @@ export function LoginPage() {
   }, [authError]);
 
   useEffect(() => {
+    if (loading || needsRoleSelection) return;
     if (firebaseUser && profile) {
       if (!firebaseUser.emailVerified) {
         navigate('/verify-email', { replace: true });
         return;
       }
+      if (intent === 'vet-onboarding') {
+        if (profile.user.role === 'pet_owner') {
+          navigate('/dashboard/owner/settings?intent=vet-onboarding', { replace: true });
+          return;
+        }
+        if (profile.user.role === 'business_owner') {
+          navigate('/dashboard/business?tab=settings&intent=vet-onboarding', { replace: true });
+          return;
+        }
+      }
       navigate(fromPath || getRoleDashboardPath(profile.user.role), { replace: true });
     }
-  }, [firebaseUser, profile, fromPath, navigate]);
+  }, [firebaseUser, profile, loading, needsRoleSelection, intent, fromPath, navigate]);
 
   const handleEmailLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -58,6 +72,26 @@ export function LoginPage() {
     }
   };
 
+  if (firebaseUser && !profile && needsRoleSelection) {
+    return (
+      <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
+        <div className="max-w-lg w-full mx-auto pt-4">
+          <Link to="/" className="inline-flex">
+            <PetOoWordmark />
+          </Link>
+        </div>
+        <div className="my-8 mx-auto w-full flex justify-center">
+          <CompleteRoleSetupCard
+            defaultRole={intent === 'vet-onboarding' ? 'veterinarian' : 'pet_owner'}
+          />
+        </div>
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-slate-500 pb-4">
+          One Platform. Every Pet. Smarter Care.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
       <div className="max-w-md w-full mx-auto pt-4">
@@ -69,7 +103,9 @@ export function LoginPage() {
       <div className="max-w-md w-full mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
         <h1 className="font-display text-2xl font-bold text-slate-900">Sign in to PetOo</h1>
         <p className="mt-1.5 text-sm text-slate-600">
-          Access your pet care, clinic, business, or administration workspace.
+          {intent === 'vet-onboarding'
+            ? 'Sign in with your existing account to submit a Veterinarian onboarding request.'
+            : 'Access your pet care, clinic, business, or administration workspace.'}
         </p>
 
         <button

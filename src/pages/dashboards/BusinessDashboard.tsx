@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Briefcase,
   Building2,
@@ -52,7 +53,11 @@ const BUSINESS_NAV: DashboardNavItem[] = [
 ];
 
 export function BusinessDashboard() {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    initialTab && BUSINESS_NAV.some((item) => item.id === initialTab) ? initialTab : 'overview',
+  );
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

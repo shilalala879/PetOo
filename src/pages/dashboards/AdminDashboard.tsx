@@ -36,13 +36,16 @@ import { fetchAdminPlatformOverview } from '../../lib/adminPlatformApi';
 import { extractErrorMessage } from '../../lib/firebase';
 import {
   fetchAdminVerificationQueues,
+  fetchAdminVetRoleRequests,
   fetchAdminVetVerificationHistory,
   fetchAdminVetVerifications,
+  reviewAdminVetRoleRequest,
   suspendAdminVetAccount,
   updateAdminVetVerification,
 } from '../../lib/vetPortalApi';
 import type {
   AdminFullOverviewResponse,
+  VeterinarianRoleRequestItem,
   VetPortalProfile,
   VetVerificationHistoryItem,
 } from '../../types/petoo';
@@ -76,6 +79,8 @@ export function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
   const [overview, setOverview] = useState<AdminFullOverviewResponse | null>(null);
   const [vets, setVets] = useState<VetPortalProfile[]>([]);
+  const [vetRoleRequests, setVetRoleRequests] = useState<VeterinarianRoleRequestItem[]>([]);
+  const [roleRequestNotes, setRoleRequestNotes] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [historyByVet, setHistoryByVet] = useState<Record<string, VetVerificationHistoryItem[]>>({});
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
@@ -90,14 +95,16 @@ export function AdminDashboard() {
     setLoading(true);
     setActionError(null);
     try {
-      const [ovRes, verRes, pgVetsRes] = await Promise.all([
+      const [ovRes, verRes, pgVetsRes, roleReqRes] = await Promise.all([
         fetchAdminPlatformOverview(),
         fetchAdminVerificationQueues(),
         fetchAdminVetVerifications(),
+        fetchAdminVetRoleRequests(),
       ]);
 
       setOverview(ovRes);
       setVets(pgVetsRes.veterinarians);
+      setVetRoleRequests(roleReqRes.requests);
       setInquiries(verRes.inquiries);
     } catch (err) {
       setActionError(extractErrorMessage(err, 'Unable to load admin data from PostgreSQL.'));
@@ -109,6 +116,29 @@ export function AdminDashboard() {
   useEffect(() => {
     void loadAdminData();
   }, [loadAdminData]);
+
+  const handleReviewRoleRequest = async (
+    reqItem: VeterinarianRoleRequestItem,
+    decision: 'approve_pending_docs' | 'approve_verified' | 'reject',
+  ) => {
+    setActionError(null);
+    setActionSuccess(null);
+    const notes = roleRequestNotes[reqItem.id]?.trim() || null;
+    try {
+      await reviewAdminVetRoleRequest(reqItem.id, { decision, reviewNotes: notes });
+      setRoleRequestNotes((prev) => ({ ...prev, [reqItem.id]: '' }));
+      setActionSuccess(
+        decision === 'reject'
+          ? `Declined veterinarian role request for ${reqItem.fullName}.`
+          : decision === 'approve_verified'
+            ? `Approved and verified Dr. ${reqItem.fullName} for the Veterinarian Portal.`
+            : `Updated ${reqItem.fullName} to Veterinarian (pending credential documents).`,
+      );
+      await loadAdminData();
+    } catch (err) {
+      setActionError(extractErrorMessage(err, 'Unable to review role-change request.'));
+    }
+  };
 
   const handleVerifyVet = async (
     vet: VetPortalProfile,
@@ -217,10 +247,95 @@ export function AdminDashboard() {
       )}
 
       {activeTab === 'vet-verification' && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
-            Veterinarian Verification Queue
-          </h2>
+        <div className="space-y-6">
+          {vetRoleRequests.length > 0 && (
+            <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+              <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+                Existing User Role-Change Requests (to Veterinarian)
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Existing Pet Owners or Business accounts applying for Veterinarian Portal access. Approving preserves all existing pet records.
+              </p>
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+                {vetRoleRequests.map((reqItem) => (
+                  <div key={reqItem.id} className="py-4 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          {reqItem.fullName}
+                        </p>
+                        <span className="text-xs font-medium text-slate-500">
+                          ({reqItem.email}) · Current: {reqItem.currentRole.replace('_', ' ')}
+                        </span>
+                        <span
+                          className={`text-xs font-semibold ${
+                            reqItem.status === 'approved'
+                              ? 'text-emerald-700'
+                              : reqItem.status === 'rejected'
+                                ? 'text-red-700'
+                                : 'text-amber-700'
+                          }`}
+                        >
+                          · {reqItem.status.toUpperCase()}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        {reqItem.qualification || 'Qualification N/A'} · {reqItem.specialization} ·{' '}
+                        {reqItem.yearsExperience} yrs · Clinic: {reqItem.clinicName} · License:{' '}
+                        <span className="font-mono">{reqItem.licenseNumber}</span>
+                      </p>
+                      {reqItem.reviewNotes && (
+                        <p className="text-xs text-slate-500">Review note: {reqItem.reviewNotes}</p>
+                      )}
+                    </div>
+
+                    {reqItem.status === 'pending' && (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <input
+                          type="text"
+                          value={roleRequestNotes[reqItem.id] ?? ''}
+                          onChange={(e) =>
+                            setRoleRequestNotes((prev) => ({
+                              ...prev,
+                              [reqItem.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Review note (optional)"
+                          className="px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg min-w-40"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleReviewRoleRequest(reqItem, 'approve_verified')}
+                          className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                        >
+                          Approve &amp; Verify
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleReviewRoleRequest(reqItem, 'approve_pending_docs')}
+                          className="px-3 py-1.5 text-xs font-semibold text-sky-800 border border-sky-200 rounded-lg hover:bg-sky-50 cursor-pointer"
+                        >
+                          Approve (Pending Docs)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleReviewRoleRequest(reqItem, 'reject')}
+                          className="px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+              Veterinarian Verification Queue
+            </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Inspect veterinary degrees, registration numbers, clinic addresses, and uploaded
             documents. Approve, request more information, reject, or suspend practitioner access.
@@ -438,6 +553,7 @@ export function AdminDashboard() {
               })
             )}
           </div>
+        </div>
         </div>
       )}
 

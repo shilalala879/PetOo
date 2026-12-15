@@ -59,6 +59,7 @@ export const users = pgTable(
     phone: text('phone'),
     avatarUrl: text('avatar_url'),
     role: userRoleEnum('role').notNull().default('pet_owner'),
+    approvedRoles: jsonb('approved_roles').$type<UserRole[]>().default(['pet_owner']).notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     accountStatus: accountStatusEnum('account_status').notNull().default('active'),
     preferredLocale: text('preferred_locale').notNull().default('en'),
@@ -1418,6 +1419,40 @@ export const notificationBroadcasts = pgTable(
   (table) => [index('notification_broadcasts_created_idx').on(table.createdAt)],
 );
 
+export const roleChangeRequests = pgTable(
+  'role_change_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    firebaseUid: text('firebase_uid').notNull(),
+    currentRole: userRoleEnum('current_role').notNull(),
+    requestedRole: userRoleEnum('requested_role').notNull().default('veterinarian'),
+    fullName: text('full_name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    qualification: text('qualification'),
+    specialization: text('specialization').notNull(),
+    yearsExperience: integer('years_experience').notNull().default(0),
+    licenseNumber: text('license_number').notNull(),
+    clinicName: text('clinic_name').notNull(),
+    clinicAddress: text('clinic_address'),
+    city: text('city'),
+    bio: text('bio'),
+    status: text('status').notNull().default('pending'),
+    reviewNotes: text('review_notes'),
+    reviewedByAdminUid: text('reviewed_by_admin_uid'),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('role_change_requests_user_idx').on(table.userId),
+    index('role_change_requests_status_idx').on(table.status),
+  ],
+);
+
 export const usersRelations = relations(users, ({ one, many }) => ({
   pets: many(pets),
   veterinarianProfile: one(veterinarians, {
@@ -1450,3 +1485,4 @@ export const businessesRelations = relations(businesses, ({ one, many }) => ({
 export type UserRecord = typeof users.$inferSelect;
 export type UserRole = 'pet_owner' | 'veterinarian' | 'business_owner' | 'admin';
 export type SpeciesRecord = typeof species.$inferSelect;
+export type RoleChangeRequestRecord = typeof roleChangeRequests.$inferSelect;

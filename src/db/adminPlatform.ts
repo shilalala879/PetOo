@@ -26,7 +26,13 @@ import {
 } from './schema.ts';
 import { ensureDefaultPetSpecies } from './pets.ts';
 import { ensureDefaultBusinessCategories, ensureDefaultSpecies } from './seed.ts';
-import { countActiveAdmins, getConfiguredAdminEmails, isConfiguredAdminEmail } from './users.ts';
+import {
+  countActiveAdmins,
+  getConfiguredAdminEmails,
+  getEffectiveApprovedRolesForUser,
+  isConfiguredAdminEmail,
+  mergeApprovedRoles,
+} from './users.ts';
 import { checkStorageConnectivity, createSignedMediaUrl } from '../lib/storage.ts';
 import { invalidateMaintenanceModeCache } from '../middleware/security.ts';
 
@@ -243,10 +249,14 @@ export async function claimBootstrapAdmin(
     );
   }
 
+  const existingApprovedRoles = await getEffectiveApprovedRolesForUser(user);
+  const nextApprovedRoles = mergeApprovedRoles(existingApprovedRoles, 'admin', [], true);
+
   const [updated] = await db
     .update(users)
     .set({
       role: 'admin',
+      approvedRoles: nextApprovedRoles,
       accountStatus: 'active',
       updatedAt: new Date(),
     })

@@ -1,10 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, LogOut, Menu, Moon, Sun, X, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { PetOoWordmark } from './BrandMark';
-import { getRoleLabel, useAuth } from '../context/AuthContext';
+import { getRoleDashboardPath, getRoleLabel, useAuth } from '../context/AuthContext';
 import { fetchPublicPlatformConfig } from '../lib/adminPlatformApi';
-import type { PublicPlatformConfig } from '../types/petoo';
+import type { PublicPlatformConfig, UserRole } from '../types/petoo';
 
 export interface DashboardNavItem {
   id: string;
@@ -25,9 +34,11 @@ export function DashboardShell({
   onSelectTab,
   children,
 }: DashboardShellProps) {
-  const { profile, signOutUser } = useAuth();
+  const { profile, signOutUser, switchActiveRole } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState<UserRole | null>(null);
+  const [switchError, setSwitchError] = useState<string | null>(null);
   const [publicConfig, setPublicConfig] = useState<PublicPlatformConfig | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -60,6 +71,14 @@ export function DashboardShell({
   }, [activeTab]);
 
   const user = profile?.user;
+  const approvedRoles: UserRole[] =
+    user?.approvedRoles && user.approvedRoles.length > 0
+      ? user.approvedRoles
+      : user
+        ? [user.role]
+        : [];
+  const hasMultipleRoles = approvedRoles.length > 1;
+  const otherRoles = approvedRoles.filter((r) => r !== user?.role);
   const currentTabLabel = navItems.find((item) => item.id === activeTab)?.label ?? 'Overview';
 
   const handleSignOut = async () => {
@@ -70,6 +89,26 @@ export function DashboardShell({
   const handleNavClick = (id: string) => {
     onSelectTab(id);
     setMobileMenuOpen(false);
+  };
+
+  const handleSwitchWorkspace = async (targetRole: UserRole) => {
+    if (!user) return;
+    if (targetRole === user.role) {
+      setMobileMenuOpen(false);
+      navigate(getRoleDashboardPath(targetRole));
+      return;
+    }
+    setSwitchingRole(targetRole);
+    setSwitchError(null);
+    try {
+      const updated = await switchActiveRole(targetRole);
+      setMobileMenuOpen(false);
+      navigate(getRoleDashboardPath(updated?.user.role ?? targetRole), { replace: true });
+    } catch (err) {
+      setSwitchError(err instanceof Error ? err.message : 'Unable to switch workspace.');
+    } finally {
+      setSwitchingRole(null);
+    }
   };
 
   const renderBrand = () => {
@@ -110,6 +149,44 @@ export function DashboardShell({
             {user?.fullName}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
+
+          {hasMultipleRoles && (
+            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <ArrowLeftRight className="w-3 h-3" />
+                <span>Switch Workspace</span>
+              </p>
+              <div className="space-y-1">
+                {approvedRoles.map((roleOption) => {
+                  const isActive = user?.role === roleOption;
+                  const isBusy = switchingRole === roleOption;
+                  return (
+                    <button
+                      key={roleOption}
+                      type="button"
+                      disabled={switchingRole !== null}
+                      onClick={() => handleSwitchWorkspace(roleOption)}
+                      className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
+                        isActive
+                          ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300'
+                          : 'bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-300 dark:hover:border-teal-700 hover:text-teal-800 dark:hover:text-teal-300'
+                      }`}
+                    >
+                      <span className="truncate">{getRoleLabel(roleOption)}</span>
+                      <span className="text-[10px] font-semibold">
+                        {isBusy ? 'Switching...' : isActive ? 'Active' : 'Open'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {switchError && (
+                <p role="alert" className="text-[11px] text-red-700 dark:text-red-400">
+                  {switchError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -177,6 +254,39 @@ export function DashboardShell({
               <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                 {user?.fullName}
               </p>
+
+              {hasMultipleRoles && (
+                <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <ArrowLeftRight className="w-3 h-3" />
+                    <span>Switch Workspace</span>
+                  </p>
+                  <div className="space-y-1">
+                    {approvedRoles.map((roleOption) => {
+                      const isActive = user?.role === roleOption;
+                      const isBusy = switchingRole === roleOption;
+                      return (
+                        <button
+                          key={roleOption}
+                          type="button"
+                          disabled={switchingRole !== null}
+                          onClick={() => handleSwitchWorkspace(roleOption)}
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
+                            isActive
+                              ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300'
+                              : 'bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-300 dark:hover:border-teal-700'
+                          }`}
+                        >
+                          <span className="truncate">{getRoleLabel(roleOption)}</span>
+                          <span className="text-[10px] font-semibold">
+                            {isBusy ? 'Switching...' : isActive ? 'Active' : 'Open'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -243,6 +353,39 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {hasMultipleRoles && otherRoles.length === 1 && (
+              <button
+                type="button"
+                disabled={switchingRole !== null}
+                onClick={() => handleSwitchWorkspace(otherRoles[0])}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 rounded-lg hover:bg-teal-100 dark:hover:bg-teal-900/60 whitespace-nowrap cursor-pointer disabled:opacity-60"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>
+                  {switchingRole === otherRoles[0]
+                    ? 'Switching...'
+                    : `Switch to ${getRoleLabel(otherRoles[0])}`}
+                </span>
+              </button>
+            )}
+            {hasMultipleRoles && otherRoles.length > 1 && user && (
+              <label className="hidden sm:inline-flex items-center gap-1.5">
+                <span className="sr-only">Switch workspace role</span>
+                <select
+                  aria-label="Switch workspace role"
+                  value={user.role}
+                  disabled={switchingRole !== null}
+                  onChange={(e) => handleSwitchWorkspace(e.target.value as UserRole)}
+                  className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 rounded-lg focus:outline-none cursor-pointer"
+                >
+                  {approvedRoles.map((r) => (
+                    <option key={r} value={r}>
+                      {getRoleLabel(r)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}

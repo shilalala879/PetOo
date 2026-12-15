@@ -2,11 +2,19 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { MailCheck, RefreshCw } from 'lucide-react';
 import { PetOoWordmark } from '../components/BrandMark';
+import { CompleteRoleSetupCard } from '../components/CompleteRoleSetupCard';
 import { getRoleDashboardPath, useAuth } from '../context/AuthContext';
 import { mapFirebaseAuthError, resendVerificationEmail } from '../lib/firebase';
 
 export function VerifyEmailPage() {
-  const { firebaseUser, profile, loading, reloadFirebaseUser, signOutUser } = useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading,
+    needsRoleSelection,
+    reloadFirebaseUser,
+    signOutUser,
+  } = useAuth();
   const navigate = useNavigate();
 
   const [checking, setChecking] = useState(false);
@@ -22,6 +30,24 @@ export function VerifyEmailPage() {
 
   if (!loading && !firebaseUser) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (firebaseUser?.emailVerified && !profile && needsRoleSelection) {
+    return (
+      <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
+        <div className="max-w-lg w-full mx-auto pt-4">
+          <Link to="/" className="inline-flex">
+            <PetOoWordmark />
+          </Link>
+        </div>
+        <div className="my-8 mx-auto w-full flex justify-center">
+          <CompleteRoleSetupCard />
+        </div>
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-slate-500 pb-4">
+          PetOo Account Verification
+        </div>
+      </div>
+    );
   }
 
   const handleCheckVerification = async () => {

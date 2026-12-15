@@ -1,6 +1,7 @@
 import { authFetch } from './firebase';
 import type {
   AccountStatus,
+  AuthMeResponse,
   ChatConversationItem,
   ChatMessageItem,
   ConsultationRecordItem,
@@ -22,6 +23,7 @@ import type {
   VetPortalProfile,
   VetReviewItem,
   VetVerificationHistoryItem,
+  VeterinarianRoleRequestItem,
 } from '../types/petoo';
 
 async function parseJson<T>(res: Response): Promise<T> {
@@ -703,3 +705,68 @@ export async function markAllPortalNotificationsReadApi(): Promise<void> {
   const res = await authFetch('/api/notifications/read-all', { method: 'POST' });
   await parseJson(res);
 }
+
+// ============================================================================
+// ACCOUNT PROFILE & ROLE-CHANGE REQUEST API (PostgreSQL Authoritative)
+// ============================================================================
+
+export async function completeProfileSettingsUpdate(payload: {
+  fullName?: string;
+  phone?: string;
+  preferredLocale?: string;
+}): Promise<AuthMeResponse> {
+  const res = await authFetch('/api/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return parseJson<AuthMeResponse>(res);
+}
+
+export async function submitVetRoleRequest(payload: {
+  fullName: string;
+  phone?: string | null;
+  qualification?: string | null;
+  specialization: string;
+  yearsExperience: number;
+  licenseNumber: string;
+  clinicName: string;
+  clinicAddress?: string | null;
+  city?: string | null;
+  bio?: string | null;
+}): Promise<{ request: VeterinarianRoleRequestItem }> {
+  const res = await authFetch('/api/profile/veterinarian-request', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseJson<{ request: VeterinarianRoleRequestItem }>(res);
+}
+
+export async function fetchAdminVetRoleRequests(): Promise<{
+  requests: VeterinarianRoleRequestItem[];
+}> {
+  const res = await authFetch('/api/admin/vet-role-requests');
+  return parseJson<{ requests: VeterinarianRoleRequestItem[] }>(res);
+}
+
+export async function reviewAdminVetRoleRequest(
+  requestId: string,
+  payload: {
+    decision: 'approve_pending_docs' | 'approve_verified' | 'reject';
+    reviewNotes?: string | null;
+  },
+): Promise<{
+  request: VeterinarianRoleRequestItem;
+  user: UserProfile;
+  vetProfile: VetPortalProfile | null;
+}> {
+  const res = await authFetch(`/api/admin/vet-role-requests/${requestId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return parseJson<{
+    request: VeterinarianRoleRequestItem;
+    user: UserProfile;
+    vetProfile: VetPortalProfile | null;
+  }>(res);
+}
+

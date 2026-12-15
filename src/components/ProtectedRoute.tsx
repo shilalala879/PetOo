@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { CompleteRoleSetupCard } from './CompleteRoleSetupCard';
 import { getRoleDashboardPath, useAuth } from '../context/AuthContext';
 import { fetchPublicPlatformConfig } from '../lib/adminPlatformApi';
 import type { PublicPlatformConfig, UserRole } from '../types/petoo';
@@ -17,7 +18,15 @@ export function ProtectedRoute({
   allowBusinessStaff = false,
   requireEmailVerification = true,
 }: ProtectedRouteProps) {
-  const { firebaseUser, profile, loading, error, refreshProfile, signOutUser } = useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading,
+    error,
+    needsRoleSelection,
+    refreshProfile,
+    signOutUser,
+  } = useAuth();
   const location = useLocation();
   const [publicConfig, setPublicConfig] = useState<PublicPlatformConfig | null>(null);
 
@@ -57,6 +66,14 @@ export function ProtectedRoute({
 
   if (requireEmailVerification && !firebaseUser.emailVerified) {
     return <Navigate to="/verify-email" replace />;
+  }
+
+  if (!profile && needsRoleSelection) {
+    return (
+      <div className="min-h-screen bg-[#FAFBF9] dark:bg-[#0B1120] flex items-center justify-center p-6">
+        <CompleteRoleSetupCard />
+      </div>
+    );
   }
 
   if (!profile) {

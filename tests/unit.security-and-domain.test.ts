@@ -85,7 +85,8 @@ test('HMAC signed media verification accepts valid signatures and rejects expire
   const sig = signStoragePath(storagePath, futureExp);
 
   assert.equal(verifySignedMediaRequest(storagePath, String(futureExp), sig), true);
-  assert.equal(verifySignedMediaRequest(storagePath, String(futureExp), `${sig.slice(0, -1)}0`), false);
+  const tamperedSig = `${sig.slice(0, -1)}${sig.endsWith('0') ? '1' : '0'}`;
+  assert.equal(verifySignedMediaRequest(storagePath, String(futureExp), tamperedSig), false);
   assert.equal(verifySignedMediaRequest('uid-999/other.jpg', String(futureExp), sig), false);
 
   const expiredExp = Date.now() - 5_000;

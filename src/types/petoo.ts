@@ -12,6 +12,7 @@ export interface UserProfile {
   phone: string | null;
   avatarUrl: string | null;
   role: UserRole;
+  approvedRoles?: UserRole[];
   emailVerified: boolean;
   accountStatus: AccountStatus;
   preferredLocale: string;
@@ -55,6 +56,31 @@ export interface NotificationItem {
   createdAt: string;
 }
 
+export interface VeterinarianRoleRequestItem {
+  id: string;
+  userId: string;
+  firebaseUid: string;
+  currentRole: UserRole;
+  requestedRole: UserRole;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  qualification: string | null;
+  specialization: string;
+  yearsExperience: number;
+  licenseNumber: string;
+  clinicName: string;
+  clinicAddress: string | null;
+  city: string | null;
+  bio: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewNotes: string | null;
+  reviewedByAdminUid: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AuthMeResponse {
   user: UserProfile;
   veterinarianProfile: VeterinarianProfile | null;
@@ -64,6 +90,7 @@ export interface AuthMeResponse {
     businessName: string;
     role: BusinessStaffRole;
   } | null;
+  pendingVetRoleRequest?: VeterinarianRoleRequestItem | null;
   notifications: NotificationItem[];
 }
 
