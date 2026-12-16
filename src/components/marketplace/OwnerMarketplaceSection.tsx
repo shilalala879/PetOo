@@ -42,6 +42,9 @@ interface OwnerMarketplaceSectionProps {
   onAddPetFirst: () => void;
 }
 
+const INPUT_CLASS =
+  'px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] rounded-xl focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+
 export function OwnerMarketplaceSection({
   pets,
   onAddPetFirst,
@@ -58,7 +61,6 @@ export function OwnerMarketplaceSection({
   );
   const [discoverMode, setDiscoverMode] = useState<'services' | 'businesses'>('services');
 
-  // Search & filters
   const [q, setQ] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [speciesFilter, setSpeciesFilter] = useState('all');
@@ -91,7 +93,6 @@ export function OwnerMarketplaceSection({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Cancel / Reschedule / Review modals on My Bookings
   const [rescheduleTarget, setRescheduleTarget] = useState<BusinessBookingItem | null>(null);
   const [rescheduleDate, setRescheduleDate] = useState('');
   const [rescheduleTime, setRescheduleTime] = useState('10:00');
@@ -225,7 +226,6 @@ export function OwnerMarketplaceSection({
     }
   };
 
-  // Business profile subroute inside Owner Dashboard
   if (businessId) {
     return (
       <BusinessPublicProfileView
@@ -251,15 +251,15 @@ export function OwnerMarketplaceSection({
   return (
     <div className="space-y-6">
       {/* Header + Subnavigation */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="universe-surface rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-violet-700 dark:text-violet-400">
+          <p className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
             PetOo Business Marketplace
           </p>
-          <h2 className="mt-0.5 font-display text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <h2 className="mt-0.5 font-display text-2xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
             Discover Trusted Pet-Care Services
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
             Compare verified groomers, boarders, trainers, sitters, and transport partners across all pet species.
           </p>
         </div>
@@ -283,10 +283,10 @@ export function OwnerMarketplaceSection({
                     setSearchParams({ tab: t.id });
                   }
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border cursor-pointer transition-colors ${
                   sectionTab === t.id
-                    ? 'bg-violet-700 text-white border-violet-700'
-                    : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    ? 'bg-[#7151D9] text-white border-[#7151D9]'
+                    : 'bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -300,7 +300,7 @@ export function OwnerMarketplaceSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
         >
           {error}
         </p>
@@ -308,7 +308,7 @@ export function OwnerMarketplaceSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-4 py-3 flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
@@ -323,10 +323,10 @@ export function OwnerMarketplaceSection({
               <button
                 type="button"
                 onClick={() => setCategoryFilter('all')}
-                className={`px-4 py-2.5 text-xs font-semibold rounded-xl border shrink-0 cursor-pointer ${
+                className={`px-4 py-2.5 text-xs font-semibold rounded-xl border shrink-0 cursor-pointer transition-colors ${
                   categoryFilter === 'all'
-                    ? 'bg-violet-700 text-white border-violet-700'
-                    : 'bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    ? 'bg-[#7151D9] text-white border-[#7151D9]'
+                    : 'universe-surface text-[#29243D] dark:text-[#F6F3FF] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
                 }`}
               >
                 All Categories
@@ -338,10 +338,10 @@ export function OwnerMarketplaceSection({
                   onClick={() =>
                     setCategoryFilter(categoryFilter === cat.name ? 'all' : cat.name)
                   }
-                  className={`flex items-center gap-2.5 pr-4 pl-2 py-1.5 text-xs font-semibold rounded-xl border shrink-0 cursor-pointer ${
+                  className={`flex items-center gap-2.5 pr-4 pl-2 py-1.5 text-xs font-semibold rounded-xl border shrink-0 cursor-pointer transition-colors ${
                     categoryFilter === cat.name
-                      ? 'bg-violet-700 text-white border-violet-700'
-                      : 'bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                      ? 'bg-[#7151D9] text-white border-[#7151D9]'
+                      : 'universe-surface text-[#29243D] dark:text-[#F6F3FF] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
                   }`}
                 >
                   <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0">
@@ -358,23 +358,23 @@ export function OwnerMarketplaceSection({
           )}
 
           {/* Search & Filters Card */}
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="universe-surface rounded-2xl p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
               <div className="md:col-span-2 relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Search grooming, boarding, trainer, studio..."
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                  className={`w-full pl-9 pr-3 ${INPUT_CLASS}`}
                 />
               </div>
 
               <select
                 value={speciesFilter}
                 onChange={(e) => setSpeciesFilter(e.target.value)}
-                className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               >
                 <option value="all">All Pet Species</option>
                 {ALL_PET_SPECIES_OPTIONS.map((sp) => (
@@ -389,7 +389,7 @@ export function OwnerMarketplaceSection({
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
                 placeholder="City / area"
-                className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               />
 
               <div className="flex gap-2">
@@ -399,7 +399,7 @@ export function OwnerMarketplaceSection({
                   value={minPriceInr}
                   onChange={(e) => setMinPriceInr(e.target.value)}
                   placeholder="Min ₹"
-                  className="w-1/2 px-2.5 py-2 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl tabular-nums"
+                  className="w-1/2 px-2.5 py-2 text-xs font-mono bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] rounded-xl tabular-nums focus:outline-none focus:border-[#7151D9]"
                 />
                 <input
                   type="number"
@@ -407,14 +407,14 @@ export function OwnerMarketplaceSection({
                   value={maxPriceInr}
                   onChange={(e) => setMaxPriceInr(e.target.value)}
                   placeholder="Max ₹"
-                  className="w-1/2 px-2.5 py-2 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl tabular-nums"
+                  className="w-1/2 px-2.5 py-2 text-xs font-mono bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] rounded-xl tabular-nums focus:outline-none focus:border-[#7151D9]"
                 />
               </div>
 
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               >
                 <option value="rating">Top Rated</option>
                 <option value="popular">Most Popular</option>
@@ -429,24 +429,24 @@ export function OwnerMarketplaceSection({
                 <button
                   type="button"
                   onClick={() => setDiscoverMode('services')}
-                  className={`px-3 py-1 font-semibold rounded-lg cursor-pointer ${
+                  className={`px-3 py-1 font-semibold rounded-lg cursor-pointer transition-colors ${
                     discoverMode === 'services'
-                      ? 'bg-violet-100 dark:bg-violet-950/60 text-violet-900 dark:text-violet-200'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#E7DEFF] dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8]'
+                      : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
                   }`}
                 >
-                  Services ({services.length})
+                  Services (<span className="font-mono tabular-nums">{services.length}</span>)
                 </button>
                 <button
                   type="button"
                   onClick={() => setDiscoverMode('businesses')}
-                  className={`px-3 py-1 font-semibold rounded-lg cursor-pointer ${
+                  className={`px-3 py-1 font-semibold rounded-lg cursor-pointer transition-colors ${
                     discoverMode === 'businesses'
-                      ? 'bg-violet-100 dark:bg-violet-950/60 text-violet-900 dark:text-violet-200'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#E7DEFF] dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8]'
+                      : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
                   }`}
                 >
-                  Verified Businesses ({businesses.length})
+                  Verified Businesses (<span className="font-mono tabular-nums">{businesses.length}</span>)
                 </button>
               </div>
               <button
@@ -460,7 +460,7 @@ export function OwnerMarketplaceSection({
                   setMaxPriceInr('');
                   setSortBy('rating');
                 }}
-                className="text-violet-700 dark:text-violet-400 font-medium cursor-pointer"
+                className="text-[#7151D9] dark:text-[#66D9E8] font-semibold hover:underline cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -469,12 +469,12 @@ export function OwnerMarketplaceSection({
 
           {/* Discovery Grid */}
           {loadingDiscovery ? (
-            <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+            <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
               Searching verified pet-care listings...
             </div>
           ) : discoverMode === 'services' ? (
             services.length === 0 ? (
-              <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
                 No verified marketplace services match your current filters.
               </div>
             ) : (
@@ -482,9 +482,9 @@ export function OwnerMarketplaceSection({
                 {services.map((svc) => (
                   <div
                     key={svc.id}
-                    className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-violet-400 dark:hover:border-violet-700 transition-colors"
+                    className="universe-surface rounded-2xl overflow-hidden flex flex-col hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
                   >
-                    <div className="aspect-[4/3] bg-[#FAF8FF] dark:bg-[#0B1120] overflow-hidden">
+                    <div className="aspect-[4/3] bg-[#E7DEFF]/30 dark:bg-[#11101D] overflow-hidden">
                       <ServiceCategoryVisual
                         category={svc.category}
                         imageUrl={svc.primaryImageUrl}
@@ -495,7 +495,7 @@ export function OwnerMarketplaceSection({
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-medium text-violet-700 dark:text-violet-400 truncate">
+                          <span className="font-semibold text-[#0E9AA7] dark:text-[#66D9E8] truncate">
                             {svc.category}
                           </span>
                           {svc.business?.averageRating !== null &&
@@ -506,26 +506,26 @@ export function OwnerMarketplaceSection({
                               </span>
                             )}
                         </div>
-                        <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+                        <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                           {svc.name}
                         </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                           {svc.business?.name}
                           {svc.business?.city ? ` · ${svc.business.city}` : ''}
                         </p>
                         {svc.description && (
-                          <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] line-clamp-2">
                             {svc.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
                         <div className="tabular-nums">
-                          <p className="font-mono text-base font-bold text-slate-900 dark:text-slate-100">
+                          <p className="font-mono text-base font-bold text-[#29243D] dark:text-[#F6F3FF]">
                             {formatMoneyFromCents(svc.priceCents, svc.currency)}
                           </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="text-[11px] text-[#77718B] dark:text-[#AAA5C1] font-mono">
                             {svc.durationMinutes} mins · {svc.serviceLocation}
                           </p>
                         </div>
@@ -534,7 +534,7 @@ export function OwnerMarketplaceSection({
                           onClick={() =>
                             navigate(`/dashboard/owner/services/${svc.businessId}`)
                           }
-                          className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
+                          className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
                         >
                           View &amp; Book
                         </button>
@@ -545,7 +545,7 @@ export function OwnerMarketplaceSection({
               </div>
             )
           ) : businesses.length === 0 ? (
-            <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
               No verified pet businesses match your filters yet.
             </div>
           ) : (
@@ -553,9 +553,9 @@ export function OwnerMarketplaceSection({
               {businesses.map((biz) => (
                 <div
                   key={biz.id}
-                  className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-violet-400 dark:hover:border-violet-700 transition-colors"
+                  className="universe-surface rounded-2xl overflow-hidden flex flex-col hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
                 >
-                  <div className="aspect-[16/9] bg-[#FAF8FF] dark:bg-[#0B1120] overflow-hidden">
+                  <div className="aspect-[16/9] bg-[#E7DEFF]/30 dark:bg-[#11101D] overflow-hidden">
                     {biz.coverPhotoUrl ? (
                       <img
                         src={biz.coverPhotoUrl}
@@ -573,7 +573,7 @@ export function OwnerMarketplaceSection({
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-violet-700 dark:text-violet-400">
+                        <span className="font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
                           {biz.businessType}
                         </span>
                         {biz.averageRating !== null && (
@@ -582,23 +582,23 @@ export function OwnerMarketplaceSection({
                           </span>
                         )}
                       </div>
-                      <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-violet-700 shrink-0" />
+                      <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA] shrink-0" />
                         <span className="truncate">{biz.name}</span>
                       </h3>
                       {(biz.city || biz.location) && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5" />
                           <span>{[biz.location, biz.city].filter(Boolean).join(', ')}</span>
                         </p>
                       )}
-                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] line-clamp-2">
                         {biz.description || `Supports ${biz.supportedSpecies.slice(0, 4).join(', ')}`}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                      <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
+                      <span className="text-xs font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
                         {biz.publishedServiceCount} services
                         {biz.minPriceCents !== null
                           ? ` · From ${formatMoneyFromCents(biz.minPriceCents, biz.currency)}`
@@ -607,7 +607,7 @@ export function OwnerMarketplaceSection({
                       <button
                         type="button"
                         onClick={() => navigate(`/dashboard/owner/services/${biz.id}`)}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
                       >
                         Open Storefront
                       </button>
@@ -623,18 +623,18 @@ export function OwnerMarketplaceSection({
       {sectionTab === 'bookings' && (
         <div className="space-y-4">
           {loadingBookings ? (
-            <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+            <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
               Loading your marketplace bookings...
             </div>
           ) : bookings.length === 0 ? (
-            <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-3">
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+            <div className="universe-surface rounded-2xl p-8 text-center space-y-3">
+              <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">
                 You haven’t booked any pet-care services yet.
               </p>
               <button
                 type="button"
                 onClick={() => setSectionTab('discover')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
               >
                 Explore Services
               </button>
@@ -648,7 +648,7 @@ export function OwnerMarketplaceSection({
               return (
                 <div
                   key={bk.id}
-                  className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3"
+                  className="universe-surface rounded-2xl p-5 sm:p-6 space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1">
@@ -656,36 +656,36 @@ export function OwnerMarketplaceSection({
                         <span
                           className={`font-semibold uppercase ${
                             bk.status === 'confirmed'
-                              ? 'text-emerald-700 dark:text-emerald-400'
+                              ? 'text-emerald-700 dark:text-emerald-300'
                               : bk.status === 'completed'
-                                ? 'text-teal-700 dark:text-teal-400'
+                                ? 'text-[#0E9AA7] dark:text-[#66D9E8]'
                                 : bk.status === 'rejected' || bk.status === 'cancelled'
-                                  ? 'text-red-700 dark:text-red-400'
-                                  : 'text-amber-700 dark:text-amber-400'
+                                  ? 'text-red-700 dark:text-red-300'
+                                  : 'text-amber-700 dark:text-amber-300'
                           }`}
                         >
                           {bk.status}
                         </span>
-                        <span className="text-slate-300 dark:text-slate-600">·</span>
-                        <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                        <span className="text-[#DDD6FE] dark:text-[#30294B]">·</span>
+                        <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF] text-sm">
                           {bk.serviceName}
                         </span>
-                        <span className="text-slate-300 dark:text-slate-600">·</span>
-                        <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                        <span className="text-[#DDD6FE] dark:text-[#30294B]">·</span>
+                        <span className="font-mono font-bold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
                           {formatMoneyFromCents(bk.totalPriceCents, bk.currency)}
                         </span>
                       </div>
 
-                      <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
                         {bk.businessName} · Pet: {bk.petName || 'Pet'} ·{' '}
-                        <strong>
+                        <strong className="font-mono text-[#29243D] dark:text-[#F6F3FF]">
                           {bk.bookingDate || bk.scheduledAt.slice(0, 10)} {bk.startTime || ''}
                         </strong>
                         {bk.staffName ? ` · Specialist: ${bk.staffName}` : ''}
                       </p>
 
                       {bk.rejectionReason && (
-                        <p className="text-xs text-red-700 dark:text-red-400">
+                        <p className="text-xs text-red-700 dark:text-red-300">
                           Declined: {bk.rejectionReason}
                         </p>
                       )}
@@ -700,8 +700,8 @@ export function OwnerMarketplaceSection({
                               rel="noreferrer"
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border ${
                                 att.signedUrl
-                                  ? 'text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  : 'text-slate-400 border-slate-200 dark:border-slate-800 pointer-events-none'
+                                  ? 'text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9]'
+                                  : 'text-[#77718B]/60 border-[#DDD6FE] dark:border-[#30294B] pointer-events-none'
                               }`}
                             >
                               <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -717,7 +717,7 @@ export function OwnerMarketplaceSection({
                       <button
                         type="button"
                         onClick={() => navigate(`/dashboard/owner/services/${bk.businessId}`)}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer"
                       >
                         View Business
                       </button>
@@ -731,7 +731,7 @@ export function OwnerMarketplaceSection({
                               setRescheduleTime(bk.startTime || '10:00');
                               setRescheduleReason('');
                             }}
-                            className="px-3 py-1.5 text-xs font-medium text-violet-800 dark:text-violet-300 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-50 dark:hover:bg-violet-950/40 cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-medium text-[#7151D9] dark:text-[#A78BFA] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
                           >
                             Reschedule
                           </button>
@@ -739,7 +739,7 @@ export function OwnerMarketplaceSection({
                             type="button"
                             disabled={busyId === bk.id}
                             onClick={() => handleCancelBooking(bk.id)}
-                            className="px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                            className="px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -777,19 +777,19 @@ export function OwnerMarketplaceSection({
 
       {/* Owner Reschedule Modal */}
       {rescheduleTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleRescheduleSubmit}
-            className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full space-y-4"
+            className="universe-surface rounded-2xl p-6 max-w-md w-full space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+              <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                 Reschedule {rescheduleTarget.serviceName}
               </h3>
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="p-1 text-slate-500 cursor-pointer"
+                className="p-1 text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -801,14 +801,14 @@ export function OwnerMarketplaceSection({
                 min={new Date().toISOString().slice(0, 10)}
                 value={rescheduleDate}
                 onChange={(e) => setRescheduleDate(e.target.value)}
-                className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={`${INPUT_CLASS} font-mono`}
               />
               <input
                 type="time"
                 required
                 value={rescheduleTime}
                 onChange={(e) => setRescheduleTime(e.target.value)}
-                className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={`${INPUT_CLASS} font-mono`}
               />
             </div>
             <input
@@ -816,20 +816,20 @@ export function OwnerMarketplaceSection({
               value={rescheduleReason}
               onChange={(e) => setRescheduleReason(e.target.value)}
               placeholder="Reason (optional)"
-              className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={`w-full ${INPUT_CLASS}`}
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="px-4 py-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="px-4 py-2 text-xs text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyId === rescheduleTarget.id}
-                className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
               >
                 Save New Time
               </button>
@@ -840,19 +840,19 @@ export function OwnerMarketplaceSection({
 
       {/* Owner Review Modal */}
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleReviewSubmit}
-            className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full space-y-4"
+            className="universe-surface rounded-2xl p-6 max-w-md w-full space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+              <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                 Review {reviewTarget.businessName}
               </h3>
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
-                className="p-1 text-slate-500 cursor-pointer"
+                className="p-1 text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -867,7 +867,7 @@ export function OwnerMarketplaceSection({
                   className={`p-2 rounded-xl border cursor-pointer ${
                     reviewRating >= star
                       ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 text-amber-500'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-400'
+                      : 'border-[#DDD6FE] dark:border-[#30294B] text-[#77718B] dark:text-[#AAA5C1]'
                   }`}
                 >
                   <Star className={`w-5 h-5 ${reviewRating >= star ? 'fill-current' : ''}`} />
@@ -880,21 +880,21 @@ export function OwnerMarketplaceSection({
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
               placeholder="Share how your pet’s visit went..."
-              className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={`w-full ${INPUT_CLASS}`}
             />
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
-                className="px-4 py-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="px-4 py-2 text-xs text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyId === reviewTarget.id}
-                className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
               >
                 Submit Review
               </button>

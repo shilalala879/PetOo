@@ -65,17 +65,17 @@ function formatBytes(bytes: number): string {
 function getStatusAccent(status: string): string {
   switch (status) {
     case 'Active':
-      return 'text-emerald-700';
+      return 'text-emerald-700 dark:text-emerald-300';
     case 'In Treatment':
-      return 'text-amber-700';
+      return 'text-amber-700 dark:text-amber-300';
     case 'Recovering':
-      return 'text-sky-700';
+      return 'text-[#0E9AA7] dark:text-[#66D9E8]';
     case 'Rehomed':
-      return 'text-slate-600';
+      return 'text-[#77718B] dark:text-[#AAA5C1]';
     case 'Deceased':
-      return 'text-slate-500';
+      return 'text-[#77718B] dark:text-[#AAA5C1]';
     default:
-      return 'text-slate-700';
+      return 'text-[#29243D] dark:text-[#F6F3FF]';
   }
 }
 
@@ -93,11 +93,9 @@ export function PetProfileView({
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Media upload states
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
 
-  // Document upload states
   const [showDocUpload, setShowDocUpload] = useState(false);
   const [docName, setDocName] = useState('');
   const [docType, setDocType] = useState('Vaccination Record');
@@ -105,10 +103,8 @@ export function PetProfileView({
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [docBusyId, setDocBusyId] = useState<string | null>(null);
 
-  // Status update
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
-  // Delete confirmation modal
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingPet, setDeletingPet] = useState(false);
 
@@ -290,20 +286,22 @@ export function PetProfileView({
 
   if (loading) {
     return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
-        <p className="text-sm text-slate-600">Loading pet profile...</p>
+      <div className="universe-surface rounded-2xl p-8 text-center">
+        <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">Loading pet profile...</p>
       </div>
     );
   }
 
   if (!detail) {
     return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
-        <p className="text-sm text-red-700">{error || 'Pet profile could not be found.'}</p>
+      <div className="universe-surface rounded-2xl p-8 space-y-4">
+        <p className="text-sm text-red-700 dark:text-red-300">
+          {error || 'Pet profile could not be found.'}
+        </p>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to My Pets
@@ -322,15 +320,15 @@ export function PetProfileView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-teal-800 self-start cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] self-start cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to My Pets
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap">
-            <Camera className="w-3.5 h-3.5 text-teal-700" />
+          <label className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] transition-colors cursor-pointer whitespace-nowrap">
+            <Camera className="w-3.5 h-3.5 text-[#7151D9] dark:text-[#66D9E8]" />
             <span>{uploadingPhoto ? 'Uploading...' : 'Upload Photo'}</span>
             <input
               type="file"
@@ -344,7 +342,7 @@ export function PetProfileView({
           <button
             type="button"
             onClick={() => onEdit(pet)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
           >
             <Pencil className="w-3.5 h-3.5" />
             Edit Profile
@@ -353,7 +351,7 @@ export function PetProfileView({
           <button
             type="button"
             onClick={() => setConfirmDeleteOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300 bg-white dark:bg-[#201C35] border border-red-200 dark:border-red-900/60 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Delete Pet
@@ -362,13 +360,16 @@ export function PetProfileView({
       </div>
 
       {error && (
-        <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <div
+          role="alert"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+        >
           {error}
         </div>
       )}
 
       {feedback && (
-        <div className="flex items-center justify-between gap-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+        <div className="flex items-center justify-between gap-3 text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-4 py-3">
           <span className="inline-flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
             {feedback}
@@ -377,7 +378,7 @@ export function PetProfileView({
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="Dismiss notification"
-            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+            className="text-emerald-700 dark:text-emerald-300 hover:opacity-80 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -385,16 +386,16 @@ export function PetProfileView({
       )}
 
       {/* Hero Profile Summary Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+      <section className="universe-surface rounded-2xl p-6 sm:p-8">
         <div className="flex flex-col md:flex-row md:items-start gap-6">
           <div className="shrink-0">
             <PetAvatar
               photoUrl={pet.primaryPhotoUrl}
               name={pet.name}
               category={pet.category}
-              className="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl border border-slate-200"
+              className="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl border border-[#DDD6FE] dark:border-[#30294B]"
             />
-            <label className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer">
+            <label className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer">
               <RefreshCw className="w-3 h-3" />
               <span>{pet.primaryPhotoUrl ? 'Replace Photo' : 'Add Photo'}</span>
               <input
@@ -410,17 +411,20 @@ export function PetProfileView({
           <div className="flex-1 min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-medium text-teal-800">
+                <p className="text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
                   {pet.category} · {pet.species}
                   {pet.breed ? ` · ${pet.breed}` : ''}
                 </p>
-                <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-900">
+                <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
                   {pet.name}
                 </h2>
               </div>
 
               <div className="shrink-0">
-                <label htmlFor="profile-pet-status" className="block text-[11px] font-medium text-slate-500 mb-1">
+                <label
+                  htmlFor="profile-pet-status"
+                  className="block text-[11px] font-medium text-[#77718B] dark:text-[#AAA5C1] mb-1"
+                >
                   Pet Status
                 </label>
                 <select
@@ -428,7 +432,7 @@ export function PetProfileView({
                   value={pet.petStatus}
                   disabled={updatingStatus}
                   onChange={(e) => handleStatusChange(e.target.value as PetStatus)}
-                  className={`px-3 py-1.5 text-xs font-semibold bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700 ${getStatusAccent(pet.petStatus)}`}
+                  className={`px-3 py-1.5 text-xs font-semibold bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8] ${getStatusAccent(pet.petStatus)}`}
                 >
                   {PET_STATUS_OPTIONS.map((status) => (
                     <option key={status} value={status}>
@@ -440,33 +444,33 @@ export function PetProfileView({
             </div>
 
             {pet.description && (
-              <p className="mt-3 text-sm text-slate-600 leading-relaxed max-w-3xl">
+              <p className="mt-3 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed max-w-3xl">
                 {pet.description}
               </p>
             )}
 
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-slate-200/80">
+            <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-[#DDD6FE]/70 dark:border-[#30294B]">
               <div>
-                <span className="text-xs text-slate-500 block">Age</span>
-                <span className="mt-0.5 text-sm font-semibold text-slate-900 block">
+                <span className="text-xs text-[#77718B] dark:text-[#AAA5C1] block">Age</span>
+                <span className="mt-0.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] block tabular-nums">
                   {pet.approximateAge || pet.dateOfBirth || 'Not specified'}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Gender</span>
-                <span className="mt-0.5 text-sm font-semibold text-slate-900 block">
+                <span className="text-xs text-[#77718B] dark:text-[#AAA5C1] block">Gender</span>
+                <span className="mt-0.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] block">
                   {pet.gender || 'Not specified'}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Weight / Size</span>
-                <span className="mt-0.5 text-sm font-semibold text-slate-900 block">
+                <span className="text-xs text-[#77718B] dark:text-[#AAA5C1] block">Weight / Size</span>
+                <span className="mt-0.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] block font-mono tabular-nums">
                   {pet.weight || 'Not specified'}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-500 block">Color / Markings</span>
-                <span className="mt-0.5 text-sm font-semibold text-slate-900 block">
+                <span className="text-xs text-[#77718B] dark:text-[#AAA5C1] block">Color / Markings</span>
+                <span className="mt-0.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] block">
                   {pet.color || 'Not specified'}
                 </span>
               </div>
@@ -477,11 +481,11 @@ export function PetProfileView({
 
       {/* Allergy Alert Banner if present */}
       {pet.allergies && (
-        <section className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+        <section className="bg-[#FFF2E8] dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-5 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
-            <h3 className="text-sm font-semibold text-amber-950">Known Allergies</h3>
-            <p className="mt-0.5 text-sm text-amber-900">{pet.allergies}</p>
+            <h3 className="text-sm font-semibold text-amber-950 dark:text-amber-100">Known Allergies</h3>
+            <p className="mt-0.5 text-sm text-amber-900 dark:text-amber-200">{pet.allergies}</p>
           </div>
         </section>
       )}
@@ -489,42 +493,42 @@ export function PetProfileView({
       {/* Details Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Care & Nutrition */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <section className="universe-surface rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <HeartPulse className="w-4 h-4 text-teal-700" />
-            <h3 className="font-display text-base font-semibold text-slate-900">
+            <HeartPulse className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
               Care &amp; Nutrition
             </h3>
           </div>
 
           <dl className="space-y-3 text-sm">
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Food Preferences</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Food Preferences</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.foodPreferences || 'Not specified'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Dietary Restrictions</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Dietary Restrictions</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.dietaryRestrictions || 'None logged'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Known Allergies</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Known Allergies</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.allergies || 'None reported'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Activity Level</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Activity Level</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.activityLevel || 'Not specified'}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500 mb-1">Special Care Requirements</dt>
-              <dd className="text-slate-800 bg-[#FAFBF9] border border-slate-200/80 rounded-xl p-3 text-xs leading-relaxed">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1] mb-1">Special Care Requirements</dt>
+              <dd className="text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl p-3 text-xs leading-relaxed">
                 {pet.specialCareRequirements || 'No special habitat or medical requirements recorded.'}
               </dd>
             </div>
@@ -532,60 +536,60 @@ export function PetProfileView({
         </section>
 
         {/* Owner, Identification & Additional Details */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <section className="universe-surface rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-teal-700" />
-            <h3 className="font-display text-base font-semibold text-slate-900">
+            <User className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
               Ownership &amp; Additional Details
             </h3>
           </div>
 
           <dl className="space-y-3 text-sm">
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Registered Owner</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Registered Owner</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {owner?.fullName} {owner?.email ? `(${owner.email})` : ''}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Date of Birth</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Date of Birth</dt>
+              <dd className="font-mono font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right tabular-nums">
                 {pet.dateOfBirth || 'Not recorded'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Microchip ID</dt>
-              <dd className="font-mono text-xs font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Microchip ID</dt>
+              <dd className="font-mono text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right tabular-nums">
                 {pet.microchipId || 'Not registered'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Sterilization Status</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Sterilization Status</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.sterilizationStatus || 'Not specified'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Acquisition</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Acquisition</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {[pet.acquisitionType, pet.acquisitionDate].filter(Boolean).join(' · ') || 'Not specified'}
               </dd>
             </div>
-            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-slate-100">
-              <dt className="text-slate-500">Previous Owner / Source</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Previous Owner / Source</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.previousOwnerInfo || 'Not specified'}
               </dd>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-              <dt className="text-slate-500">Emergency Contact</dt>
-              <dd className="font-medium text-slate-900 sm:text-right">
+              <dt className="text-[#77718B] dark:text-[#AAA5C1]">Emergency Contact</dt>
+              <dd className="font-medium text-[#29243D] dark:text-[#F6F3FF] sm:text-right">
                 {pet.emergencyContact || 'Not specified'}
               </dd>
             </div>
           </dl>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+          <div className="pt-3 border-t border-[#DDD6FE]/60 dark:border-[#30294B] flex flex-wrap items-center gap-4 text-xs text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums">
             <span className="inline-flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
               Added {new Date(pet.createdAt).toLocaleDateString()}
@@ -596,17 +600,17 @@ export function PetProfileView({
       </div>
 
       {/* Photo Gallery Section */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <section className="universe-surface rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-semibold text-slate-900">
-              Pet Photo Gallery ({photos.length})
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              Pet Photo Gallery (<span className="font-mono tabular-nums">{photos.length}</span>)
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
               Private signed storage URLs accessible only to your authenticated account.
             </p>
           </div>
-          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer self-start sm:self-auto">
+          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer self-start sm:self-auto">
             <Plus className="w-3.5 h-3.5" />
             <span>Add Photo</span>
             <input
@@ -620,7 +624,7 @@ export function PetProfileView({
         </div>
 
         {photos.length === 0 ? (
-          <p className="text-sm text-slate-500 py-4">
+          <p className="text-sm text-[#77718B] dark:text-[#AAA5C1] py-4">
             No photos uploaded yet. Use Upload Photo to add a profile picture for {pet.name}.
           </p>
         ) : (
@@ -628,9 +632,9 @@ export function PetProfileView({
             {photos.map((photo) => (
               <div
                 key={photo.id}
-                className="bg-[#FAFBF9] border border-slate-200 rounded-xl overflow-hidden flex flex-col"
+                className="bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl overflow-hidden flex flex-col"
               >
-                <div className="aspect-square bg-slate-100 overflow-hidden">
+                <div className="aspect-square bg-[#E7DEFF]/40 dark:bg-[#30294B] overflow-hidden">
                   <img
                     src={photo.signedUrl}
                     alt={`${pet.name} photo`}
@@ -640,8 +644,8 @@ export function PetProfileView({
                 </div>
                 <div className="p-2.5 flex items-center justify-between gap-2 text-xs">
                   {photo.isPrimary ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-teal-800">
-                      <Star className="w-3 h-3 fill-teal-700 text-teal-700" />
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#7151D9] dark:text-[#66D9E8]">
+                      <Star className="w-3 h-3 fill-current" />
                       Primary
                     </span>
                   ) : (
@@ -649,7 +653,7 @@ export function PetProfileView({
                       type="button"
                       disabled={photoBusyId === photo.id}
                       onClick={() => handleSetPrimaryPhoto(photo)}
-                      className="font-medium text-slate-600 hover:text-teal-800 disabled:opacity-50 cursor-pointer"
+                      className="font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] disabled:opacity-50 cursor-pointer"
                     >
                       Set Primary
                     </button>
@@ -660,7 +664,7 @@ export function PetProfileView({
                     disabled={photoBusyId === photo.id}
                     onClick={() => handleDeletePhoto(photo)}
                     aria-label="Delete photo"
-                    className="text-slate-400 hover:text-red-700 disabled:opacity-50 cursor-pointer"
+                    className="text-[#77718B] dark:text-[#AAA5C1] hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -672,20 +676,20 @@ export function PetProfileView({
       </section>
 
       {/* Pet Documents Section */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <section className="universe-surface rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-semibold text-slate-900">
-              Pet Documents &amp; Certificates ({documents.length})
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              Pet Documents &amp; Certificates (<span className="font-mono tabular-nums">{documents.length}</span>)
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
               Store adoption papers, microchip certificates, or care records (PDF, JPEG, PNG, WebP up to 8 MB).
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowDocUpload((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 self-start sm:self-auto cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] self-start sm:self-auto cursor-pointer"
           >
             {showDocUpload ? <X className="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
             {showDocUpload ? 'Cancel Upload' : 'Upload Document'}
@@ -695,11 +699,11 @@ export function PetProfileView({
         {showDocUpload && (
           <form
             onSubmit={handleDocumentUpload}
-            className="p-4 bg-[#FAFBF9] border border-slate-200 rounded-xl space-y-4"
+            className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="doc-name" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="doc-name" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                   Document Title
                 </label>
                 <input
@@ -708,19 +712,19 @@ export function PetProfileView({
                   value={docName}
                   onChange={(e) => setDocName(e.target.value)}
                   placeholder="e.g. Rabies Certificate 2026"
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                 />
               </div>
 
               <div>
-                <label htmlFor="doc-type" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="doc-type" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                   Document Type
                 </label>
                 <select
                   id="doc-type"
                   value={docType}
                   onChange={(e) => setDocType(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                 >
                   {DOCUMENT_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -731,7 +735,7 @@ export function PetProfileView({
               </div>
 
               <div>
-                <label htmlFor="doc-file" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="doc-file" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                   Select File *
                 </label>
                 <input
@@ -739,7 +743,7 @@ export function PetProfileView({
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
                   onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
-                  className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-slate-200 file:bg-white file:text-xs file:font-medium file:text-slate-700"
+                  className="w-full text-xs text-[#77718B] dark:text-[#AAA5C1] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#DDD6FE] dark:file:border-[#30294B] file:bg-white dark:file:bg-[#201C35] file:text-xs file:font-medium file:text-[#29243D] dark:file:text-[#F6F3FF]"
                 />
               </div>
             </div>
@@ -748,7 +752,7 @@ export function PetProfileView({
               <button
                 type="submit"
                 disabled={uploadingDoc}
-                className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 cursor-pointer"
               >
                 {uploadingDoc ? 'Uploading Document...' : 'Save Document'}
               </button>
@@ -757,18 +761,20 @@ export function PetProfileView({
         )}
 
         {documents.length === 0 ? (
-          <p className="text-sm text-slate-500 py-3">
+          <p className="text-sm text-[#77718B] dark:text-[#AAA5C1] py-3">
             No documents attached yet.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#DDD6FE]/60 dark:divide-[#30294B]">
             {documents.map((doc) => (
               <div key={doc.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <FileText className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                  <FileText className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8] shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">{doc.documentName}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] truncate">
+                      {doc.documentName}
+                    </p>
+                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums">
                       {doc.documentType} · {formatBytes(doc.byteSize)} ·{' '}
                       {new Date(doc.createdAt).toLocaleDateString()}
                     </p>
@@ -780,7 +786,7 @@ export function PetProfileView({
                     href={doc.signedUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 hover:text-teal-900"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline"
                   >
                     View
                     <ExternalLink className="w-3 h-3" />
@@ -789,7 +795,7 @@ export function PetProfileView({
                     type="button"
                     disabled={docBusyId === doc.id}
                     onClick={() => handleDeleteDocument(doc)}
-                    className="text-xs font-medium text-red-700 hover:text-red-800 disabled:opacity-50 cursor-pointer"
+                    className="text-xs font-medium text-red-700 dark:text-red-400 hover:underline disabled:opacity-50 cursor-pointer"
                   >
                     Delete
                   </button>
@@ -806,16 +812,16 @@ export function PetProfileView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-pet-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#11101D]/65 backdrop-blur-sm"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4">
+          <div className="universe-surface rounded-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <ShieldAlert className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
+              <ShieldAlert className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <div>
-                <h3 id="delete-pet-title" className="font-display text-lg font-bold text-slate-900">
+                <h3 id="delete-pet-title" className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
                   Delete {pet.name}?
                 </h3>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
                   This permanently deletes {pet.name}’s profile along with all uploaded photos and attached
                   documents. This action cannot be undone.
                 </p>
@@ -827,7 +833,7 @@ export function PetProfileView({
                 type="button"
                 disabled={deletingPet}
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg hover:border-[#7151D9] cursor-pointer"
               >
                 Cancel
               </button>

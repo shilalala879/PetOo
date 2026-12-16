@@ -32,7 +32,10 @@ export function BusinessMessagesSection({
       const res = await fetchBusinessChatConversations(perspective);
       setConversations(res.conversations);
       setActiveId((prev) => {
-        if (selectedConversationId && res.conversations.some((c) => c.id === selectedConversationId)) {
+        if (
+          selectedConversationId &&
+          res.conversations.some((c) => c.id === selectedConversationId)
+        ) {
           return selectedConversationId;
         }
         if (prev && res.conversations.some((c) => c.id === prev)) return prev;
@@ -91,24 +94,23 @@ export function BusinessMessagesSection({
   const activeConvo = conversations.find((c) => c.id === activeId) ?? null;
 
   return (
-    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
-      {/* Thread list */}
-      <div className="border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col">
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800">
-          <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+    <div className="universe-surface rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-3 min-h-[480px]">
+      <div className="border-b md:border-b-0 md:border-r border-[#7151D9]/12 dark:border-[#A78BFA]/15 flex flex-col">
+        <div className="p-4 border-b border-[#7151D9]/10 dark:border-[#A78BFA]/15">
+          <h3 className="font-display text-base font-bold text-[#29243D] dark:text-[#F6F3FF]">
             {perspective === 'business' ? 'Customer Messages' : 'Business Inquiries'}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
             Direct PostgreSQL-backed messaging
           </p>
         </div>
-        <div className="flex-1 divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto">
+        <div className="flex-1 divide-y divide-[#7151D9]/10 dark:divide-[#A78BFA]/12 overflow-y-auto">
           {loadingConvos ? (
-            <p className="p-4 text-xs text-slate-500">Loading threads...</p>
+            <p className="p-4 text-xs text-[#77718B] dark:text-[#AAA5C1]">Loading threads...</p>
           ) : conversations.length === 0 ? (
             <div className="p-6 text-center space-y-2">
-              <MessageSquare className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <MessageSquare className="w-7 h-7 text-[#7151D9]/35 dark:text-[#A78BFA]/35 mx-auto" />
+              <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                 {perspective === 'business'
                   ? 'Messages from customers or initiated from Bookings / Customers will appear here.'
                   : 'Open any verified pet business profile and click “Message Business” to start a conversation.'}
@@ -122,21 +124,21 @@ export function BusinessMessagesSection({
                 onClick={() => setActiveId(c.id)}
                 className={`w-full text-left p-4 transition-colors cursor-pointer ${
                   activeId === c.id
-                    ? 'bg-violet-50/80 dark:bg-violet-950/40'
-                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    ? 'bg-[#E7DEFF]/65 dark:bg-[#30294B]'
+                    : 'hover:bg-[#F5F2FF]/80 dark:hover:bg-[#30294B]/45'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  <p className="text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
                     {c.counterpartName}
                   </p>
                   {c.unreadCount > 0 && (
-                    <span className="px-2 py-0.5 text-[11px] font-bold bg-violet-700 text-white rounded-full tabular-nums">
+                    <span className="px-1.5 py-0.5 text-[11px] font-bold bg-[#7151D9] text-white rounded-md font-mono tabular-nums">
                       {c.unreadCount}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
+                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] truncate mt-1">
                   {c.lastMessageText || 'Conversation opened'}
                 </p>
               </button>
@@ -145,16 +147,15 @@ export function BusinessMessagesSection({
         </div>
       </div>
 
-      {/* Active Chat Panel */}
       <div className="md:col-span-2 flex flex-col">
         {activeConvo ? (
           <>
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="p-4 border-b border-[#7151D9]/10 dark:border-[#A78BFA]/15 flex items-center justify-between gap-3">
               <div>
-                <p className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <p className="font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                   {activeConvo.counterpartName}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
                   Last activity {new Date(activeConvo.lastMessageAt).toLocaleString()}
                 </p>
               </div>
@@ -166,9 +167,9 @@ export function BusinessMessagesSection({
               </p>
             )}
 
-            <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[380px] bg-[#FAFBF9] dark:bg-[#0B1120]">
+            <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[380px] bg-[#F5F2FF]/60 dark:bg-[#11101D]/65">
               {messages.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-8">
+                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] text-center py-8">
                   Send a message to start the conversation.
                 </p>
               ) : (
@@ -184,14 +185,14 @@ export function BusinessMessagesSection({
                       <div
                         className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm ${
                           isMine
-                            ? 'bg-violet-700 text-white rounded-br-sm'
-                            : 'bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-bl-sm'
+                            ? 'bg-[#7151D9] text-white rounded-br-sm'
+                            : 'bg-white dark:bg-[#201C35] border border-[#7151D9]/16 dark:border-[#A78BFA]/22 text-[#29243D] dark:text-[#F6F3FF] rounded-bl-sm'
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{m.messageText}</p>
                         <p
-                          className={`mt-1 text-[10px] tabular-nums ${
-                            isMine ? 'text-violet-200' : 'text-slate-400'
+                          className={`mt-1 text-[10px] font-mono tabular-nums ${
+                            isMine ? 'text-[#E7DEFF]' : 'text-[#77718B] dark:text-[#AAA5C1]'
                           }`}
                         >
                           {new Date(m.createdAt).toLocaleTimeString([], {
@@ -208,19 +209,19 @@ export function BusinessMessagesSection({
 
             <form
               onSubmit={handleSend}
-              className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] flex items-center gap-2"
+              className="p-3 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 bg-white dark:bg-[#201C35] flex items-center gap-2"
             >
               <input
                 type="text"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Write a message..."
-                className="flex-1 px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-violet-600"
+                className="flex-1 px-3.5 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/20 dark:border-[#A78BFA]/22 text-[#29243D] dark:text-[#F6F3FF] rounded-xl focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
               />
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl disabled:opacity-50 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Send</span>
@@ -228,7 +229,7 @@ export function BusinessMessagesSection({
             </form>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center p-8 text-sm text-slate-400 dark:text-slate-500">
+          <div className="flex-1 flex items-center justify-center p-8 text-sm text-[#77718B] dark:text-[#AAA5C1]">
             Select a conversation to view messages.
           </div>
         )}

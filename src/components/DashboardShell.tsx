@@ -1,13 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeftRight,
   Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   LogOut,
   Menu,
+  Search,
+  Settings,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -30,6 +34,10 @@ interface DashboardShellProps {
   onSelectTab: (tabId: string) => void;
   unreadNotificationsCount?: number;
   onOpenNotifications?: () => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  onSearchSubmit?: (query: string) => void;
+  searchPlaceholder?: string;
   children: ReactNode;
 }
 
@@ -38,15 +46,23 @@ const SIDEBAR_STORAGE_KEY = 'petoo-sidebar-collapsed';
 function getRoleAccentText(role?: UserRole): string {
   switch (role) {
     case 'veterinarian':
-      return 'text-[#0E9AA7] dark:text-[#66D9E8]';
+      return 'text-[#788653] dark:text-[#A1AD75]';
     case 'business_owner':
-    case 'business_staff':
-      return 'text-[#7151D9] dark:text-[#C4B5FD]';
+      return 'text-[#A95025] dark:text-[#E9B78F]';
     case 'admin':
-      return 'text-[#7151D9] dark:text-[#66D9E8]';
+      return 'text-[#A95025] dark:text-[#D77A42]';
     default:
-      return 'text-[#7151D9] dark:text-[#A78BFA]';
+      return 'text-[#A95025] dark:text-[#D77A42]';
   }
+}
+
+function getUserInitials(name?: string | null, email?: string | null): string {
+  const source = (name || email || 'P').trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
 }
 
 export function DashboardShell({
@@ -55,11 +71,21 @@ export function DashboardShell({
   onSelectTab,
   unreadNotificationsCount = 0,
   onOpenNotifications,
+  searchQuery,
+  onSearchChange,
+  onSearchSubmit,
+  searchPlaceholder = 'Search sections, pets, services...',
   children,
 }: DashboardShellProps) {
   const { profile, signOutUser, switchActiveRole } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [localSearch, setLocalSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -71,6 +97,15 @@ export function DashboardShell({
   const [switchingRole, setSwitchingRole] = useState<UserRole | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [publicConfig, setPublicConfig] = useState<PublicPlatformConfig | null>(null);
+
+  const effectiveSearch = searchQuery !== undefined ? searchQuery : localSearch;
+  const setEffectiveSearch = (val: string) => {
+    if (onSearchChange) {
+      onSearchChange(val);
+    } else {
+      setLocalSearch(val);
+    }
+  };
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -98,6 +133,20 @@ export function DashboardShell({
     };
   }, [activeTab]);
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (profileMenuRef.current && !profileMenuRef.current.contains(target)) {
+        setProfileMenuOpen(false);
+      }
+      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const user = profile?.user;
   const approvedRoles: UserRole[] =
     user?.approvedRoles && user.approvedRoles.length > 0
@@ -106,10 +155,17 @@ export function DashboardShell({
         ? [user.role]
         : [];
   const hasMultipleRoles = approvedRoles.length > 1;
-  const otherRoles = approvedRoles.filter((r) => r !== user?.role);
   const currentTabLabel = navItems.find((item) => item.id === activeTab)?.label ?? 'Overview';
+  const settingsNavItem = navItems.find((item) => item.id === 'settings' || item.id === 'profile');
+
+  const matchingNavItems = effectiveSearch.trim()
+    ? navItems.filter((item) =>
+        item.label.toLowerCase().includes(effectiveSearch.trim().toLowerCase()),
+      )
+    : [];
 
   const handleSignOut = async () => {
+    setProfileMenuOpen(false);
     await signOutUser();
     navigate('/login', { replace: true });
   };
@@ -117,10 +173,39 @@ export function DashboardShell({
   const handleNavClick = (id: string) => {
     onSelectTab(id);
     setMobileMenuOpen(false);
+    setSearchFocused(false);
+  };
+
+  const handleSearchFormSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = effectiveSearch.trim();
+    if (!q) return;
+
+    if (onSearchSubmit) {
+      onSearchSubmit(q);
+      setSearchFocused(false);
+      return;
+    }
+
+    if (matchingNavItems.length > 0) {
+      handleNavClick(matchingNavItems[0].id);
+      setLocalSearch('');
+      return;
+    }
+
+    if (user?.role === 'pet_owner') {
+      navigate(`/dashboard/owner/services?q=${encodeURIComponent(q)}`);
+      setSearchFocused(false);
+      setLocalSearch('');
+      return;
+    }
+
+    setSearchFocused(false);
   };
 
   const handleSwitchWorkspace = async (targetRole: UserRole) => {
     if (!user) return;
+    setProfileMenuOpen(false);
     if (targetRole === user.role) {
       setMobileMenuOpen(false);
       navigate(getRoleDashboardPath(targetRole));
@@ -147,12 +232,18 @@ export function DashboardShell({
             <img
               src={publicConfig.logoUrl}
               alt={publicConfig.appName}
-              className="w-8 h-8 rounded-xl object-cover border border-[#7151D9]/20 dark:border-[#A78BFA]/25"
+              referrerPolicy="no-referrer"
+              className="w-8 h-8 rounded-xl object-cover border border-[#E8D3BF] dark:border-[#57402F]"
             />
           ) : null}
           {!collapsed && (
-            <span className="font-display text-xl font-bold tracking-tight text-[#29243D] dark:text-[#F6F3FF]">
-              {publicConfig.appName}
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-lg font-bold tracking-tight text-[#60351F] dark:text-[#FFF1E3]">
+                {publicConfig.appName}
+              </span>
+              <span className="mt-0.5 text-[10px] font-medium text-[#876A55] dark:text-[#C5A58C]">
+                One Platform. Every Pet.
+              </span>
             </span>
           )}
         </span>
@@ -161,31 +252,138 @@ export function DashboardShell({
 
     if (collapsed) {
       return (
-        <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-[#7151D9] via-[#A78BFA] to-[#66D9E8] text-white font-display font-bold text-sm shadow-sm">
+        <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-[#A95025] to-[#D77A42] text-[#FFF9F2] font-display font-bold text-sm shadow-xs">
           P
         </span>
       );
     }
 
-    return <PetOoWordmark />;
+    return <PetOoWordmark showTagline />;
+  };
+
+  const renderSidebarProfileFooter = (collapsed: boolean) => {
+    if (collapsed) {
+      return (
+        <div className="p-3 border-t border-[#E8D3BF] dark:border-[#57402F] flex flex-col items-center gap-2">
+          <div
+            title={user?.fullName || 'Account'}
+            className="w-9 h-9 rounded-xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-xs font-display font-bold text-[#A95025] dark:text-[#E9B78F] overflow-hidden"
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.fullName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              getUserInitials(user?.fullName, user?.email)
+            )}
+          </div>
+          <button
+            type="button"
+            title="Sign Out"
+            onClick={handleSignOut}
+            aria-label="Sign Out"
+            className="w-full py-2 flex items-center justify-center text-[#876A55] dark:text-[#C5A58C] hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/35 rounded-xl transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="p-3.5 border-t border-[#E8D3BF] dark:border-[#57402F] space-y-3 bg-[#FFF9F2] dark:bg-[#302016]">
+        {hasMultipleRoles && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold text-[#876A55] dark:text-[#C5A58C] flex items-center gap-1.5 px-1">
+              <ArrowLeftRight className="w-3 h-3" />
+              <span>Switch Workspace</span>
+            </p>
+            <div className="space-y-1">
+              {approvedRoles.map((roleOption) => {
+                const isActive = user?.role === roleOption;
+                const isBusy = switchingRole === roleOption;
+                return (
+                  <button
+                    key={roleOption}
+                    type="button"
+                    disabled={switchingRole !== null}
+                    onClick={() => handleSwitchWorkspace(roleOption)}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer disabled:opacity-60 ${
+                      isActive
+                        ? 'bg-[#F0DCC8] dark:bg-[#402B1E] border-[#A95025]/35 dark:border-[#D77A42]/45 text-[#60351F] dark:text-[#FFF1E3]'
+                        : 'bg-[#FFF9F2] dark:bg-[#21150F] border-[#E8D3BF] dark:border-[#57402F] text-[#876A55] dark:text-[#C5A58C] hover:border-[#A95025]/45'
+                    }`}
+                  >
+                    <span className="truncate">{getRoleLabel(roleOption)}</span>
+                    <span className="text-[10px] font-semibold">
+                      {isBusy ? 'Switching...' : isActive ? 'Active' : 'Open'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {switchError && (
+              <p role="alert" className="text-[11px] text-red-700 dark:text-red-400 px-1">
+                {switchError}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-[#F5E6D5]/70 dark:bg-[#21150F]/75 border border-[#E8D3BF] dark:border-[#57402F]">
+          <div className="w-9 h-9 rounded-xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-xs font-display font-bold text-[#A95025] dark:text-[#E9B78F] shrink-0 overflow-hidden">
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.fullName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              getUserInitials(user?.fullName, user?.email)
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] truncate">
+              {user?.fullName || 'PetOo Member'}
+            </p>
+            <p className={`text-[11px] font-medium truncate ${getRoleAccentText(user?.role)}`}>
+              {user ? getRoleLabel(user.role) : 'Workspace'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#876A55] dark:text-[#C5A58C] hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/35 rounded-xl transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    );
   };
 
   const mobileQuickTabs = navItems.slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] flex transition-colors universe-grid-bg">
+    <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] flex transition-colors earthy-grid-bg">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 z-30 bg-white/90 dark:bg-[#201C35]/95 backdrop-blur-xl border-r border-[#7151D9]/12 dark:border-[#A78BFA]/15 transition-all duration-200 ${
+        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 z-30 bg-[#FFF9F2] dark:bg-[#302016] border-r border-[#E8D3BF] dark:border-[#57402F] transition-all duration-200 ${
           sidebarCollapsed ? 'lg:w-[78px]' : 'lg:w-64'
         }`}
       >
         <div
-          className={`h-16 flex items-center border-b border-[#7151D9]/10 dark:border-[#A78BFA]/15 ${
-            sidebarCollapsed ? 'justify-center px-3' : 'justify-between px-5'
+          className={`h-[70px] flex items-center border-b border-[#E8D3BF] dark:border-[#57402F] ${
+            sidebarCollapsed ? 'justify-center px-3' : 'justify-between px-4'
           }`}
         >
-          <Link to="/" className="inline-flex items-center">
+          <Link to="/" className="inline-flex items-center min-w-0">
             {renderBrand(sidebarCollapsed)}
           </Link>
           {!sidebarCollapsed && (
@@ -194,7 +392,7 @@ export function DashboardShell({
               onClick={toggleSidebar}
               aria-label="Collapse navigation sidebar"
               title="Collapse sidebar"
-              className="p-1.5 rounded-lg text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/70 dark:hover:bg-[#30294B] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -208,60 +406,10 @@ export function DashboardShell({
               onClick={toggleSidebar}
               aria-label="Expand navigation sidebar"
               title="Expand sidebar"
-              className="w-full py-1.5 rounded-lg flex items-center justify-center text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/70 dark:hover:bg-[#30294B] transition-colors cursor-pointer"
+              className="w-full py-1.5 rounded-lg flex items-center justify-center text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
-          </div>
-        )}
-
-        {!sidebarCollapsed && (
-          <div className="px-5 py-4 border-b border-[#7151D9]/10 dark:border-[#A78BFA]/15">
-            <p className={`text-xs font-semibold ${getRoleAccentText(user?.role)}`}>
-              {user ? getRoleLabel(user.role) : 'Workspace'}
-            </p>
-            <p className="mt-0.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
-              {user?.fullName}
-            </p>
-            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] truncate">{user?.email}</p>
-
-            {hasMultipleRoles && (
-              <div className="mt-3 pt-3 border-t border-[#7151D9]/10 dark:border-[#A78BFA]/15 space-y-1.5">
-                <p className="text-[11px] font-medium text-[#77718B] dark:text-[#AAA5C1] flex items-center gap-1.5">
-                  <ArrowLeftRight className="w-3 h-3" />
-                  <span>Switch Workspace</span>
-                </p>
-                <div className="space-y-1">
-                  {approvedRoles.map((roleOption) => {
-                    const isActive = user?.role === roleOption;
-                    const isBusy = switchingRole === roleOption;
-                    return (
-                      <button
-                        key={roleOption}
-                        type="button"
-                        disabled={switchingRole !== null}
-                        onClick={() => handleSwitchWorkspace(roleOption)}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
-                          isActive
-                            ? 'bg-[#E7DEFF] dark:bg-[#30294B] border-[#7151D9]/30 dark:border-[#A78BFA]/40 text-[#7151D9] dark:text-[#F6F3FF]'
-                            : 'bg-[#F5F2FF]/70 dark:bg-[#11101D]/60 border-[#7151D9]/15 dark:border-[#A78BFA]/15 text-[#29243D] dark:text-[#AAA5C1] hover:border-[#7151D9]/40'
-                        }`}
-                      >
-                        <span className="truncate">{getRoleLabel(roleOption)}</span>
-                        <span className="text-[10px] font-semibold">
-                          {isBusy ? 'Switching...' : isActive ? 'Active' : 'Open'}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {switchError && (
-                  <p role="alert" className="text-[11px] text-red-700 dark:text-red-400">
-                    {switchError}
-                  </p>
-                )}
-              </div>
-            )}
           </div>
         )}
 
@@ -279,14 +427,14 @@ export function DashboardShell({
                   sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'
                 } py-2.5 text-sm font-medium rounded-xl transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] text-white shadow-[0_8px_20px_-8px_rgba(113,81,217,0.65)] dark:from-[#7151D9] dark:to-[#6D4CD9]'
-                    : 'text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/55 dark:hover:bg-[#30294B]/70 hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-sm'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-white' : 'text-[#7151D9]/75 dark:text-[#A78BFA]/85'
+                      active ? 'text-[#FFF9F2]' : 'text-[#A95025]/80 dark:text-[#E9B78F]'
                     }`}
                   />
                   {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
@@ -294,7 +442,7 @@ export function DashboardShell({
                 {!sidebarCollapsed && typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
                   <span
                     className={`ml-2 font-mono text-[11px] font-semibold tabular-nums ${
-                      active ? 'text-[#B9E9EC]' : 'text-[#7151D9] dark:text-[#66D9E8]'
+                      active ? 'text-[#FFF1E3]' : 'text-[#A95025] dark:text-[#E9B78F]'
                     }`}
                   >
                     {item.badgeCount}
@@ -305,81 +453,27 @@ export function DashboardShell({
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#7151D9]/10 dark:border-[#A78BFA]/15">
-          <button
-            type="button"
-            title={sidebarCollapsed ? 'Sign Out' : undefined}
-            onClick={handleSignOut}
-            className={`w-full flex items-center ${
-              sidebarCollapsed ? 'justify-center' : 'gap-2.5 px-3'
-            } py-2 text-sm font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer`}
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            {!sidebarCollapsed && <span>Sign Out</span>}
-          </button>
-        </div>
+        {renderSidebarProfileFooter(sidebarCollapsed)}
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
+      {/* Mobile Sidebar Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-[#11101D]/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#21150F]/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-[#201C35] h-full flex flex-col border-r border-[#7151D9]/15 dark:border-[#A78BFA]/20 z-10">
-            <div className="h-16 px-5 flex items-center justify-between border-b border-[#7151D9]/10 dark:border-[#A78BFA]/15">
+          <aside className="relative w-72 max-w-[85vw] bg-[#FFF9F2] dark:bg-[#302016] h-full flex flex-col border-r border-[#E8D3BF] dark:border-[#57402F] z-10">
+            <div className="h-[70px] px-4 flex items-center justify-between border-b border-[#E8D3BF] dark:border-[#57402F]">
               {renderBrand(false)}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="p-2 rounded-lg text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+                className="p-2 rounded-lg text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
-            </div>
-
-            <div className="px-5 py-4 border-b border-[#7151D9]/10 dark:border-[#A78BFA]/15">
-              <p className={`text-xs font-semibold ${getRoleAccentText(user?.role)}`}>
-                {user ? getRoleLabel(user.role) : 'Workspace'}
-              </p>
-              <p className="mt-0.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
-                {user?.fullName}
-              </p>
-
-              {hasMultipleRoles && (
-                <div className="mt-3 pt-3 border-t border-[#7151D9]/10 dark:border-[#A78BFA]/15 space-y-1.5">
-                  <p className="text-[11px] font-medium text-[#77718B] dark:text-[#AAA5C1] flex items-center gap-1.5">
-                    <ArrowLeftRight className="w-3 h-3" />
-                    <span>Switch Workspace</span>
-                  </p>
-                  <div className="space-y-1">
-                    {approvedRoles.map((roleOption) => {
-                      const isActive = user?.role === roleOption;
-                      const isBusy = switchingRole === roleOption;
-                      return (
-                        <button
-                          key={roleOption}
-                          type="button"
-                          disabled={switchingRole !== null}
-                          onClick={() => handleSwitchWorkspace(roleOption)}
-                          className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
-                            isActive
-                              ? 'bg-[#E7DEFF] dark:bg-[#30294B] border-[#7151D9]/30 dark:border-[#A78BFA]/40 text-[#7151D9] dark:text-[#F6F3FF]'
-                              : 'bg-[#F5F2FF] dark:bg-[#11101D] border-[#7151D9]/15 dark:border-[#A78BFA]/15 text-[#29243D] dark:text-[#AAA5C1]'
-                          }`}
-                        >
-                          <span className="truncate">{getRoleLabel(roleOption)}</span>
-                          <span className="text-[10px] font-semibold">
-                            {isBusy ? 'Switching...' : isActive ? 'Active' : 'Open'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
 
             <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -393,8 +487,8 @@ export function DashboardShell({
                     onClick={() => handleNavClick(item.id)}
                     className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] text-white'
-                        : 'text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/55 dark:hover:bg-[#30294B]/70'
+                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2]'
+                        : 'text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                     }`}
                   >
                     <span className="flex items-center gap-3 min-w-0">
@@ -411,16 +505,7 @@ export function DashboardShell({
               })}
             </nav>
 
-            <div className="p-4 border-t border-[#7151D9]/10 dark:border-[#A78BFA]/15">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            </div>
+            {renderSidebarProfileFooter(false)}
           </aside>
         </div>
       )}
@@ -431,72 +516,100 @@ export function DashboardShell({
           sidebarCollapsed ? 'lg:pl-[78px]' : 'lg:pl-64'
         }`}
       >
-        <header className="sticky top-0 z-20 h-16 bg-white/80 dark:bg-[#201C35]/80 backdrop-blur-xl border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-[70px] bg-[#FFF9F2]/90 dark:bg-[#302016]/90 backdrop-blur-md border-b border-[#E8D3BF] dark:border-[#57402F] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[#29243D] dark:text-[#F6F3FF] hover:bg-[#E7DEFF]/60 dark:hover:bg-[#30294B] cursor-pointer"
+              className="lg:hidden p-2 -ml-2 rounded-xl text-[#60351F] dark:text-[#FFF1E3] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="text-[#77718B] dark:text-[#AAA5C1] hidden sm:inline">
+              <span className="text-[#876A55] dark:text-[#C5A58C] hidden sm:inline">
                 {user ? getRoleLabel(user.role) : 'Dashboard'}
               </span>
-              <span className="text-[#7151D9]/40 dark:text-[#A78BFA]/40 hidden sm:inline">·</span>
-              <h1 className="font-display font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
+              <span className="text-[#E8D3BF] dark:text-[#57402F] hidden sm:inline">·</span>
+              <h1 className="font-display font-semibold text-[#60351F] dark:text-[#FFF1E3] truncate">
                 {currentTabLabel}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {hasMultipleRoles && otherRoles.length === 1 && (
-              <button
-                type="button"
-                disabled={switchingRole !== null}
-                onClick={() => handleSwitchWorkspace(otherRoles[0])}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#7151D9] dark:text-[#C4B5FD] bg-[#E7DEFF]/75 dark:bg-[#30294B] border border-[#7151D9]/25 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF] dark:hover:bg-[#3B335C] whitespace-nowrap cursor-pointer disabled:opacity-60"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-                <span>
-                  {switchingRole === otherRoles[0]
-                    ? 'Switching...'
-                    : `Switch to ${getRoleLabel(otherRoles[0])}`}
-                </span>
-              </button>
-            )}
-            {hasMultipleRoles && otherRoles.length > 1 && user && (
-              <label className="hidden sm:inline-flex items-center gap-1.5">
-                <span className="sr-only">Switch workspace role</span>
-                <select
-                  aria-label="Switch workspace role"
-                  value={user.role}
-                  disabled={switchingRole !== null}
-                  onChange={(e) => handleSwitchWorkspace(e.target.value as UserRole)}
-                  className="px-2.5 py-1.5 text-xs font-semibold text-[#7151D9] dark:text-[#C4B5FD] bg-[#E7DEFF]/75 dark:bg-[#30294B] border border-[#7151D9]/25 dark:border-[#A78BFA]/25 rounded-xl focus:outline-none cursor-pointer"
-                >
-                  {approvedRoles.map((r) => (
-                    <option key={r} value={r}>
-                      {getRoleLabel(r)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {/* Workspace Quick Search */}
+            <div ref={searchBoxRef} className="relative hidden md:block w-56 lg:w-64">
+              <form onSubmit={handleSearchFormSubmit}>
+                <Search className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={effectiveSearch}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(e) => setEffectiveSearch(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F5E6D5]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3] placeholder:text-[#876A55]/75 dark:placeholder:text-[#C5A58C]/75 focus:outline-none focus:ring-2 focus:ring-[#A95025]/30 dark:focus:ring-[#D77A42]/35"
+                />
+              </form>
+
+              {searchFocused && effectiveSearch.trim().length > 0 && !onSearchSubmit && (
+                <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] shadow-lg p-2 z-40">
+                  {matchingNavItems.length > 0 && (
+                    <div className="space-y-0.5">
+                      <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#876A55] dark:text-[#C5A58C]">
+                        Jump to Section
+                      </p>
+                      {matchingNavItems.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              handleNavClick(item.id);
+                              setLocalSearch('');
+                            }}
+                            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-xl text-left hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] cursor-pointer"
+                          >
+                            <Icon className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {user?.role === 'pet_owner' && (
+                    <div className={matchingNavItems.length > 0 ? 'mt-1.5 pt-1.5 border-t border-[#E8D3BF] dark:border-[#57402F]' : ''}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const q = effectiveSearch.trim();
+                          setSearchFocused(false);
+                          setLocalSearch('');
+                          navigate(`/dashboard/owner/services?q=${encodeURIComponent(q)}`);
+                        }}
+                        className="w-full flex items-center justify-between px-2.5 py-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] rounded-xl hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] cursor-pointer"
+                      >
+                        <span>Search Marketplace for “{effectiveSearch.trim()}”</span>
+                        <Search className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             {onOpenNotifications && (
               <button
                 type="button"
                 onClick={onOpenNotifications}
                 aria-label="Open notifications"
-                className="relative inline-flex items-center justify-center p-2 rounded-xl border border-[#7151D9]/18 bg-white/85 text-[#29243D] hover:bg-[#E7DEFF]/60 dark:border-[#A78BFA]/25 dark:bg-[#201C35]/90 dark:text-[#F6F3FF] dark:hover:bg-[#30294B] cursor-pointer"
+                className="relative inline-flex items-center justify-center p-2 rounded-xl border border-[#E8D3BF] bg-[#FFF9F2] text-[#60351F] hover:bg-[#F0DCC8] dark:border-[#57402F] dark:bg-[#302016] dark:text-[#FFF1E3] dark:hover:bg-[#402B1E] cursor-pointer"
               >
-                <Bell className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+                <Bell className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F]" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="ml-1 font-mono text-[11px] font-bold text-[#7151D9] dark:text-[#66D9E8] tabular-nums">
+                  <span className="ml-1 font-mono text-[11px] font-bold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                     {unreadNotificationsCount}
                   </span>
                 )}
@@ -505,12 +618,102 @@ export function DashboardShell({
 
             <ThemeToggleButton compact className="py-1.5 px-2.5" />
 
-            <Link
-              to="/"
-              className="hidden sm:inline-flex text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] hover:text-[#7151D9] dark:hover:text-[#66D9E8] px-3 py-1.5 rounded-xl border border-[#7151D9]/18 dark:border-[#A78BFA]/25 bg-white/85 dark:bg-[#201C35] whitespace-nowrap"
-            >
-              Public Site
-            </Link>
+            {/* User Avatar & Profile Dropdown */}
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+                aria-expanded={profileMenuOpen}
+                aria-label="Open user account menu"
+                className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-[#E8D3BF] dark:border-[#57402F] bg-[#FFF9F2] dark:bg-[#302016] hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] transition-colors cursor-pointer"
+              >
+                <span className="w-7 h-7 rounded-lg bg-[#F0DCC8] dark:bg-[#402B1E] flex items-center justify-center text-[11px] font-display font-bold text-[#A95025] dark:text-[#E9B78F] overflow-hidden shrink-0">
+                  {user?.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.fullName}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    getUserInitials(user?.fullName, user?.email)
+                  )}
+                </span>
+                <span className="hidden sm:inline text-xs font-semibold max-w-[110px] truncate">
+                  {user?.fullName?.split(' ')[0] || 'Account'}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#876A55] dark:text-[#C5A58C]" />
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] shadow-xl p-2 z-40">
+                  <div className="px-3 py-2.5 border-b border-[#E8D3BF] dark:border-[#57402F]">
+                    <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] truncate">
+                      {user?.fullName}
+                    </p>
+                    <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C] truncate">
+                      {user?.email}
+                    </p>
+                  </div>
+
+                  {hasMultipleRoles && (
+                    <div className="py-1.5 border-b border-[#E8D3BF] dark:border-[#57402F] space-y-0.5">
+                      <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#876A55] dark:text-[#C5A58C]">
+                        Switch Role Workspace
+                      </p>
+                      {approvedRoles.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          disabled={switchingRole !== null}
+                          onClick={() => handleSwitchWorkspace(r)}
+                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs rounded-xl cursor-pointer ${
+                            user?.role === r
+                              ? 'bg-[#F0DCC8] dark:bg-[#402B1E] font-semibold text-[#A95025] dark:text-[#E9B78F]'
+                              : 'text-[#60351F] dark:text-[#FFF1E3] hover:bg-[#F0DCC8]/60 dark:hover:bg-[#402B1E]/70'
+                          }`}
+                        >
+                          <span>{getRoleLabel(r)}</span>
+                          <span className="text-[10px]">{user?.role === r ? 'Active' : 'Open'}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="pt-1.5 space-y-0.5">
+                    {settingsNavItem && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          handleNavClick(settingsNavItem.id);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] rounded-xl hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] cursor-pointer"
+                      >
+                        <Settings className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
+                        <span>{settingsNavItem.label}</span>
+                      </button>
+                    )}
+                    <Link
+                      to="/"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] rounded-xl hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#876A55] dark:text-[#C5A58C]" />
+                      <span>Public PetOo Home</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/35 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -518,7 +721,7 @@ export function DashboardShell({
           {publicConfig?.maintenanceMode.enabled && (
             <div
               role="status"
-              className="mb-6 p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200"
+              className="mb-6 p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-800 rounded-2xl flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-200"
             >
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
               <div>
@@ -540,7 +743,7 @@ export function DashboardShell({
         {mobileQuickTabs.length > 0 && (
           <nav
             aria-label="Mobile quick workspace navigation"
-            className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white/95 dark:bg-[#201C35]/95 backdrop-blur-lg border-t border-[#7151D9]/15 dark:border-[#A78BFA]/20 grid grid-cols-4 px-2"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#FFF9F2]/95 dark:bg-[#302016]/95 backdrop-blur-md border-t border-[#E8D3BF] dark:border-[#57402F] grid grid-cols-4 px-2"
           >
             {mobileQuickTabs.map((item) => {
               const Icon = item.icon;
@@ -552,8 +755,8 @@ export function DashboardShell({
                   onClick={() => handleNavClick(item.id)}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer ${
                     active
-                      ? 'text-[#7151D9] dark:text-[#66D9E8]'
-                      : 'text-[#77718B] dark:text-[#AAA5C1]'
+                      ? 'text-[#A95025] dark:text-[#D77A42] font-semibold'
+                      : 'text-[#876A55] dark:text-[#C5A58C]'
                   }`}
                 >
                   <Icon className="w-4 h-4" />

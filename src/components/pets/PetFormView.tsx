@@ -47,6 +47,11 @@ const STERILIZATION_OPTIONS = [
 
 const ACTIVITY_OPTIONS = ['Low / Calm', 'Moderate', 'High / Energetic', 'Nocturnal', 'Seasonal'];
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+
+const LABEL_CLASS = 'block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5';
+
 export function PetFormView({
   mode,
   initialPet,
@@ -128,7 +133,6 @@ export function PetFormView({
     activityLabel: 'Activity Level',
   };
 
-  // Sync species when category changes (only when current species doesn't exist in new category)
   useEffect(() => {
     if (speciesInCategory.length > 0) {
       const exists = speciesInCategory.some((s) => s.speciesName === species);
@@ -138,7 +142,6 @@ export function PetFormView({
     }
   }, [category, speciesInCategory, species]);
 
-  // Initialize breed selection cleanly on load
   useEffect(() => {
     const initialBreed = initialPet?.breed ?? '';
     const available = activeSpeciesEntry?.defaultBreeds ?? [];
@@ -297,15 +300,15 @@ export function PetFormView({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-teal-800 mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to My Pets
           </button>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
             {mode === 'create' ? 'Add New Pet' : `Edit ${initialPet?.name ?? 'Pet'}`}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
             Only pet name, category, and species are required. Leave any non-applicable fields blank.
           </p>
         </div>
@@ -313,19 +316,20 @@ export function PetFormView({
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Basic Information */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-6">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900">
-              01. Basic Information
+            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">01.</span>
+              Basic Information
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
               Species-flexible profile fields tailored to your companion animal.
             </p>
           </div>
 
           {/* Photo Picker */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-slate-100">
-            <div className="w-24 h-24 rounded-2xl border border-slate-200 bg-[#FAFBF9] overflow-hidden flex items-center justify-center shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#DDD6FE]/70 dark:border-[#30294B]">
+            <div className="w-24 h-24 rounded-2xl border border-[#DDD6FE] dark:border-[#30294B] bg-[#F5F2FF] dark:bg-[#11101D] overflow-hidden flex items-center justify-center shrink-0">
               {photoPreviewUrl ? (
                 <img
                   src={photoPreviewUrl}
@@ -334,12 +338,12 @@ export function PetFormView({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Camera className="w-7 h-7 text-slate-400" />
+                <Camera className="w-7 h-7 text-[#77718B] dark:text-[#AAA5C1]" />
               )}
             </div>
             <div>
-              <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
-                <Upload className="w-4 h-4 text-teal-700" />
+              <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] transition-colors cursor-pointer">
+                <Upload className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
                 <span>{photoPreviewUrl ? 'Change Profile Photo' : 'Upload Profile Photo'}</span>
                 <input
                   type="file"
@@ -348,7 +352,7 @@ export function PetFormView({
                   className="sr-only"
                 />
               </label>
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 text-xs text-[#77718B] dark:text-[#AAA5C1]">
                 Optional · JPEG, PNG, WebP, or GIF up to 5 MB.
               </p>
             </div>
@@ -356,7 +360,7 @@ export function PetFormView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="pet-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-name" className={LABEL_CLASS}>
                 Pet Name *
               </label>
               <input
@@ -366,19 +370,19 @@ export function PetFormView({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Milo, Kiwi, Bubbles..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-category" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-category" className={LABEL_CLASS}>
                 Animal Category *
               </label>
               <select
                 id="pet-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 {ANIMAL_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -390,13 +394,13 @@ export function PetFormView({
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="pet-species" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="pet-species" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF]">
                   Species *
                 </label>
                 <button
                   type="button"
                   onClick={() => setAddingCustomSpecies((prev) => !prev)}
-                  className="text-xs font-medium text-teal-800 hover:text-teal-900 inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   {addingCustomSpecies ? (
                     <>
@@ -413,7 +417,7 @@ export function PetFormView({
                 id="pet-species"
                 value={species}
                 onChange={(e) => setSpecies(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 {speciesInCategory.map((item) => (
                   <option key={item.id} value={item.speciesName}>
@@ -426,8 +430,8 @@ export function PetFormView({
           </div>
 
           {addingCustomSpecies && (
-            <div className="p-4 bg-[#F2F6F3] border border-slate-200 rounded-xl space-y-3">
-              <p className="text-xs font-semibold text-teal-900">
+            <div className="p-4 bg-[#E7DEFF]/50 dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-3">
+              <p className="text-xs font-semibold text-[#7151D9] dark:text-[#A78BFA]">
                 Add Custom Species under {category}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -436,20 +440,20 @@ export function PetFormView({
                   value={newSpeciesName}
                   onChange={(e) => setNewSpeciesName(e.target.value)}
                   placeholder="Species name (e.g. Sun Conure)"
-                  className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className="px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                 />
                 <input
                   type="text"
                   value={newSpeciesBreed}
                   onChange={(e) => setNewSpeciesBreed(e.target.value)}
                   placeholder="Optional breed / morph"
-                  className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className="px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                 />
                 <button
                   type="button"
                   onClick={handleSaveCustomSpecies}
                   disabled={savingCustomSpecies}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 cursor-pointer"
                 >
                   {savingCustomSpecies ? 'Saving...' : 'Save Species'}
                 </button>
@@ -459,14 +463,14 @@ export function PetFormView({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="pet-breed" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-breed" className={LABEL_CLASS}>
                 Breed / Variety / Morph (optional)
               </label>
               <select
                 id="pet-breed"
                 value={breedSelect}
                 onChange={(e) => setBreedSelect(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 <option value="">Not specified</option>
                 {breedOptions.map((b) => (
@@ -482,20 +486,20 @@ export function PetFormView({
                   value={customBreed}
                   onChange={(e) => setCustomBreed(e.target.value)}
                   placeholder="Enter custom breed or morph"
-                  className="mt-2 w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className={`mt-2 ${INPUT_CLASS}`}
                 />
               )}
             </div>
 
             <div>
-              <label htmlFor="pet-gender" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-gender" className={LABEL_CLASS}>
                 Gender (optional)
               </label>
               <select
                 id="pet-gender"
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 <option value="">Select gender</option>
                 {GENDER_OPTIONS.map((g) => (
@@ -507,7 +511,7 @@ export function PetFormView({
             </div>
 
             <div>
-              <label htmlFor="pet-color" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-color" className={LABEL_CLASS}>
                 Color / Markings (optional)
               </label>
               <input
@@ -516,12 +520,12 @@ export function PetFormView({
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 placeholder="Golden, Tortoiseshell, Iridescent Blue..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-dob" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-dob" className={LABEL_CLASS}>
                 Date of Birth (optional)
               </label>
               <input
@@ -529,12 +533,12 @@ export function PetFormView({
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={`${INPUT_CLASS} font-mono`}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-age" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-age" className={LABEL_CLASS}>
                 Approximate Age (optional)
               </label>
               <input
@@ -543,12 +547,12 @@ export function PetFormView({
                 value={approximateAge}
                 onChange={(e) => setApproximateAge(e.target.value)}
                 placeholder="e.g. 2 years, 4 months"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-weight" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-weight" className={LABEL_CLASS}>
                 Weight / Size ({careHints.weightUnit}, optional)
               </label>
               <input
@@ -557,13 +561,13 @@ export function PetFormView({
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
                 placeholder={`e.g. 12 ${careHints.weightUnit}`}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             {careHints.supportsMicrochip && (
               <div>
-                <label htmlFor="pet-microchip" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="pet-microchip" className={LABEL_CLASS}>
                   Microchip ID (optional)
                 </label>
                 <input
@@ -572,7 +576,7 @@ export function PetFormView({
                   value={microchipId}
                   onChange={(e) => setMicrochipId(e.target.value)}
                   placeholder="15-digit ISO microchip ID"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className={`${INPUT_CLASS} font-mono`}
                 />
               </div>
             )}
@@ -580,17 +584,20 @@ export function PetFormView({
         </section>
 
         {/* Section 2: Ownership Information */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900">
-              02. Ownership &amp; History
+            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">02.</span>
+              Ownership &amp; History
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Optional adoption or purchase details.</p>
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
+              Optional adoption or purchase details.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="pet-acq-date" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-acq-date" className={LABEL_CLASS}>
                 Adoption or Purchase Date
               </label>
               <input
@@ -598,19 +605,19 @@ export function PetFormView({
                 type="date"
                 value={acquisitionDate}
                 onChange={(e) => setAcquisitionDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={`${INPUT_CLASS} font-mono`}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-acq-type" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-acq-type" className={LABEL_CLASS}>
                 Acquisition Type
               </label>
               <select
                 id="pet-acq-type"
                 value={acquisitionType}
                 onChange={(e) => setAcquisitionType(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 <option value="">Select source (optional)</option>
                 {ACQUISITION_TYPES.map((t) => (
@@ -623,7 +630,7 @@ export function PetFormView({
           </div>
 
           <div>
-            <label htmlFor="pet-prev-owner" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="pet-prev-owner" className={LABEL_CLASS}>
               Previous Owner / Shelter / Breeder Info (optional)
             </label>
             <input
@@ -632,25 +639,28 @@ export function PetFormView({
               value={previousOwnerInfo}
               onChange={(e) => setPreviousOwnerInfo(e.target.value)}
               placeholder="Shelter name, rescue organization, or previous household notes"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
         </section>
 
         {/* Section 3: Care Information */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900">
-              03. Care &amp; Nutrition
+            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">03.</span>
+              Care &amp; Nutrition
             </h3>
             {careHints.habitatHint && (
-              <p className="text-xs text-teal-800 mt-1">{careHints.habitatHint}</p>
+              <p className="text-xs font-medium text-[#0E9AA7] dark:text-[#66D9E8] mt-1">
+                {careHints.habitatHint}
+              </p>
             )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="pet-food" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-food" className={LABEL_CLASS}>
                 Food Preferences
               </label>
               <input
@@ -659,12 +669,12 @@ export function PetFormView({
                 value={foodPreferences}
                 onChange={(e) => setFoodPreferences(e.target.value)}
                 placeholder="e.g. Grain-free salmon kibble, Timothy hay, bloodworms"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-diet" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-diet" className={LABEL_CLASS}>
                 Dietary Restrictions
               </label>
               <input
@@ -673,12 +683,12 @@ export function PetFormView({
                 value={dietaryRestrictions}
                 onChange={(e) => setDietaryRestrictions(e.target.value)}
                 placeholder="e.g. Low-sodium, no avocado, measured portions"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-allergies" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-allergies" className={LABEL_CLASS}>
                 Known Allergies
               </label>
               <input
@@ -687,19 +697,19 @@ export function PetFormView({
                 value={allergies}
                 onChange={(e) => setAllergies(e.target.value)}
                 placeholder="e.g. Chicken protein, cedar bedding, pollen"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-activity" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-activity" className={LABEL_CLASS}>
                 {careHints.activityLabel}
               </label>
               <select
                 id="pet-activity"
                 value={activityLevel}
                 onChange={(e) => setActivityLevel(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 <option value="">Select level (optional)</option>
                 {ACTIVITY_OPTIONS.map((lvl) => (
@@ -712,7 +722,7 @@ export function PetFormView({
           </div>
 
           <div>
-            <label htmlFor="pet-special" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="pet-special" className={LABEL_CLASS}>
               Special Care Requirements / Habitat Notes
             </label>
             <textarea
@@ -721,30 +731,31 @@ export function PetFormView({
               value={specialCareRequirements}
               onChange={(e) => setSpecialCareRequirements(e.target.value)}
               placeholder="e.g. UVB bulb schedule, water pH 7.0-7.4, gentle ear cleaning, anxiety triggers..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
         </section>
 
         {/* Section 4: Additional Information */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
+        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900">
-              04. Additional Details &amp; Status
+            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">04.</span>
+              Additional Details &amp; Status
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {careHints.supportsSterilization && (
               <div>
-                <label htmlFor="pet-sterile" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="pet-sterile" className={LABEL_CLASS}>
                   Sterilization Status
                 </label>
                 <select
                   id="pet-sterile"
                   value={sterilizationStatus}
                   onChange={(e) => setSterilizationStatus(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                  className={INPUT_CLASS}
                 >
                   <option value="">Select status</option>
                   {STERILIZATION_OPTIONS.map((st) => (
@@ -757,7 +768,7 @@ export function PetFormView({
             )}
 
             <div>
-              <label htmlFor="pet-emergency" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-emergency" className={LABEL_CLASS}>
                 Emergency Contact
               </label>
               <input
@@ -766,19 +777,19 @@ export function PetFormView({
                 value={emergencyContact}
                 onChange={(e) => setEmergencyContact(e.target.value)}
                 placeholder="Name & phone of vet or backup caregiver"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label htmlFor="pet-status" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="pet-status" className={LABEL_CLASS}>
                 Pet Status
               </label>
               <select
                 id="pet-status"
                 value={petStatus}
                 onChange={(e) => setPetStatus(e.target.value as PetStatus)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 {PET_STATUS_OPTIONS.map((status) => (
                   <option key={status} value={status}>
@@ -790,7 +801,7 @@ export function PetFormView({
           </div>
 
           <div>
-            <label htmlFor="pet-desc" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="pet-desc" className={LABEL_CLASS}>
               Pet Description &amp; Personality
             </label>
             <textarea
@@ -799,13 +810,16 @@ export function PetFormView({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Share personality traits, favorite toys, or distinguishing features..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
         </section>
 
         {error && (
-          <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+          <p
+            role="alert"
+            className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+          >
             {error}
           </p>
         )}
@@ -814,14 +828,14 @@ export function PetFormView({
           <button
             type="button"
             onClick={onCancel}
-            className="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+            className="px-5 py-2.5 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 transition-colors cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
             {submitting

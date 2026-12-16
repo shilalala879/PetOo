@@ -178,7 +178,7 @@ export function RegisterPage() {
 
   if (firebaseUser && !profile && needsRoleSelection) {
     return (
-      <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+      <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
         <div className="max-w-lg w-full mx-auto pt-4 flex items-center justify-between">
           <Link to="/" className="inline-flex">
             <PetOoWordmark />
@@ -188,7 +188,7 @@ export function RegisterPage() {
         <div className="my-8 mx-auto w-full flex justify-center">
           <CompleteRoleSetupCard defaultRole={role} />
         </div>
-        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#876A55] dark:text-[#C5A58C] pb-4">
           Role permissions are enforced securely by the PetOo backend database.
         </div>
       </div>
@@ -204,7 +204,7 @@ export function RegisterPage() {
           : getRoleDashboardPath(roleConflict.existingRole);
 
     return (
-      <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+      <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
         <div className="max-w-lg w-full mx-auto pt-4 flex items-center justify-between">
           <Link to="/" className="inline-flex">
             <PetOoWordmark />
@@ -212,15 +212,15 @@ export function RegisterPage() {
           <ThemeToggleButton compact />
         </div>
 
-        <div className="max-w-lg w-full mx-auto my-8 universe-glass border-amber-400/50 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
+        <div className="max-w-lg w-full mx-auto my-8 earthy-glass border-amber-400/60 rounded-3xl p-6 sm:p-8 space-y-4">
           <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-300">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <h1 className="font-display text-xl font-bold">
             Existing Account Detected ({getRoleLabel(roleConflict.existingRole)})
           </h1>
-          <p className="text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">{roleConflict.message}</p>
-          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">{roleConflict.message}</p>
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
             Signed in as <strong>{firebaseUser?.email}</strong>. Your existing profile and records remain untouched.
           </p>
 
@@ -234,7 +234,7 @@ export function RegisterPage() {
                     clearRoleConflict();
                     navigate(onboardingTarget, { replace: true });
                   }}
-                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95 cursor-pointer"
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer"
                 >
                   Apply for Veterinarian Onboarding (Keep Existing Pets)
                 </button>
@@ -247,7 +247,7 @@ export function RegisterPage() {
                 clearRoleConflict();
                 navigate(dest, { replace: true });
               }}
-              className="w-full py-2.5 px-4 text-sm font-semibold bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF]/40 dark:hover:bg-[#30294B] cursor-pointer"
+              className="w-full py-2.5 px-4 text-sm font-semibold bg-[#F5E6D5]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
             >
               Continue to My {getRoleLabel(roleConflict.existingRole)} Dashboard
             </button>
@@ -255,14 +255,14 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="w-full py-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] cursor-pointer"
+              className="w-full py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] cursor-pointer"
             >
               Sign out and register with a different email
             </button>
           </div>
         </div>
 
-        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#876A55] dark:text-[#C5A58C] pb-4">
           PetOo Account Protection
         </div>
       </div>
@@ -270,20 +270,20 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
-      <div className="max-w-lg w-full mx-auto pt-4 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+      <div className="max-w-xl w-full mx-auto pt-4 flex items-center justify-between">
         <Link to="/" className="inline-flex">
           <PetOoWordmark />
         </Link>
         <ThemeToggleButton compact />
       </div>
 
-      <div className="max-w-lg w-full mx-auto my-8 universe-glass rounded-3xl p-6 sm:p-8 shadow-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8]">
+      <div className="max-w-xl w-full mx-auto my-8 earthy-card rounded-3xl p-6 sm:p-9">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F]">
           Join PetOo
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold">Create your PetOo account</h1>
-        <p className="mt-1.5 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+        <p className="mt-1.5 text-sm text-[#876A55] dark:text-[#C5A58C]">
           Choose your role to initialize your dedicated workspace and database profile.
         </p>
 
@@ -320,17 +320,17 @@ export function RegisterPage() {
                   onClick={() => setRole(option.id)}
                   className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     selected
-                      ? 'border-[#7151D9] dark:border-[#66D9E8] bg-[#E7DEFF]/70 dark:bg-[#30294B]'
-                      : 'border-[#7151D9]/15 dark:border-[#A78BFA]/20 bg-white/75 dark:bg-[#11101D]/65 hover:border-[#7151D9]/40'
+                      ? 'border-[#A95025] dark:border-[#D77A42] bg-[#F0DCC8] dark:bg-[#402B1E]'
+                      : 'border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/50 dark:bg-[#21150F] hover:border-[#A95025]/45'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 ${
-                      selected ? 'text-[#7151D9] dark:text-[#66D9E8]' : 'text-[#77718B] dark:text-[#AAA5C1]'
+                      selected ? 'text-[#A95025] dark:text-[#E9B78F]' : 'text-[#876A55] dark:text-[#C5A58C]'
                     }`}
                   />
                   <span className="mt-2 block text-sm font-semibold">{option.label}</span>
-                  <span className="block text-xs text-[#77718B] dark:text-[#AAA5C1]">{option.sub}</span>
+                  <span className="block text-xs text-[#876A55] dark:text-[#C5A58C]">{option.sub}</span>
                 </button>
               );
             })}
@@ -341,7 +341,7 @@ export function RegisterPage() {
           type="button"
           onClick={handleGoogleRegister}
           disabled={submitting}
-          className="mt-5 w-full flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] disabled:opacity-60 transition-colors cursor-pointer"
+          className="mt-5 w-full flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] disabled:opacity-60 transition-colors cursor-pointer"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -366,10 +366,10 @@ export function RegisterPage() {
 
         <div className="relative my-5">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-[#7151D9]/15 dark:border-[#A78BFA]/15" />
+            <div className="w-full border-t border-[#E8D3BF] dark:border-[#57402F]" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="bg-white dark:bg-[#201C35] px-3 rounded-full text-[#77718B] dark:text-[#AAA5C1]">
+            <span className="bg-[#FFF9F2] dark:bg-[#302016] px-3 text-[#876A55] dark:text-[#C5A58C]">
               or register with email
             </span>
           </div>
@@ -381,7 +381,7 @@ export function RegisterPage() {
               Full Name
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="reg-name"
                 type="text"
@@ -389,7 +389,7 @@ export function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Alex Rivera"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
               />
             </div>
           </div>
@@ -399,7 +399,7 @@ export function RegisterPage() {
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="reg-email"
                 type="email"
@@ -408,7 +408,7 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="alex@example.com"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
               />
             </div>
           </div>
@@ -418,7 +418,7 @@ export function RegisterPage() {
               Password (minimum 6 characters)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="reg-password"
                 type={showPassword ? 'text' : 'password'}
@@ -428,13 +428,13 @@ export function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a secure password"
-                className="w-full pl-10 pr-10 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                className="w-full pl-10 pr-10 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -442,8 +442,8 @@ export function RegisterPage() {
           </div>
 
           {role === 'veterinarian' && (
-            <div className="p-4 bg-[#E7DEFF]/50 dark:bg-[#30294B]/70 border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-2xl space-y-3">
-              <p className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
+            <div className="p-4 bg-[#F0DCC8]/60 dark:bg-[#402B1E]/60 border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-3">
+              <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
                 Veterinary Credential Details (Queued for Admin Verification)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -452,14 +452,14 @@ export function RegisterPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Phone Number"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
                 <input
                   type="text"
                   value={qualification}
                   onChange={(e) => setQualification(e.target.value)}
                   placeholder="Qualification (e.g. DVM, BVSc)"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -468,7 +468,7 @@ export function RegisterPage() {
                   value={specialization}
                   onChange={(e) => setSpecialization(e.target.value)}
                   placeholder="Specialization (e.g. Avian & Exotic)"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
                 <input
                   type="number"
@@ -478,7 +478,7 @@ export function RegisterPage() {
                   value={yearsExperience}
                   onChange={(e) => setYearsExperience(e.target.value)}
                   placeholder="Years of Experience"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -487,14 +487,14 @@ export function RegisterPage() {
                   value={clinicName}
                   onChange={(e) => setClinicName(e.target.value)}
                   placeholder="Clinic / Hospital Name"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
                 <input
                   type="text"
                   value={licenseNumber}
                   onChange={(e) => setLicenseNumber(e.target.value)}
                   placeholder="Vet Registration / License #"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -503,25 +503,25 @@ export function RegisterPage() {
                   value={clinicAddress}
                   onChange={(e) => setClinicAddress(e.target.value)}
                   placeholder="Clinic Street Address"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="City"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
               </div>
-              <p className="text-[11px] text-[#77718B] dark:text-[#AAA5C1]">
+              <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                 After registration, upload your profile photo and qualification/license documents inside My Profile to complete verification.
               </p>
             </div>
           )}
 
           {role === 'business_owner' && (
-            <div className="p-4 bg-[#E7DEFF]/50 dark:bg-[#30294B]/70 border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-2xl space-y-3">
-              <p className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
+            <div className="p-4 bg-[#F0DCC8]/60 dark:bg-[#402B1E]/60 border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-3">
+              <p className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
                 Pet-Care Business Details (Queued for Admin Verification)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -530,12 +530,12 @@ export function RegisterPage() {
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   placeholder="Business Name"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 />
                 <select
                   value={businessType}
                   onChange={(e) => setBusinessType(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                  className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
                 >
                   {MARKETPLACE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -549,7 +549,7 @@ export function RegisterPage() {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="City"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                className="w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/30"
               />
             </div>
           )}
@@ -561,7 +561,7 @@ export function RegisterPage() {
                 <p className="text-xs">
                   <Link
                     to={role === 'veterinarian' ? '/login?intent=vet-onboarding' : '/login'}
-                    className="font-semibold text-[#7151D9] dark:text-[#66D9E8] underline"
+                    className="font-semibold text-[#A95025] dark:text-[#E9B78F] underline"
                   >
                     {role === 'veterinarian'
                       ? 'Sign in and request Veterinarian onboarding →'
@@ -575,21 +575,21 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl shadow-[0_12px_24px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
+            className="w-full py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
           >
             {submitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
+        <p className="mt-6 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline">
+          <Link to="/login" className="font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline">
             Sign in
           </Link>
         </p>
       </div>
 
-      <div className="max-w-lg w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
+      <div className="max-w-xl w-full mx-auto text-center text-xs text-[#876A55] dark:text-[#C5A58C] pb-4">
         Role permissions are enforced securely by the PetOo backend database.
       </div>
     </div>

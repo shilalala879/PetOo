@@ -54,6 +54,14 @@ const REMINDER_OFFSETS = [
   { value: 1440, label: '1 day before' },
 ];
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+
+const NESTED_INPUT_CLASS =
+  'w-full px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+
+const LABEL_CLASS = 'block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5';
+
 export function CareTaskFormModal({
   pets,
   defaultPetId,
@@ -128,7 +136,6 @@ export function CareTaskFormModal({
     editingTask?.timezone ?? editingSchedule?.timezone ?? browserTz,
   );
 
-  // Recurring fields
   const [repeatFrequency, setRepeatFrequency] = useState<RepeatFrequency>(
     editingSchedule?.repeatFrequency ?? prefillTemplate?.suggestedFrequency ?? 'daily',
   );
@@ -144,7 +151,6 @@ export function CareTaskFormModal({
   const [startDate, setStartDate] = useState(editingSchedule?.startDate ?? defaultDate);
   const [endDate, setEndDate] = useState(editingSchedule?.endDate ?? '');
 
-  // Reminder configuration
   const [reminderEnabled, setReminderEnabled] = useState(
     editingTask?.reminder?.notificationEnabled ??
       editingSchedule?.reminderEnabled ??
@@ -286,12 +292,12 @@ export function CareTaskFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="care-form-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#11101D]/65 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4 z-10">
+      <div className="universe-surface rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="sticky top-0 bg-white dark:bg-[#201C35] border-b border-[#DDD6FE] dark:border-[#30294B] px-6 py-4 flex items-center justify-between gap-4 z-10">
           <div>
-            <h3 id="care-form-title" className="font-display text-lg font-bold text-slate-900">
+            <h3 id="care-form-title" className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
               {editingTask
                 ? 'Edit Care Task'
                 : editingSchedule
@@ -300,7 +306,7 @@ export function CareTaskFormModal({
                     ? 'Create Recurring Care Schedule'
                     : 'Create Care Task'}
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
               {selectedPet
                 ? `${selectedPet.name} (${selectedPet.category} · ${selectedPet.species})`
                 : 'Assign task to one of your pets'}
@@ -310,7 +316,7 @@ export function CareTaskFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 cursor-pointer"
+            className="p-2 text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF] rounded-lg hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -318,14 +324,14 @@ export function CareTaskFormModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {!isEditing && (
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl">
               <button
                 type="button"
                 onClick={() => setEntryKind('task')}
                 className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                   entryKind === 'task'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#7151D9] text-white shadow-sm'
+                    : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
@@ -336,8 +342,8 @@ export function CareTaskFormModal({
                 onClick={() => setEntryKind('schedule')}
                 className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                   entryKind === 'schedule'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#7151D9] text-white shadow-sm'
+                    : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
                 }`}
               >
                 <Repeat className="w-3.5 h-3.5" />
@@ -348,14 +354,14 @@ export function CareTaskFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="care-pet" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-pet" className={LABEL_CLASS}>
                 Assign to Pet *
               </label>
               <select
                 id="care-pet"
                 value={petId}
                 onChange={(e) => setPetId(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 {pets.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -366,14 +372,14 @@ export function CareTaskFormModal({
             </div>
 
             <div>
-              <label htmlFor="care-category" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-category" className={LABEL_CLASS}>
                 Care Category *
               </label>
               <select
                 id="care-category"
                 value={taskType}
                 onChange={(e) => setTaskType(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 <optgroup label={`Recommended for ${selectedPet?.category ?? 'Pet'}`}>
                   {speciesCategories.recommended.map((cat) => (
@@ -397,7 +403,7 @@ export function CareTaskFormModal({
 
           {taskType === 'Custom Task' && (
             <div>
-              <label htmlFor="care-custom-type" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-custom-type" className={LABEL_CLASS}>
                 Custom Task Label (optional)
               </label>
               <input
@@ -406,13 +412,13 @@ export function CareTaskFormModal({
                 value={customTaskTypeLabel}
                 onChange={(e) => setCustomTaskTypeLabel(e.target.value)}
                 placeholder="e.g. Shell Polishing, Wing Mist, Therapy Session"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="care-title" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="care-title" className={LABEL_CLASS}>
               Task Title *
             </label>
             <input
@@ -422,12 +428,12 @@ export function CareTaskFormModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Morning meal, Aquarium 20% water change, Evening walk"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
 
           <div>
-            <label htmlFor="care-desc" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="care-desc" className={LABEL_CLASS}>
               Notes &amp; Instructions (optional)
             </label>
             <textarea
@@ -436,20 +442,20 @@ export function CareTaskFormModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Portion amounts, veterinarian guidance, or care steps..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="care-priority" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-priority" className={LABEL_CLASS}>
                 Priority
               </label>
               <select
                 id="care-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as CarePriority)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 {CARE_PRIORITIES.map((p) => (
                   <option key={p} value={p}>
@@ -460,7 +466,7 @@ export function CareTaskFormModal({
             </div>
 
             <div>
-              <label htmlFor="care-time" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-time" className={LABEL_CLASS}>
                 Time of Day
               </label>
               <input
@@ -468,19 +474,19 @@ export function CareTaskFormModal({
                 type="time"
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={`${INPUT_CLASS} font-mono`}
               />
             </div>
 
             <div>
-              <label htmlFor="care-tz" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-tz" className={LABEL_CLASS}>
                 Timezone
               </label>
               <select
                 id="care-tz"
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={INPUT_CLASS}
               >
                 {timezoneOptions.map((tz) => (
                   <option key={tz} value={tz}>
@@ -493,7 +499,7 @@ export function CareTaskFormModal({
 
           {entryKind === 'task' ? (
             <div>
-              <label htmlFor="care-date" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="care-date" className={LABEL_CLASS}>
                 Scheduled Date *
               </label>
               <input
@@ -502,21 +508,21 @@ export function CareTaskFormModal({
                 required
                 value={scheduledDate}
                 onChange={(e) => setScheduledDate(e.target.value)}
-                className="w-full sm:w-64 px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={`w-full sm:w-64 px-3.5 py-2.5 text-sm font-mono bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]`}
               />
             </div>
           ) : (
-            <div className="p-4 bg-[#FAFBF9] border border-slate-200 rounded-xl space-y-4">
+            <div className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label htmlFor="sched-freq" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="sched-freq" className={LABEL_CLASS}>
                     Repeat Frequency *
                   </label>
                   <select
                     id="sched-freq"
                     value={repeatFrequency}
                     onChange={(e) => setRepeatFrequency(e.target.value as RepeatFrequency)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                    className={NESTED_INPUT_CLASS}
                   >
                     <option value="daily">Daily</option>
                     <option value="weekly">Weekly</option>
@@ -527,7 +533,7 @@ export function CareTaskFormModal({
                 </div>
 
                 <div>
-                  <label htmlFor="sched-start" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="sched-start" className={LABEL_CLASS}>
                     Start Date *
                   </label>
                   <input
@@ -536,12 +542,12 @@ export function CareTaskFormModal({
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                    className={`${NESTED_INPUT_CLASS} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="sched-end" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="sched-end" className={LABEL_CLASS}>
                     End Date (optional)
                   </label>
                   <input
@@ -550,14 +556,14 @@ export function CareTaskFormModal({
                     value={endDate}
                     min={startDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                    className={`${NESTED_INPUT_CLASS} font-mono`}
                   />
                 </div>
               </div>
 
               {repeatFrequency === 'custom_interval' && (
                 <div>
-                  <label htmlFor="sched-interval" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="sched-interval" className={LABEL_CLASS}>
                     Repeat every N days
                   </label>
                   <input
@@ -567,14 +573,14 @@ export function CareTaskFormModal({
                     max={365}
                     value={intervalDays}
                     onChange={(e) => setIntervalDays(e.target.value)}
-                    className="w-36 px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                    className="w-36 px-3 py-2 text-sm font-mono bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                   />
                 </div>
               )}
 
               {(repeatFrequency === 'weekdays' || repeatFrequency === 'weekly') && (
                 <div>
-                  <span className="block text-xs font-medium text-slate-700 mb-2">
+                  <span className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-2">
                     Select Weekdays
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -587,8 +593,8 @@ export function CareTaskFormModal({
                           onClick={() => toggleWeekday(day.value)}
                           className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-teal-700 text-white border-teal-700'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-teal-600'
+                              ? 'bg-[#7151D9] text-white border-[#7151D9]'
+                              : 'bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
                           }`}
                         >
                           {day.label}
@@ -601,7 +607,7 @@ export function CareTaskFormModal({
 
               {repeatFrequency === 'monthly' && (
                 <div>
-                  <label htmlFor="sched-dom" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="sched-dom" className={LABEL_CLASS}>
                     Day of Month (1–31)
                   </label>
                   <input
@@ -611,7 +617,7 @@ export function CareTaskFormModal({
                     max={31}
                     value={dayOfMonth}
                     onChange={(e) => setDayOfMonth(e.target.value)}
-                    className="w-32 px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                    className="w-32 px-3 py-2 text-sm font-mono bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                   />
                 </div>
               )}
@@ -619,39 +625,39 @@ export function CareTaskFormModal({
           )}
 
           {/* Reminder Configuration */}
-          <div className="p-4 bg-[#FAFBF9] border border-slate-200 rounded-xl space-y-3">
+          <div className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-teal-700" />
+                <Bell className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
                 <div>
-                  <p className="text-xs font-semibold text-slate-900">In-App Reminder</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF]">In-App Reminder</p>
+                  <p className="text-[11px] text-[#77718B] dark:text-[#AAA5C1]">
                     Surface upcoming and overdue alerts inside your Smart Care Planner.
                   </p>
                 </div>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={reminderEnabled}
                   onChange={(e) => setReminderEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-teal-700 rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#7151D9] rounded cursor-pointer"
                 />
                 Enable Reminder
               </label>
             </div>
 
             {reminderEnabled && (
-              <div className="pt-2 border-t border-slate-200/80 space-y-3">
+              <div className="pt-2 border-t border-[#DDD6FE]/70 dark:border-[#30294B] space-y-3">
                 {entryKind === 'task' && (
-                  <div className="flex flex-wrap gap-3 text-xs">
+                  <div className="flex flex-wrap gap-3 text-xs text-[#29243D] dark:text-[#F6F3FF]">
                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                       <input
                         type="radio"
                         name="reminder-mode"
                         checked={reminderMode === 'offset'}
                         onChange={() => setReminderMode('offset')}
-                        className="accent-teal-700"
+                        className="accent-[#7151D9]"
                       />
                       Relative to task time
                     </label>
@@ -661,7 +667,7 @@ export function CareTaskFormModal({
                         name="reminder-mode"
                         checked={reminderMode === 'custom'}
                         onChange={() => setReminderMode('custom')}
-                        className="accent-teal-700"
+                        className="accent-[#7151D9]"
                       />
                       Custom date &amp; time
                     </label>
@@ -670,14 +676,14 @@ export function CareTaskFormModal({
 
                 {entryKind === 'schedule' || reminderMode === 'offset' ? (
                   <div>
-                    <label htmlFor="rem-offset" className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="rem-offset" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                       Remind Me
                     </label>
                     <select
                       id="rem-offset"
                       value={reminderMinutesBefore}
                       onChange={(e) => setReminderMinutesBefore(Number(e.target.value))}
-                      className="w-full sm:w-64 px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                      className="w-full sm:w-64 px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
                     >
                       {REMINDER_OFFSETS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -689,7 +695,7 @@ export function CareTaskFormModal({
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="rem-date" className="block text-xs font-medium text-slate-700 mb-1">
+                      <label htmlFor="rem-date" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                         Reminder Date
                       </label>
                       <input
@@ -697,11 +703,11 @@ export function CareTaskFormModal({
                         type="date"
                         value={reminderDate}
                         onChange={(e) => setReminderDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                        className={`${NESTED_INPUT_CLASS} font-mono`}
                       />
                     </div>
                     <div>
-                      <label htmlFor="rem-time" className="block text-xs font-medium text-slate-700 mb-1">
+                      <label htmlFor="rem-time" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                         Reminder Time
                       </label>
                       <input
@@ -709,7 +715,7 @@ export function CareTaskFormModal({
                         type="time"
                         value={reminderTimeOfDay}
                         onChange={(e) => setReminderTimeOfDay(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                        className={`${NESTED_INPUT_CLASS} font-mono`}
                       />
                     </div>
                   </div>
@@ -719,7 +725,10 @@ export function CareTaskFormModal({
           </div>
 
           {error && (
-            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <p
+              role="alert"
+              className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+            >
               {error}
             </p>
           )}
@@ -728,14 +737,14 @@ export function CareTaskFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg hover:border-[#7151D9] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               {submitting

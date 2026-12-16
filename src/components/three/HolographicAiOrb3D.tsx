@@ -12,6 +12,31 @@ interface HolographicAiOrb3DProps {
   className?: string;
 }
 
+const COLOR_DARK_CORE = new THREE.Color('#A78BFA');
+const COLOR_LIGHT_CORE = new THREE.Color('#7151D9');
+const COLOR_EMISSIVE_THINKING = new THREE.Color('#66D9E8');
+const COLOR_EMISSIVE_IDLE = new THREE.Color('#7151D9');
+
+function afterDrawSync(gl: WebGLRenderingContext | WebGL2RenderingContext, cb: () => void) {
+  if (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) {
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (sync) {
+      const check = () => {
+        const res = gl.clientWaitSync(sync, 0, 0);
+        if (res === gl.TIMEOUT_EXPIRED) {
+          setTimeout(check, 4);
+        } else {
+          gl.deleteSync(sync);
+          cb();
+        }
+      };
+      setTimeout(check, 4);
+      return;
+    }
+  }
+  setTimeout(cb, 20);
+}
+
 /**
  * Compact 3D Holographic AI Pet Care Orb built with Three.js.
  * Smoothly shifts speed & emissive radiance across idle, thinking, and active states.
@@ -27,6 +52,15 @@ export function HolographicAiOrb3D({
   const darkRef = useRef(isDark);
   stateRef.current = state;
   darkRef.current = isDark;
+
+  const coreMatRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
+
+  useEffect(() => {
+    const mat = coreMatRef.current;
+    if (!mat) return;
+    mat.color.copy(isDark ? COLOR_DARK_CORE : COLOR_LIGHT_CORE);
+    mat.emissive.copy(state === 'thinking' ? COLOR_EMISSIVE_THINKING : COLOR_EMISSIVE_IDLE);
+  }, [isDark, state]);
 
   const [fallback, setFallback] = useState(false);
 
@@ -67,6 +101,7 @@ export function HolographicAiOrb3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftwareGl ? 1.2 : 2));
     renderer.setSize(size, size);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
 
     container.innerHTML = '';
@@ -94,8 +129,8 @@ export function HolographicAiOrb3D({
 
     const coreGeo = new THREE.IcosahedronGeometry(0.84, 2);
     const coreMat = new THREE.MeshPhysicalMaterial({
-      color: '#A78BFA',
-      emissive: '#7151D9',
+      color: darkRef.current ? '#A78BFA' : '#7151D9',
+      emissive: stateRef.current === 'thinking' ? '#66D9E8' : '#7151D9',
       emissiveIntensity: 0.42,
       roughness: 0.15,
       metalness: 0.18,
@@ -103,6 +138,7 @@ export function HolographicAiOrb3D({
       transparent: true,
       opacity: 0.92,
     });
+    coreMatRef.current = coreMat;
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     group.add(coreMesh);
 
@@ -131,6 +167,10 @@ export function HolographicAiOrb3D({
     ring2.rotation.set(-0.9, -0.5, 0);
     group.add(ring1, ring2);
 
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
     const clock = new THREE.Clock();
     let rafId = 0;
     let disposed = false;
@@ -139,15 +179,16 @@ export function HolographicAiOrb3D({
       e.preventDefault();
       setFallback(true);
     };
+    const handleContextRestored = () => {
+      setFallback(false);
+    };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const renderFrame = (elapsed: number, delta: number) => {
       const currentState = stateRef.current;
-      const dark = darkRef.current;
       const speedMult = currentState === 'thinking' ? 2.8 : currentState === 'active' ? 1.75 : 1.0;
 
-      coreMat.color.set(dark ? '#A78BFA' : '#7151D9');
-      coreMat.emissive.set(currentState === 'thinking' ? '#66D9E8' : '#7151D9');
       coreMat.emissiveIntensity =
         currentState === 'thinking'
           ? 0.65 + Math.sin(elapsed * 6) * 0.2
@@ -175,9 +216,9 @@ export function HolographicAiOrb3D({
         if (disposed) return;
         const delta = Math.min(clock.getDelta(), 0.05);
         renderFrame(clock.elapsedTime, delta);
-        setTimeout(() => {
+        afterDrawSync(gl, () => {
           if (!disposed) rafId = requestAnimationFrame(tickSw);
-        }, 20);
+        });
       };
       rafId = requestAnimationFrame(tickSw);
     } else {
@@ -194,6 +235,8 @@ export function HolographicAiOrb3D({
       disposed = true;
       cancelAnimationFrame(rafId);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      coreMatRef.current = null;
       envTarget.dispose();
       coreGeo.dispose();
       coreMat.dispose();
@@ -229,3 +272,5 @@ export function HolographicAiOrb3D({
     />
   );
 }
+
+export default HolographicAiOrb3D;

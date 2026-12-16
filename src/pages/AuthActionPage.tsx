@@ -80,7 +80,7 @@ export function AuthActionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+    <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
       <div className="max-w-md w-full mx-auto pt-4 flex items-center justify-between">
         <Link to="/" className="inline-flex">
           <PetOoWordmark />
@@ -88,28 +88,28 @@ export function AuthActionPage() {
         <ThemeToggleButton compact />
       </div>
 
-      <div className="max-w-md w-full mx-auto my-8 universe-glass rounded-3xl p-6 sm:p-8 shadow-xl">
+      <div className="max-w-md w-full mx-auto my-8 earthy-card rounded-3xl p-6 sm:p-8">
         {loading ? (
           <div className="text-center py-6">
-            <div className="w-8 h-8 border-2 border-[#7151D9] dark:border-[#66D9E8] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">Validating security code...</p>
+            <div className="w-8 h-8 border-2 border-[#A95025] dark:border-[#D77A42] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">Validating security code...</p>
           </div>
         ) : completed ? (
           <div>
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300 mb-4">
+            <div className="w-11 h-11 rounded-2xl bg-[#EEF1E7] dark:bg-[#2A2C22] border border-[#D4DEC9] dark:border-[#494E3B] flex items-center justify-center text-[#788653] dark:text-[#A1AD75] mb-4">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <h1 className="font-display text-2xl font-bold">
               {mode === 'verifyEmail' ? 'Email verified' : 'Password updated'}
             </h1>
-            <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+            <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C]">
               {mode === 'verifyEmail'
                 ? 'Your email address is confirmed. You can now sign in and access your PetOo dashboard.'
                 : 'Your password has been reset successfully. Sign in using your new password.'}
             </p>
             <Link
               to="/login"
-              className="mt-6 inline-flex w-full justify-center py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95 transition-all"
+              className="mt-6 inline-flex w-full justify-center py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors"
             >
               Continue to Sign In
             </Link>
@@ -117,8 +117,8 @@ export function AuthActionPage() {
         ) : mode === 'resetPassword' && verifiedEmail ? (
           <div>
             <h1 className="font-display text-2xl font-bold">Set a new password</h1>
-            <p className="mt-1.5 text-sm text-[#77718B] dark:text-[#AAA5C1]">
-              Resetting password for <strong className="text-[#29243D] dark:text-[#F6F3FF]">{verifiedEmail}</strong>.
+            <p className="mt-1.5 text-sm text-[#876A55] dark:text-[#C5A58C]">
+              Resetting password for <strong className="text-[#60351F] dark:text-[#FFF1E3]">{verifiedEmail}</strong>.
             </p>
 
             <form onSubmit={handlePasswordReset} className="mt-6 space-y-4">
@@ -127,7 +127,7 @@ export function AuthActionPage() {
                   New Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="new-pw"
                     type="password"
@@ -136,7 +136,7 @@ export function AuthActionPage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
                   />
                 </div>
               </div>
@@ -146,7 +146,7 @@ export function AuthActionPage() {
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="confirm-pw"
                     type="password"
@@ -155,7 +155,7 @@ export function AuthActionPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
                   />
                 </div>
               </div>
@@ -169,7 +169,7 @@ export function AuthActionPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
+                className="w-full py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {submitting ? 'Updating Password...' : 'Save New Password'}
               </button>
@@ -181,7 +181,7 @@ export function AuthActionPage() {
             <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error || 'Unable to process this request.'}</p>
             <Link
               to="/login"
-              className="mt-6 inline-flex w-full justify-center py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95 transition-all"
+              className="mt-6 inline-flex w-full justify-center py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors"
             >
               Return to Sign In
             </Link>
@@ -189,7 +189,7 @@ export function AuthActionPage() {
         )}
       </div>
 
-      <div className="max-w-md w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
+      <div className="max-w-md w-full mx-auto text-center text-xs text-[#876A55] dark:text-[#C5A58C] pb-4">
         PetOo Authentication
       </div>
     </div>

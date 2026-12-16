@@ -9,6 +9,26 @@ interface LivingPetUniverseHero3DProps {
   interactive?: boolean;
 }
 
+function afterDrawSync(gl: WebGLRenderingContext | WebGL2RenderingContext, cb: () => void) {
+  if (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) {
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (sync) {
+      const check = () => {
+        const res = gl.clientWaitSync(sync, 0, 0);
+        if (res === gl.TIMEOUT_EXPIRED) {
+          setTimeout(check, 4);
+        } else {
+          gl.deleteSync(sync);
+          cb();
+        }
+      };
+      setTimeout(check, 4);
+      return;
+    }
+  }
+  setTimeout(cb, 16);
+}
+
 /**
  * Interactive 3D WebGL centerpiece for PETOO — The Living Pet Universe.
  * Renders a multi-part sculpted paw-core crystal, triple orbital wellness rings,
@@ -38,7 +58,6 @@ export function LivingPetUniverseHero3D({
     rimLight?: THREE.PointLight;
   }>({ ringMats: [], nodeMats: [] });
 
-  // Synchronize light/dark palette cleanly without recreating WebGL context
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs.renderer) return;
@@ -105,7 +124,6 @@ export function LivingPetUniverseHero3D({
       return;
     }
 
-    // Software WebGL detection for SwiftShader / llvmpipe pacing
     let isSoftwareGl = false;
     try {
       const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -122,6 +140,7 @@ export function LivingPetUniverseHero3D({
     renderer.setSize(container.clientWidth || 520, container.clientHeight || 460);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
 
     container.innerHTML = '';
@@ -161,7 +180,6 @@ export function LivingPetUniverseHero3D({
     const disposables: Array<{ dispose: () => void }> = [];
     const dark = isDarkRef.current;
 
-    // 1. Sculpted translucent sanctuary crystal sphere
     const coreGeo = new THREE.IcosahedronGeometry(1.18, 3);
     const coreMat = new THREE.MeshPhysicalMaterial({
       color: dark ? '#30294B' : '#E7DEFF',
@@ -181,7 +199,6 @@ export function LivingPetUniverseHero3D({
     rootGroup.add(coreMesh);
     disposables.push(coreGeo, coreMat);
 
-    // 2. Sculpted 3D Pet Paw Emblem hovering inside/around core
     const pawGroup = new THREE.Group();
     const pawMat = new THREE.MeshStandardMaterial({
       color: dark ? '#F6F3FF' : '#FFFFFF',
@@ -215,7 +232,6 @@ export function LivingPetUniverseHero3D({
     });
     rootGroup.add(pawGroup);
 
-    // 3. Triple tilted orbital wellness rings
     const ringConfigs = [
       { radius: 2.08, tube: 0.048, tiltX: 1.05, tiltY: 0.35, color: dark ? '#A78BFA' : '#7151D9' },
       { radius: 2.58, tube: 0.036, tiltX: -0.78, tiltY: 0.62, color: dark ? '#66D9E8' : '#0E9AA7' },
@@ -244,7 +260,6 @@ export function LivingPetUniverseHero3D({
       disposables.push(geo, mat);
     });
 
-    // 4. Floating species & care polyhedral nodes on orbit trajectories
     const nodeSpecs = [
       { orbit: 2.08, speed: 0.52, phase: 0.4, tilt: [1.05, 0.35], size: 0.2 },
       { orbit: 2.08, speed: 0.52, phase: 3.55, tilt: [1.05, 0.35], size: 0.16 },
@@ -284,7 +299,6 @@ export function LivingPetUniverseHero3D({
       nodes.push({ pivot, mesh, orbit: spec.orbit, speed: spec.speed, phase: spec.phase });
     });
 
-    // 5. Bioluminescent stardust particle halo
     const particleCount = isSoftwareGl ? 90 : 180;
     const positions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
@@ -320,7 +334,10 @@ export function LivingPetUniverseHero3D({
       rimLight,
     };
 
-    // Pointer parallax state
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
     const targetPointer = { x: 0, y: 0 };
     const currentPointer = { x: 0, y: 0 };
 
@@ -358,7 +375,11 @@ export function LivingPetUniverseHero3D({
       event.preventDefault();
       setWebglUnsupported(true);
     };
+    const handleContextRestored = () => {
+      setWebglUnsupported(false);
+    };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -375,11 +396,12 @@ export function LivingPetUniverseHero3D({
       coreMesh.rotation.y = -elapsed * 0.22;
       pawGroup.rotation.y = Math.sin(elapsed * 0.65) * 0.22;
 
-      rings.forEach((ring, index) => {
-        ring.rotation.z += delta * (index % 2 === 0 ? 0.22 : -0.18);
-      });
+      for (let i = 0; i < rings.length; i++) {
+        rings[i].rotation.z += delta * (i % 2 === 0 ? 0.22 : -0.18);
+      }
 
-      nodes.forEach((node) => {
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
         const angle = elapsed * node.speed + node.phase;
         node.mesh.position.set(
           Math.cos(angle) * node.orbit,
@@ -388,7 +410,7 @@ export function LivingPetUniverseHero3D({
         );
         node.mesh.rotation.x += delta * 0.8;
         node.mesh.rotation.y += delta * 1.1;
-      });
+      }
 
       particles.rotation.y = -elapsed * 0.045 + currentPointer.x * 0.08;
       particles.rotation.x = currentPointer.y * 0.06;
@@ -403,9 +425,9 @@ export function LivingPetUniverseHero3D({
         if (isDisposed) return;
         const delta = Math.min(clock.getDelta(), 0.05);
         renderFrame(clock.elapsedTime, delta);
-        setTimeout(() => {
+        afterDrawSync(gl, () => {
           if (!isDisposed) rafId = requestAnimationFrame(tickSoftware);
-        }, 16);
+        });
       };
       rafId = requestAnimationFrame(tickSoftware);
     } else {
@@ -425,6 +447,7 @@ export function LivingPetUniverseHero3D({
       container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerleave', handlePointerLeave);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
       envTarget.dispose();
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
@@ -462,3 +485,5 @@ export function LivingPetUniverseHero3D({
     />
   );
 }
+
+export default LivingPetUniverseHero3D;

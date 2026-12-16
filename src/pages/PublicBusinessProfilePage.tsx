@@ -31,8 +31,8 @@ export function PublicBusinessProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg transition-colors">
-      <header className="sticky top-0 z-30 h-16 bg-white/85 dark:bg-[#201C35]/85 backdrop-blur-xl border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15 px-4 sm:px-8 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg transition-colors">
+      <header className="sticky top-0 z-30 h-16 bg-[#FFF9F2]/90 dark:bg-[#302016]/90 backdrop-blur-md border-b border-[#E8D3BF] dark:border-[#57402F] px-4 sm:px-8 flex items-center justify-between">
         <Link to="/" className="inline-flex">
           <PetOoWordmark />
         </Link>
@@ -41,14 +41,14 @@ export function PublicBusinessProfilePage() {
           {profile ? (
             <Link
               to="/dashboard/owner/services"
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95"
+              className="px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors"
             >
               Open Dashboard Marketplace
             </Link>
           ) : (
             <Link
               to="/login"
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95"
+              className="px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors"
             >
               Sign In
             </Link>

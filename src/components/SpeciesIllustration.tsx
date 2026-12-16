@@ -8,26 +8,36 @@ import {
   Rabbit,
   Turtle,
 } from 'lucide-react';
+import dogPhoto from '../assets/images/species_dog_golden_1797430208581.jpg';
+import catPhoto from '../assets/images/species_cat_tabby_1797430208448.jpg';
+import birdPhoto from '../assets/images/species_bird_cockatiel_1797430208691.jpg';
+import aquaticPhoto from '../assets/images/species_exotic_aquatic_1796891677022.jpg';
+import rabbitPhoto from '../assets/images/species_rabbit_lop_1797430208786.jpg';
+import smallMammalPhoto from '../assets/images/cat_pet_sitting_1797254462573.jpg';
+import reptilePhoto from '../assets/images/species_reptile_aquatic_1797430209263.jpg';
+import otherCompanionPhoto from '../assets/images/cat_other_pet_care_1797331228063.jpg';
 
 export function getCategoryIcon(category: string) {
-  switch (category) {
-    case 'Dogs':
-      return Dog;
-    case 'Cats':
-      return Cat;
-    case 'Birds':
-      return Bird;
-    case 'Fish & Aquatic':
-      return Fish;
-    case 'Rabbits':
-    case 'Hamsters':
-    case 'Other Small Mammals':
-      return Rabbit;
-    case 'Reptiles':
-      return Turtle;
-    default:
-      return PawPrint;
-  }
+  const key = category.toLowerCase();
+  if (key.includes('dog') || key === 'dogs') return Dog;
+  if (key.includes('cat') || key === 'cats') return Cat;
+  if (key.includes('bird') || key === 'birds') return Bird;
+  if (key.includes('fish') || key.includes('aquatic')) return Fish;
+  if (key.includes('rabbit') || key.includes('hamster') || key.includes('mammal')) return Rabbit;
+  if (key.includes('reptile') || key.includes('turtle')) return Turtle;
+  return PawPrint;
+}
+
+export function getSpeciesPhotoUrl(categoryOrSlug: string): string {
+  const key = categoryOrSlug.trim().toLowerCase();
+  if (key.includes('dog')) return dogPhoto;
+  if (key.includes('cat')) return catPhoto;
+  if (key.includes('bird') || key.includes('avian')) return birdPhoto;
+  if (key.includes('fish') || key.includes('aquatic')) return aquaticPhoto;
+  if (key.includes('rabbit') || key.includes('lagomorph')) return rabbitPhoto;
+  if (key.includes('hamster') || key.includes('mammal')) return smallMammalPhoto;
+  if (key.includes('reptile') || key.includes('turtle') || key.includes('herp')) return reptilePhoto;
+  return otherCompanionPhoto;
 }
 
 export function SpeciesIllustration({
@@ -40,24 +50,26 @@ export function SpeciesIllustration({
   const Icon = getCategoryIcon(category);
 
   const palette = (() => {
-    switch (category) {
-      case 'Dogs':
-        return 'bg-[#E7DEFF] text-[#7151D9] border-[#7151D9]/20 dark:bg-[#30294B] dark:text-[#C4B5FD] dark:border-[#A78BFA]/25';
-      case 'Cats':
-        return 'bg-[#FFF2E8] text-[#9A4E1C] border-[#F2C6A0]/50 dark:bg-[#332539] dark:text-[#F8C4A0] dark:border-[#A78BFA]/20';
-      case 'Birds':
-        return 'bg-[#B9E9EC]/45 text-[#0F6E78] border-[#66D9E8]/35 dark:bg-[#192D3E] dark:text-[#66D9E8] dark:border-[#66D9E8]/25';
-      case 'Fish & Aquatic':
-        return 'bg-[#B9E9EC]/60 text-[#0B5E68] border-[#66D9E8]/40 dark:bg-[#162B3A] dark:text-[#8BE8F2] dark:border-[#66D9E8]/30';
-      case 'Rabbits':
-      case 'Hamsters':
-      case 'Other Small Mammals':
-        return 'bg-[#F5F2FF] text-[#5B41B3] border-[#A78BFA]/30 dark:bg-[#272141] dark:text-[#DDD6FE] dark:border-[#A78BFA]/25';
-      case 'Reptiles':
-        return 'bg-[#E4F6EC] text-[#1A6B4A] border-[#1A6B4A]/20 dark:bg-[#19302C] dark:text-[#7CE0BA] dark:border-[#66D9E8]/25';
-      default:
-        return 'bg-[#F5F2FF] text-[#7151D9] border-[#7151D9]/15 dark:bg-[#201C35] dark:text-[#A78BFA] dark:border-[#A78BFA]/20';
+    const key = category.toLowerCase();
+    if (key.includes('dog')) {
+      return 'bg-[#F0DCC8] text-[#A95025] border-[#E8D3BF] dark:bg-[#402B1E] dark:text-[#E9B78F] dark:border-[#57402F]';
     }
+    if (key.includes('cat')) {
+      return 'bg-[#FFF9F2] text-[#A95025] border-[#E8D3BF] dark:bg-[#302016] dark:text-[#D77A42] dark:border-[#57402F]';
+    }
+    if (key.includes('bird')) {
+      return 'bg-[#F0DCC8] text-[#788653] border-[#E8D3BF] dark:bg-[#302016] dark:text-[#A1AD75] dark:border-[#57402F]';
+    }
+    if (key.includes('fish') || key.includes('aquatic')) {
+      return 'bg-[#EBF0E6] text-[#5B683E] border-[#D4DEC9] dark:bg-[#2A2C22] dark:text-[#A1AD75] dark:border-[#494E3B]';
+    }
+    if (key.includes('rabbit') || key.includes('hamster') || key.includes('mammal')) {
+      return 'bg-[#F5E6D5] text-[#60351F] border-[#E8D3BF] dark:bg-[#402B1E] dark:text-[#FFF1E3] dark:border-[#57402F]';
+    }
+    if (key.includes('reptile')) {
+      return 'bg-[#EEF1E7] text-[#788653] border-[#D6DEC8] dark:bg-[#282B20] dark:text-[#A1AD75] dark:border-[#494E3B]';
+    }
+    return 'bg-[#F0DCC8] text-[#876A55] border-[#E8D3BF] dark:bg-[#302016] dark:text-[#C5A58C] dark:border-[#57402F]';
   })();
 
   return (
@@ -66,7 +78,7 @@ export function SpeciesIllustration({
       aria-hidden="true"
     >
       <Icon className="w-10 h-10 stroke-[1.6]" />
-      <span className="mt-2 text-[11px] font-medium opacity-85">{category}</span>
+      <span className="mt-2 text-[11px] font-medium opacity-90">{category}</span>
     </div>
   );
 }

@@ -15,13 +15,13 @@ function renderInlineFormatting(text: string): ReactNode[] {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold text-slate-900">
+        <strong key={`b-${keyIdx++}`} className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
           {token.slice(2, -2)}
         </strong>,
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push(
-        <em key={`i-${keyIdx++}`} className="italic text-slate-800">
+        <em key={`i-${keyIdx++}`} className="italic text-[#29243D] dark:text-[#F6F3FF]">
           {token.slice(1, -1)}
         </em>,
       );
@@ -29,7 +29,7 @@ function renderInlineFormatting(text: string): ReactNode[] {
       nodes.push(
         <code
           key={`c-${keyIdx++}`}
-          className="font-mono text-[12px] bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded"
+          className="font-mono text-[12px] bg-[#E7DEFF]/75 dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8] px-1.5 py-0.5 rounded"
         >
           {token.slice(1, -1)}
         </code>,
@@ -62,15 +62,14 @@ export function AiMarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Headings (#, ##, ###, ####)
     const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
       const headingText = headingMatch[2].trim();
       const cls =
         level <= 2
-          ? 'font-display text-sm sm:text-base font-bold text-slate-900 mt-3 first:mt-0'
-          : 'font-display text-sm font-semibold text-slate-900 mt-2.5 first:mt-0';
+          ? 'font-display text-sm sm:text-base font-bold text-[#29243D] dark:text-[#F6F3FF] mt-3 first:mt-0'
+          : 'font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] mt-2.5 first:mt-0';
       blocks.push(
         <h4 key={`h-${blockKey++}`} className={cls}>
           {renderInlineFormatting(headingText)}
@@ -80,7 +79,6 @@ export function AiMarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Unordered list (- , * , • )
     if (/^[-*•]\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
@@ -88,7 +86,10 @@ export function AiMarkdownText({ content }: { content: string }) {
         i += 1;
       }
       blocks.push(
-        <ul key={`ul-${blockKey++}`} className="list-disc pl-5 space-y-1.5 text-sm text-slate-700 leading-relaxed">
+        <ul
+          key={`ul-${blockKey++}`}
+          className="list-disc pl-5 space-y-1.5 text-sm text-[#29243D]/90 dark:text-[#F6F3FF]/90 leading-relaxed"
+        >
           {items.map((item, idx) => (
             <li key={idx}>{renderInlineFormatting(item)}</li>
           ))}
@@ -97,7 +98,6 @@ export function AiMarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Ordered list (1. , 2. )
     if (/^\d+\.\s+/.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
@@ -105,7 +105,10 @@ export function AiMarkdownText({ content }: { content: string }) {
         i += 1;
       }
       blocks.push(
-        <ol key={`ol-${blockKey++}`} className="list-decimal pl-5 space-y-1.5 text-sm text-slate-700 leading-relaxed">
+        <ol
+          key={`ol-${blockKey++}`}
+          className="list-decimal pl-5 space-y-1.5 text-sm text-[#29243D]/90 dark:text-[#F6F3FF]/90 leading-relaxed"
+        >
           {items.map((item, idx) => (
             <li key={idx}>{renderInlineFormatting(item)}</li>
           ))}
@@ -114,7 +117,6 @@ export function AiMarkdownText({ content }: { content: string }) {
       continue;
     }
 
-    // Regular paragraph (combine consecutive non-empty plain lines)
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -127,7 +129,10 @@ export function AiMarkdownText({ content }: { content: string }) {
       i += 1;
     }
     blocks.push(
-      <p key={`p-${blockKey++}`} className="text-sm text-slate-700 leading-relaxed">
+      <p
+        key={`p-${blockKey++}`}
+        className="text-sm text-[#29243D]/90 dark:text-[#F6F3FF]/90 leading-relaxed"
+      >
         {renderInlineFormatting(paraLines.join(' '))}
       </p>,
     );

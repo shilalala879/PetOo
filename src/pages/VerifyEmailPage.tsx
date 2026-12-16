@@ -35,7 +35,7 @@ export function VerifyEmailPage() {
 
   if (firebaseUser?.emailVerified && !profile && needsRoleSelection) {
     return (
-      <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+      <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
         <div className="max-w-lg w-full mx-auto pt-4 flex items-center justify-between">
           <Link to="/" className="inline-flex">
             <PetOoWordmark />
@@ -45,7 +45,7 @@ export function VerifyEmailPage() {
         <div className="my-8 mx-auto w-full flex justify-center">
           <CompleteRoleSetupCard />
         </div>
-        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#876A55] dark:text-[#C5A58C] pb-4">
           PetOo Account Verification
         </div>
       </div>
@@ -85,7 +85,7 @@ export function VerifyEmailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+    <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] earthy-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
       <div className="max-w-md w-full mx-auto pt-4 flex items-center justify-between">
         <Link to="/" className="inline-flex">
           <PetOoWordmark />
@@ -93,20 +93,20 @@ export function VerifyEmailPage() {
         <ThemeToggleButton compact />
       </div>
 
-      <div className="max-w-md w-full mx-auto my-8 universe-glass rounded-3xl p-6 sm:p-8 shadow-xl">
-        <div className="w-11 h-11 rounded-2xl bg-[#E7DEFF] dark:bg-[#30294B] border border-[#7151D9]/25 dark:border-[#A78BFA]/25 flex items-center justify-center text-[#7151D9] dark:text-[#66D9E8] mb-5">
+      <div className="max-w-md w-full mx-auto my-8 earthy-card rounded-3xl p-6 sm:p-8">
+        <div className="w-11 h-11 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-[#A95025] dark:text-[#E9B78F] mb-5">
           <MailCheck className="w-5 h-5" />
         </div>
 
         <h1 className="font-display text-2xl font-bold">Verify your email address</h1>
-        <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+        <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
           We sent a verification link to{' '}
-          <strong className="text-[#29243D] dark:text-[#F6F3FF]">{firebaseUser?.email}</strong>. Open that link to
+          <strong className="text-[#60351F] dark:text-[#FFF1E3]">{firebaseUser?.email}</strong>. Open that link to
           activate full access to your PetOo workspace.
         </p>
 
         {feedback && (
-          <p role="status" className="mt-4 text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5">
+          <p role="status" className="mt-4 text-sm text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5">
             {feedback}
           </p>
         )}
@@ -122,7 +122,7 @@ export function VerifyEmailPage() {
             type="button"
             onClick={handleCheckVerification}
             disabled={checking}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl shadow-[0_12px_24px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
             {checking ? 'Checking Status...' : "I've Verified — Continue"}
@@ -132,7 +132,7 @@ export function VerifyEmailPage() {
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="w-full py-2.5 text-sm font-semibold bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF]/40 dark:hover:bg-[#30294B] disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full py-2.5 text-sm font-semibold bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] disabled:opacity-60 transition-colors cursor-pointer"
           >
             {resending ? 'Sending Email...' : 'Resend Verification Email'}
           </button>
@@ -140,14 +140,14 @@ export function VerifyEmailPage() {
           <button
             type="button"
             onClick={() => signOutUser()}
-            className="w-full py-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] transition-colors cursor-pointer"
+            className="w-full py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] transition-colors cursor-pointer"
           >
             Sign out and use another account
           </button>
         </div>
       </div>
 
-      <div className="max-w-md w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
+      <div className="max-w-md w-full mx-auto text-center text-xs text-[#876A55] dark:text-[#C5A58C] pb-4">
         PetOo Account Verification
       </div>
     </div>

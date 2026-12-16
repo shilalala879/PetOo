@@ -29,6 +29,12 @@ import type {
   VetPortalProfile,
 } from '../../types/petoo';
 
+const INPUT_CLASS =
+  'px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+
+const MODAL_INPUT_CLASS =
+  'w-full px-3 py-2 text-sm bg-white dark:bg-[#201C35] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-[#29243D] dark:text-[#F6F3FF] focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+
 export function OwnerHealthRecordsSection({
   pets,
   onAddPetFirst,
@@ -44,7 +50,6 @@ export function OwnerHealthRecordsSection({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Forms
   const [showObsForm, setShowObsForm] = useState(false);
   const [obsPetId, setObsPetId] = useState('');
   const [obsType, setObsType] = useState('Symptom Observation');
@@ -57,7 +62,6 @@ export function OwnerHealthRecordsSection({
   const [weightKg, setWeightKg] = useState('');
   const [weightNotes, setWeightNotes] = useState('');
 
-  // Consent grant form
   const [consentPetId, setConsentPetId] = useState('');
   const [consentVetId, setConsentVetId] = useState('');
   const [consentScope, setConsentScope] = useState<'full_history' | 'appointment_limited'>(
@@ -188,18 +192,18 @@ export function OwnerHealthRecordsSection({
 
   if (pets.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3">
-        <FileHeart className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
-        <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+      <div className="universe-surface rounded-2xl p-10 text-center space-y-3">
+        <FileHeart className="w-10 h-10 text-[#7151D9] dark:text-[#66D9E8] mx-auto" />
+        <h2 className="font-display text-xl font-semibold text-[#29243D] dark:text-[#F6F3FF]">
           Add a Pet to Track Health Records
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+        <p className="text-sm text-[#77718B] dark:text-[#AAA5C1] max-w-md mx-auto">
           Once you add your companion animal, you can track veterinary consultations, prescriptions, vaccinations, weight trends, and manage veterinarian sharing consent.
         </p>
         <button
           type="button"
           onClick={onAddPetFirst}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Your First Pet
@@ -211,12 +215,12 @@ export function OwnerHealthRecordsSection({
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="universe-surface rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-xl font-semibold text-[#29243D] dark:text-[#F6F3FF]">
             Pet Health Records &amp; Clinical Sharing
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
             Veterinarian-verified consultations and prescriptions appear alongside your owner-entered health observations and weight tracking.
           </p>
         </div>
@@ -225,7 +229,7 @@ export function OwnerHealthRecordsSection({
           <select
             value={selectedPetId}
             onChange={(e) => setSelectedPetId(e.target.value)}
-            className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className={INPUT_CLASS}
           >
             <option value="all">All Pets</option>
             {pets.map((p) => (
@@ -238,7 +242,7 @@ export function OwnerHealthRecordsSection({
           <button
             type="button"
             onClick={() => setShowObsForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Log Observation
@@ -246,21 +250,21 @@ export function OwnerHealthRecordsSection({
           <button
             type="button"
             onClick={() => setShowWeightForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] whitespace-nowrap cursor-pointer"
           >
-            <Scale className="w-3.5 h-3.5" />
+            <Scale className="w-3.5 h-3.5 text-[#0E9AA7] dark:text-[#66D9E8]" />
             Log Weight
           </button>
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3">
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3">
+        <p role="status" className="text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-4 py-3">
           {notice}
         </p>
       )}
@@ -268,16 +272,16 @@ export function OwnerHealthRecordsSection({
       {showObsForm && (
         <form
           onSubmit={handleSaveObservation}
-          className="bg-white dark:bg-slate-900 border border-teal-700/40 rounded-2xl p-6 space-y-4"
+          className="universe-surface border-[#7151D9]/50 dark:border-[#66D9E8]/50 rounded-2xl p-6 space-y-4"
         >
-          <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
             Log Owner-Entered Health Observation
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <select
               value={obsPetId}
               onChange={(e) => setObsPetId(e.target.value)}
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className={INPUT_CLASS}
             >
               {pets.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -291,7 +295,7 @@ export function OwnerHealthRecordsSection({
               value={obsType}
               onChange={(e) => setObsType(e.target.value)}
               placeholder="Category (e.g. Appetite, Coat, Mobility)"
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className={INPUT_CLASS}
             />
             <input
               type="text"
@@ -299,7 +303,7 @@ export function OwnerHealthRecordsSection({
               value={obsTitle}
               onChange={(e) => setObsTitle(e.target.value)}
               placeholder="Summary title *"
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className={INPUT_CLASS}
             />
           </div>
           <textarea
@@ -307,20 +311,20 @@ export function OwnerHealthRecordsSection({
             value={obsDetails}
             onChange={(e) => setObsDetails(e.target.value)}
             placeholder="Describe what you observed, timing, and context..."
-            className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+            className={`w-full ${INPUT_CLASS}`}
           />
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg cursor-pointer"
             >
               Save Observation
             </button>
             <button
               type="button"
               onClick={() => setShowObsForm(false)}
-              className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
+              className="px-3 py-2 text-xs text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
             >
               Cancel
             </button>
@@ -331,16 +335,16 @@ export function OwnerHealthRecordsSection({
       {showWeightForm && (
         <form
           onSubmit={handleSaveWeight}
-          className="bg-white dark:bg-slate-900 border border-teal-700/40 rounded-2xl p-6 space-y-4"
+          className="universe-surface border-[#7151D9]/50 dark:border-[#66D9E8]/50 rounded-2xl p-6 space-y-4"
         >
-          <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
             Log Pet Weight Entry
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <select
               value={weightPetId}
               onChange={(e) => setWeightPetId(e.target.value)}
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className={INPUT_CLASS}
             >
               {pets.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -354,35 +358,35 @@ export function OwnerHealthRecordsSection({
               value={weightLabel}
               onChange={(e) => setWeightLabel(e.target.value)}
               placeholder="Weight (e.g. 12.4 kg / 420 g)"
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className={INPUT_CLASS}
             />
             <input
               type="text"
               value={weightKg}
               onChange={(e) => setWeightKg(e.target.value)}
               placeholder="Numeric kg (optional)"
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+              className={`${INPUT_CLASS} font-mono tabular-nums`}
             />
             <input
               type="text"
               value={weightNotes}
               onChange={(e) => setWeightNotes(e.target.value)}
               placeholder="Notes (optional)"
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className={INPUT_CLASS}
             />
           </div>
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg cursor-pointer"
             >
               Save Weight
             </button>
             <button
               type="button"
               onClick={() => setShowWeightForm(false)}
-              className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
+              className="px-3 py-2 text-xs text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
             >
               Cancel
             </button>
@@ -391,14 +395,14 @@ export function OwnerHealthRecordsSection({
       )}
 
       {/* Veterinarian Record Access & Consent Manager */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+      <div className="universe-surface rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
               Veterinarian Patient Access &amp; Consent
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
               Control which verified veterinarians can view your pet&apos;s medical history. Revocation takes effect immediately.
             </p>
           </div>
@@ -407,14 +411,14 @@ export function OwnerHealthRecordsSection({
         {verifiedVets.length > 0 && (
           <form
             onSubmit={handleGrantConsent}
-            className="p-4 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+            className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
           >
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pet</label>
+              <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">Pet</label>
               <select
                 value={consentPetId}
                 onChange={(e) => setConsentPetId(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className={MODAL_INPUT_CLASS}
               >
                 {pets.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -424,13 +428,13 @@ export function OwnerHealthRecordsSection({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
                 Verified Veterinarian
               </label>
               <select
                 value={consentVetId}
                 onChange={(e) => setConsentVetId(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className={MODAL_INPUT_CLASS}
               >
                 {verifiedVets.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -440,13 +444,13 @@ export function OwnerHealthRecordsSection({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Access Scope</label>
+              <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">Access Scope</label>
               <select
                 value={consentScope}
                 onChange={(e) =>
                   setConsentScope(e.target.value as 'full_history' | 'appointment_limited')
                 }
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className={MODAL_INPUT_CLASS}
               >
                 <option value="full_history">Full Medical History</option>
                 <option value="appointment_limited">Appointment-Limited</option>
@@ -455,7 +459,7 @@ export function OwnerHealthRecordsSection({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg whitespace-nowrap cursor-pointer"
             >
               Authorize Access
             </button>
@@ -463,23 +467,23 @@ export function OwnerHealthRecordsSection({
         )}
 
         {grants.filter((g) => g.isActive).length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
             No active veterinarian record sharing grants right now.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="divide-y divide-[#DDD6FE]/60 dark:divide-[#30294B] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl overflow-hidden">
             {grants
               .filter((g) => g.isActive)
               .map((g) => (
                 <div
                   key={g.id}
-                  className="p-3.5 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-3.5 bg-[#F5F2FF]/60 dark:bg-[#11101D]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                       {g.petName} &rarr; Dr. {g.vetName}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                       {g.clinicName || 'Clinic'} ·{' '}
                       {g.accessScope === 'full_history'
                         ? 'Full Medical History'
@@ -491,7 +495,7 @@ export function OwnerHealthRecordsSection({
                     type="button"
                     disabled={saving}
                     onClick={() => handleRevokeConsent(g.petId, g.veterinarianProfileId)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
                   >
                     <ShieldOff className="w-3.5 h-3.5" />
                     Revoke Access
@@ -504,43 +508,43 @@ export function OwnerHealthRecordsSection({
 
       {/* Main Clinical vs Owner-Entered Sections */}
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-sm text-slate-500 dark:text-slate-400">
+        <div className="universe-surface rounded-2xl p-8 text-sm text-[#77718B] dark:text-[#AAA5C1]">
           Loading synchronized pet health records...
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Veterinarian Consultations */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Stethoscope className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+          <div className="universe-surface rounded-2xl p-6 space-y-4">
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2">
+              <Stethoscope className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8]" />
               Veterinarian-Verified Consultations
             </h3>
             {!overview || overview.consultations.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                 No veterinarian consultations recorded for the selected pet yet.
               </p>
             ) : (
               <div className="space-y-3">
                 {overview.consultations.map((c) => (
-                  <div key={c.id} className="p-4 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
+                  <div key={c.id} className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                         {c.petName} · Dr. {c.vetName}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 font-medium tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium font-mono tabular-nums">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Vet Verified · {c.consultationDate}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{c.diagnosis}</p>
-                    <p className="text-xs text-slate-700 dark:text-slate-300">
+                    <p className="text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">{c.diagnosis}</p>
+                    <p className="text-xs text-[#29243D] dark:text-[#F6F3FF]">
                       <strong>Clinical Observations:</strong> {c.clinicalObservations}
                     </p>
-                    <p className="text-xs text-slate-700 dark:text-slate-300">
+                    <p className="text-xs text-[#29243D] dark:text-[#F6F3FF]">
                       <strong>Treatment Plan:</strong> {c.treatmentPlan}
                     </p>
                     {c.followUpRecommendations && (
-                      <p className="text-xs text-teal-800 dark:text-teal-300">
+                      <p className="text-xs text-[#0E9AA7] dark:text-[#66D9E8]">
                         <strong>Follow-Up:</strong> {c.followUpRecommendations}{' '}
                         {c.followUpDate ? `(${c.followUpDate})` : ''}
                       </p>
@@ -553,7 +557,7 @@ export function OwnerHealthRecordsSection({
                             href={doc.signedUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-teal-800 dark:text-teal-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[#7151D9] dark:text-[#66D9E8] bg-white dark:bg-[#201C35] border border-[#DDD6FE] dark:border-[#30294B] rounded-md"
                           >
                             <span>{doc.documentName}</span>
                             <ExternalLink className="w-3 h-3" />
@@ -562,9 +566,9 @@ export function OwnerHealthRecordsSection({
                       </div>
                     )}
                     {c.notes.length > 0 && (
-                      <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700 space-y-1">
+                      <div className="pt-2 border-t border-[#DDD6FE]/60 dark:border-[#30294B] space-y-1">
                         {c.notes.map((n) => (
-                          <p key={n.id} className="text-xs text-slate-600 dark:text-slate-400">
+                          <p key={n.id} className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                             <strong>Addendum:</strong> {n.noteText}
                           </p>
                         ))}
@@ -577,40 +581,40 @@ export function OwnerHealthRecordsSection({
           </div>
 
           {/* Veterinarian Prescriptions */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Pill className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+          <div className="universe-surface rounded-2xl p-6 space-y-4">
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2">
+              <Pill className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA]" />
               Veterinarian Prescriptions
             </h3>
             {!overview || overview.prescriptions.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                 No prescriptions issued for the selected pet yet.
               </p>
             ) : (
               <div className="space-y-3">
                 {overview.prescriptions.map((rx) => (
-                  <div key={rx.id} className="p-4 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5">
+                  <div key={rx.id} className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                         {rx.petName} · {rx.medicationName}
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-medium tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-medium font-mono tabular-nums">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Dr. {rx.vetName} · {new Date(rx.prescribedAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="text-xs font-mono text-slate-700 dark:text-slate-300">
+                    <p className="text-xs font-mono text-[#29243D] dark:text-[#F6F3FF]">
                       {rx.dosage} · {rx.frequency} · {rx.duration}
                     </p>
                     {rx.specialInstructions && (
-                      <p className="text-xs text-slate-600 dark:text-slate-400">{rx.specialInstructions}</p>
+                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">{rx.specialInstructions}</p>
                     )}
                     {rx.documentSignedUrl && (
                       <a
                         href={rx.documentSignedUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:underline pt-1"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#7151D9] dark:text-[#66D9E8] hover:underline pt-1"
                       >
                         <span>{rx.documentName || 'Download Signed Prescription'}</span>
                         <ExternalLink className="w-3 h-3" />
@@ -623,27 +627,27 @@ export function OwnerHealthRecordsSection({
           </div>
 
           {/* Vaccinations & Weight History */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+          <div className="universe-surface rounded-2xl p-6 space-y-5">
             <div>
-              <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-3">
-                <Syringe className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+              <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2 mb-3">
+                <Syringe className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8]" />
                 Immunization History
               </h3>
               {!overview || overview.vaccinations.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">No vaccination records logged yet.</p>
+                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">No vaccination records logged yet.</p>
               ) : (
                 <div className="space-y-2.5">
                   {overview.vaccinations.map((v) => (
-                    <div key={v.id} className="p-3 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
+                    <div key={v.id} className="p-3 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                           {v.petName}: {v.vaccineName}
                         </span>
                         <span
                           className={
                             v.source === 'veterinarian'
-                              ? 'text-emerald-800 dark:text-emerald-300 font-medium'
-                              : 'text-amber-800 dark:text-amber-300 font-medium'
+                              ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                              : 'text-amber-700 dark:text-amber-300 font-medium'
                           }
                         >
                           {v.source === 'veterinarian'
@@ -653,7 +657,7 @@ export function OwnerHealthRecordsSection({
                             : 'Owner Entered'}
                         </span>
                       </div>
-                      <p className="font-mono text-slate-600 dark:text-slate-400 mt-1 tabular-nums">
+                      <p className="font-mono text-[#77718B] dark:text-[#AAA5C1] mt-1 tabular-nums">
                         Given: {v.administeredDate}
                         {v.nextDueDate ? ` · Due: ${v.nextDueDate}` : ''}
                       </p>
@@ -663,26 +667,26 @@ export function OwnerHealthRecordsSection({
               )}
             </div>
 
-            <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800">
-              <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-3">
-                <Scale className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+            <div className="pt-4 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
+              <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2 mb-3">
+                <Scale className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA]" />
                 Weight History
               </h3>
               {!overview || overview.weightHistory.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">No weight history logged yet.</p>
+                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">No weight history logged yet.</p>
               ) : (
                 <div className="space-y-2">
                   {overview.weightHistory.map((w) => (
                     <div
                       key={w.id}
-                      className="flex items-center justify-between gap-2 p-2.5 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                      className="flex items-center justify-between gap-2 p-2.5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-xs"
                     >
-                      <span className="text-slate-800 dark:text-slate-200">
+                      <span className="text-[#29243D] dark:text-[#F6F3FF]">
                         <strong>{w.petName}</strong> ·{' '}
                         <span className="font-mono tabular-nums">{w.weightLabel}</span>
                         {w.notes ? ` · ${w.notes}` : ''}
                       </span>
-                      <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span className="font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
                         {w.recordedByRole === 'veterinarian' ? 'Vet' : 'Owner'} ·{' '}
                         {new Date(w.recordedAt).toLocaleDateString()}
                       </span>
@@ -694,26 +698,28 @@ export function OwnerHealthRecordsSection({
           </div>
 
           {/* Owner Observations */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <div className="universe-surface rounded-2xl p-6 space-y-4">
+            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
               Owner-Entered Health Observations
             </h3>
             {!overview || overview.ownerObservations.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
                 No owner health observations logged yet. Use &ldquo;Log Observation&rdquo; above to keep track of symptoms or wellness notes between vet visits.
               </p>
             ) : (
               <div className="space-y-2.5">
                 {overview.ownerObservations.map((obs) => (
-                  <div key={obs.id} className="p-3.5 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs space-y-1">
+                  <div key={obs.id} className="p-3.5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl text-xs space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
                         {obs.petName} · {obs.title}
                       </span>
-                      <span className="text-amber-800 dark:text-amber-300 font-medium">Owner Entered</span>
+                      <span className="text-amber-700 dark:text-amber-300 font-medium">Owner Entered</span>
                     </div>
-                    <p className="text-slate-500 dark:text-slate-400">{obs.recordType}</p>
-                    {obs.treatmentNotes && <p className="text-slate-700 dark:text-slate-300">{obs.treatmentNotes}</p>}
+                    <p className="text-[#77718B] dark:text-[#AAA5C1]">{obs.recordType}</p>
+                    {obs.treatmentNotes && (
+                      <p className="text-[#29243D] dark:text-[#F6F3FF]">{obs.treatmentNotes}</p>
+                    )}
                   </div>
                 ))}
               </div>

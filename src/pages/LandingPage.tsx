@@ -1,38 +1,31 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
-  Bird,
   Building2,
   CalendarCheck,
-  Cat,
   CheckCircle2,
   ChevronDown,
-  Dog,
-  Fish,
   HeartPulse,
   Menu,
   MessageSquareHeart,
-  Rabbit,
   ShieldCheck,
   Sparkles,
   Stethoscope,
-  Turtle,
   X,
 } from 'lucide-react';
 import { ImageWithFallback, PetOoWordmark } from '../components/BrandMark';
+import { getCategoryIcon, getSpeciesPhotoUrl } from '../components/SpeciesIllustration';
 import { ThemeToggleButton } from '../components/ThemeToggleButton';
-import { HolographicAiOrb3D } from '../components/three/HolographicAiOrb3D';
-import { LivingPetUniverseHero3D } from '../components/three/LivingPetUniverseHero3D';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../lib/firebase';
 import { listPlatformSpeciesFs, submitContactInquiryFs } from '../lib/firestore-service';
 import type { SpeciesItem } from '../types/petoo';
-
-const HERO_IMG = '/src/assets/images/hero_living_universe_1797355918269.jpg';
-const SPECIES_IMG = '/src/assets/images/species_ecosystem_3d_1797355919033.jpg';
-const VET_IMG = '/src/assets/images/vet_hologram_suite_1797355920638.jpg';
-const BUSINESS_IMG = '/src/assets/images/boutique_pet_sanctuary_1797355920830.jpg';
+import earthyHeroImg from '../assets/images/earthy_hero_companions_1797430208459.jpg';
+import cockatielPhoto from '../assets/images/species_bird_cockatiel_1797430208691.jpg';
+import vetClinicImg from '../assets/images/vet_clinic_care_1796891677429.jpg';
+import businessGroomingImg from '../assets/images/business_pet_grooming_1796891677867.jpg';
 
 const FALLBACK_SPECIES: SpeciesItem[] = [
   {
@@ -157,58 +150,23 @@ const AI_SHOWCASE_PROMPTS = [
   },
 ];
 
-function getSpeciesIcon(slug: string) {
-  switch (slug) {
-    case 'dogs':
-      return Dog;
-    case 'cats':
-      return Cat;
-    case 'birds':
-      return Bird;
-    case 'fish-aquatic':
-      return Fish;
-    case 'rabbits':
-    case 'small-mammals':
-      return Rabbit;
-    case 'reptiles':
-      return Turtle;
-    default:
-      return HeartPulse;
-  }
-}
-
 function RevealSection({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.08 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
+  if (reduceMotion) {
+    return <div className={className}>{children}</div>;
+  }
 
   return (
-    <div
-      ref={ref}
-      className={`transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-      } ${className}`}
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
@@ -298,28 +256,28 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] flex flex-col universe-grid-bg transition-colors">
+    <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] flex flex-col earthy-grid-bg transition-colors">
       {/* 1. Sticky 3-Zone Header */}
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#11101D]/82 backdrop-blur-xl border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15">
+      <header className="sticky top-0 z-40 bg-[#FFF9F2]/90 dark:bg-[#302016]/90 backdrop-blur-md border-b border-[#E8D3BF] dark:border-[#57402F]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
-          <Link to="/" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[#7151D9]">
+          <Link to="/" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[#A95025]">
             <PetOoWordmark />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#77718B] dark:text-[#AAA5C1]">
-            <a href="#species" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#876A55] dark:text-[#C5A58C]">
+            <a href="#species" className="hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors whitespace-nowrap">
               Species
             </a>
-            <a href="#features" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+            <a href="#features" className="hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors whitespace-nowrap">
               Features
             </a>
-            <a href="#ai-care" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+            <a href="#ai-care" className="hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors whitespace-nowrap">
               AI &amp; Care
             </a>
-            <a href="#ecosystem" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+            <a href="#ecosystem" className="hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors whitespace-nowrap">
               Ecosystem
             </a>
-            <a href="#faq" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+            <a href="#faq" className="hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors whitespace-nowrap">
               FAQ
             </a>
           </nav>
@@ -329,14 +287,14 @@ export function LandingPage() {
             {!firebaseUser && (
               <Link
                 to="/login"
-                className="hidden sm:inline-flex px-3.5 py-2 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap"
+                className="hidden sm:inline-flex px-3.5 py-2 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors whitespace-nowrap"
               >
                 Sign In
               </Link>
             )}
             <Link
               to={firebaseUser ? '/dashboard' : '/register'}
-              className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl shadow-[0_10px_24px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 transition-all whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-xs transition-colors whitespace-nowrap"
             >
               {firebaseUser ? 'Dashboard' : 'Get Started'}
             </Link>
@@ -344,7 +302,7 @@ export function LandingPage() {
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
-              className="lg:hidden p-2 rounded-xl text-[#29243D] dark:text-[#F6F3FF] hover:bg-[#E7DEFF]/60 dark:hover:bg-[#30294B] cursor-pointer"
+              className="lg:hidden p-2 rounded-xl text-[#60351F] dark:text-[#FFF1E3] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
             >
               {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -352,7 +310,7 @@ export function LandingPage() {
         </div>
 
         {mobileNavOpen && (
-          <div className="lg:hidden border-t border-[#7151D9]/15 dark:border-[#A78BFA]/15 bg-white dark:bg-[#201C35] px-4 py-4 space-y-2.5">
+          <div className="lg:hidden border-t border-[#E8D3BF] dark:border-[#57402F] bg-[#FFF9F2] dark:bg-[#302016] px-4 py-4 space-y-2.5">
             <a href="#species" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
               Supported Species
             </a>
@@ -368,18 +326,18 @@ export function LandingPage() {
             <a href="#faq" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
               FAQ &amp; Contact
             </a>
-            <div className="pt-2 border-t border-[#7151D9]/15 flex gap-3">
+            <div className="pt-2 border-t border-[#E8D3BF] dark:border-[#57402F] flex gap-3">
               <Link
                 to="/login"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex-1 text-center py-2.5 text-sm font-semibold border border-[#7151D9]/25 rounded-xl"
+                className="flex-1 text-center py-2.5 text-sm font-semibold border border-[#E8D3BF] dark:border-[#57402F] rounded-xl"
               >
                 Sign In
               </Link>
               <Link
                 to="/register"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex-1 text-center py-2.5 text-sm font-semibold bg-[#7151D9] text-white rounded-xl"
+                className="flex-1 text-center py-2.5 text-sm font-semibold bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] rounded-xl"
               >
                 Create Account
               </Link>
@@ -389,41 +347,41 @@ export function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* 2. Hero Section: Living Pet Universe 3D + Sanctuary Visual */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-16 lg:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7151D9] dark:text-[#66D9E8] mb-3">
+        {/* 2. Warm Earthy Bento Hero Section */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-14 lg:pb-22">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A95025] dark:text-[#E9B78F] mb-3">
                 PETOO · One Platform. Every Pet. Smarter Care.
               </p>
               <h1
-                className="font-display font-bold tracking-tight text-[#29243D] dark:text-[#F6F3FF] text-balance"
-                style={{ fontSize: 'clamp(2.35rem, 4.3vw, 3.85rem)', lineHeight: 1.06 }}
+                className="font-display font-bold tracking-tight text-[#60351F] dark:text-[#FFF1E3] text-balance"
+                style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.65rem)', lineHeight: 1.07 }}
               >
-                A Happier, Healthier World for Every Pet.
+                A happier, healthier world for every pet.
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-[#77718B] dark:text-[#AAA5C1] leading-relaxed max-w-xl">
-                Discover smarter pet care, connect with veterinarians and give every companion the care
-                they deserve—spanning dogs, cats, birds, aquatic habitats, rabbits, small mammals, and reptiles.
+              <p className="mt-5 text-base sm:text-lg text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
+                Unify daily routines, medical passports, verified veterinarians, local pet businesses, and
+                species-aware AI guidance across dogs, cats, birds, aquatic habitats, rabbits, and reptiles.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <a
                   href="#species"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-2xl shadow-[0_14px_30px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 transition-all whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-2xl shadow-sm transition-colors whitespace-nowrap"
                 >
                   Explore PetOo
                   <ArrowRight className="w-4 h-4" />
                 </a>
                 <Link
                   to={firebaseUser ? '/dashboard' : '/register'}
-                  className="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-2xl hover:border-[#7151D9]/50 transition-all whitespace-nowrap"
+                  className="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl hover:border-[#A95025]/55 transition-colors whitespace-nowrap"
                 >
                   {firebaseUser ? 'Open My Workspace' : 'Get Started Free'}
                 </Link>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-[#7151D9]/15 dark:border-[#A78BFA]/15 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1]">
+              <div className="mt-8 pt-6 border-t border-[#E8D3BF] dark:border-[#57402F] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C]">
                 <span>8+ Companion Species</span>
                 <span aria-hidden="true">·</span>
                 <span>Verified Veterinary Network</span>
@@ -432,167 +390,184 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Interactive Hybrid 3D Universe Stage (No backdrop-blur over WebGL) */}
-            <div className="lg:col-span-6">
-              <div className="relative rounded-3xl border border-[#7151D9]/18 dark:border-[#A78BFA]/22 bg-gradient-to-br from-[#FFFFFF] via-[#E7DEFF]/55 to-[#B9E9EC]/45 dark:from-[#201C35] dark:via-[#30294B]/80 dark:to-[#11101D] p-4 sm:p-5 shadow-[0_28px_60px_-28px_rgba(113,81,217,0.45)] overflow-hidden">
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                  <div className="sm:col-span-7 h-[300px] sm:h-[380px] relative">
-                    <LivingPetUniverseHero3D />
-                    <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between px-3 py-2 rounded-xl bg-white/92 dark:bg-[#11101D]/92 border border-[#7151D9]/15 dark:border-[#A78BFA]/20 text-[11px] font-medium">
-                      <span className="text-[#7151D9] dark:text-[#66D9E8] font-semibold">Interactive 3D Core</span>
-                      <span className="text-[#77718B] dark:text-[#AAA5C1]">Move pointer to orbit</span>
-                    </div>
+            {/* Warm Bento Photo Collage */}
+            <div className="lg:col-span-7">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                <div className="sm:col-span-12 earthy-card rounded-3xl overflow-hidden p-2.5">
+                  <div className="aspect-[16/10] rounded-2xl overflow-hidden">
+                    <ImageWithFallback
+                      src={earthyHeroImg}
+                      alt="Golden retriever and ginger tabby cat relaxing together in warm sunlit home"
+                      fallbackTitle="PetOo Home Care"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <div className="sm:col-span-5 flex flex-col gap-3">
-                    <div className="rounded-2xl overflow-hidden border border-[#7151D9]/15 dark:border-[#A78BFA]/20 aspect-[4/5]">
-                      <ImageWithFallback
-                        src={HERO_IMG}
-                        alt="Golden retriever puppy and kitten inside the luminous PetOo care sanctuary"
-                        fallbackTitle="Living Pet Universe"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="rounded-2xl bg-[#FFF2E8] dark:bg-[#30294B] border border-[#7151D9]/15 dark:border-[#A78BFA]/20 p-3.5">
-                      <p className="font-display text-xs font-bold text-[#29243D] dark:text-[#F6F3FF]">
-                        Connected Care Passport
-                      </p>
-                      <p className="mt-1 text-[11px] text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
-                        Medical logs, feeding routines, vet visits, and AI coaching unified for every species.
-                      </p>
-                    </div>
+                </div>
+
+                <div className="sm:col-span-7 earthy-card rounded-3xl p-5 flex flex-col justify-between">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#A95025] dark:text-[#E9B78F]">
+                      Connected Health Passport
+                    </span>
+                    <HeartPulse className="w-4 h-4 text-[#788653] dark:text-[#A1AD75]" />
+                  </div>
+                  <p className="mt-2 font-display text-base font-bold">
+                    Vaccines, prescriptions, and habitat notes synced cleanly with your clinic.
+                  </p>
+                  <div className="mt-4 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between text-xs text-[#876A55] dark:text-[#C5A58C]">
+                    <span>Daily Care · Medical History</span>
+                    <span className="font-mono font-semibold text-[#788653] dark:text-[#A1AD75] tabular-nums">
+                      100% Synced
+                    </span>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-5 earthy-card rounded-3xl overflow-hidden grid grid-cols-2 sm:grid-cols-1">
+                  <div className="aspect-[4/3] sm:aspect-[16/9] overflow-hidden">
+                    <ImageWithFallback
+                      src={cockatielPhoto}
+                      alt="Cockatiel perched peacefully near warm linen curtains"
+                      fallbackTitle="Avian & Exotic Care"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-4 flex flex-col justify-center">
+                    <p className="font-display text-xs font-bold">Multi-Species Native</p>
+                    <p className="mt-1 text-[11px] text-[#876A55] dark:text-[#C5A58C]">
+                      Built for furred, feathered, aquatic &amp; scaled companions.
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 3. Platform Introduction Role Cards */}
+          {/* 3. Role Ecosystem Cards */}
           <div id="platform" className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link
               to="/register?role=pet_owner"
-              className="group universe-surface rounded-2xl p-5 hover:border-[#7151D9]/45 dark:hover:border-[#66D9E8]/45 transition-all"
+              className="group earthy-card rounded-2xl p-5 hover:border-[#A95025]/50 dark:hover:border-[#D77A42]/50 transition-all"
             >
               <div className="flex items-center justify-between">
                 <span className="font-display text-sm font-bold">Pet Owners</span>
-                <HeartPulse className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+                <HeartPulse className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F]" />
               </div>
-              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+              <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                 Unified pet passports, smart care schedules, vaccination timelines, and Gemini AI guidance.
               </p>
             </Link>
 
             <Link
               to="/register?role=veterinarian"
-              className="group universe-surface rounded-2xl p-5 hover:border-[#7151D9]/45 dark:hover:border-[#66D9E8]/45 transition-all"
+              className="group earthy-card rounded-2xl p-5 hover:border-[#788653]/60 dark:hover:border-[#A1AD75]/60 transition-all"
             >
               <div className="flex items-center justify-between">
                 <span className="font-display text-sm font-bold">Veterinarians</span>
-                <Stethoscope className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8]" />
+                <Stethoscope className="w-4 h-4 text-[#788653] dark:text-[#A1AD75]" />
               </div>
-              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+              <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                 Verified clinical suite for patient histories, prescriptions, diagnostics, and follow-up care.
               </p>
             </Link>
 
             <Link
               to="/register?role=business_owner"
-              className="group universe-surface rounded-2xl p-5 hover:border-[#7151D9]/45 dark:hover:border-[#66D9E8]/45 transition-all"
+              className="group earthy-card rounded-2xl p-5 hover:border-[#A95025]/50 dark:hover:border-[#D77A42]/50 transition-all"
             >
               <div className="flex items-center justify-between">
                 <span className="font-display text-sm font-bold">Pet Businesses</span>
-                <Building2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA]" />
+                <Building2 className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F]" />
               </div>
-              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+              <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                 Publish species-specific grooming, boarding, and training services with staff &amp; booking tools.
               </p>
             </Link>
 
-            <div className="rounded-2xl bg-[#FFF2E8] dark:bg-[#30294B]/80 border border-[#7151D9]/15 dark:border-[#A78BFA]/20 p-5">
+            <div className="rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] p-5">
               <div className="flex items-center justify-between">
                 <span className="font-display text-sm font-bold">Verified Governance</span>
-                <ShieldCheck className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+                <ShieldCheck className="w-4 h-4 text-[#788653] dark:text-[#A1AD75]" />
               </div>
-              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+              <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                 Every clinical license and pet-care storefront is reviewed by administrators before unlocking trust gates.
               </p>
             </div>
           </div>
         </section>
 
-        {/* 4. Explore Every Pet Species */}
-        <section id="species" className="bg-white/80 dark:bg-[#201C35]/65 border-y border-[#7151D9]/12 dark:border-[#A78BFA]/15 py-16 lg:py-24">
+        {/* 4. Multi-Species Photo Bento Showcase */}
+        <section id="species" className="bg-[#FFF9F2] dark:bg-[#302016] border-y border-[#E8D3BF] dark:border-[#57402F] py-16 lg:py-22">
           <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-7">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8] mb-2">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F] mb-2">
                   Explore Every Pet Species
                 </p>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance">
-                  Built natively for every companion species in your sanctuary
+                  Designed thoughtfully for every companion at home
                 </h2>
-                <p className="mt-4 text-base text-[#77718B] dark:text-[#AAA5C1] leading-relaxed max-w-2xl">
-                  From canine fitness and feline hydration to freshwater reef chemistry, avian microclimates,
-                  and reptile UVB cycles—PetOo stores structured species biology from day one.
+                <p className="mt-3 text-base text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
+                  From canine fitness and feline hydration to planted tank chemistry, avian care, and reptile lighting—PetOo tracks structured species needs natively.
                 </p>
-
-                <div className="mt-6 inline-flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/15 dark:border-[#A78BFA]/20 rounded-xl">
-                  {(
-                    [
-                      { id: 'all', label: 'All Species' },
-                      { id: 'mammals', label: 'Mammals' },
-                      { id: 'exotic', label: 'Avian & Exotic' },
-                      { id: 'aquatic', label: 'Aquatic' },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setSpeciesFilter(tab.id)}
-                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                        speciesFilter === tab.id
-                          ? 'bg-[#7151D9] text-white shadow-sm'
-                          : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
               </div>
 
-              <div className="lg:col-span-5">
-                <div className="aspect-[4/3] rounded-3xl overflow-hidden border border-[#7151D9]/18 dark:border-[#A78BFA]/20 shadow-lg">
-                  <ImageWithFallback
-                    src={SPECIES_IMG}
-                    alt="Multi-species botanical sanctuary with planted aquarium, tropical bird, rabbit, and chameleon"
-                    fallbackTitle="Multi-Species Sanctuary"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+              <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F5E6D5] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl self-start lg:self-auto">
+                {(
+                  [
+                    { id: 'all', label: 'All Species' },
+                    { id: 'mammals', label: 'Mammals' },
+                    { id: 'exotic', label: 'Avian & Exotic' },
+                    { id: 'aquatic', label: 'Aquatic' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSpeciesFilter(tab.id)}
+                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                      speciesFilter === tab.id
+                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-xs'
+                        : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {filteredSpecies.map((item) => {
-                const Icon = getSpeciesIcon(item.slug);
+                const Icon = getCategoryIcon(item.name);
+                const photo = getSpeciesPhotoUrl(item.slug || item.name);
                 return (
                   <div
                     key={item.slug}
-                    className="rounded-2xl bg-[#F5F2FF]/85 dark:bg-[#11101D]/80 border border-[#7151D9]/14 dark:border-[#A78BFA]/18 p-5 flex flex-col justify-between hover:border-[#7151D9]/40 transition-all"
+                    className="rounded-3xl bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] overflow-hidden flex flex-col justify-between hover:border-[#A95025]/45 transition-all"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
-                          {item.category}
-                        </span>
-                        <Icon className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1]" />
+                      <div className="aspect-[4/3] overflow-hidden bg-[#F0DCC8] dark:bg-[#402B1E]">
+                        <ImageWithFallback
+                          src={photo}
+                          alt={`${item.name} companion care`}
+                          fallbackTitle={item.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <h3 className="mt-2 font-display text-lg font-bold">{item.name}</h3>
-                      <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
-                        {item.description}
-                      </p>
+                      <div className="p-5 pb-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
+                            {item.category}
+                          </span>
+                          <Icon className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C]" />
+                        </div>
+                        <h3 className="mt-1.5 font-display text-lg font-bold">{item.name}</h3>
+                        <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
+                          {item.description}
+                        </p>
+                      </div>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                    <div className="mx-5 mb-5 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F] text-xs text-[#876A55] dark:text-[#C5A58C]">
                       {item.careDomain}
                     </div>
                   </div>
@@ -602,11 +577,11 @@ export function LandingPage() {
           </RevealSection>
         </section>
 
-        {/* 5. Pet Owner Features + 6. Smart Care Planner + 7. AI Pet Assistant */}
-        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 space-y-20">
+        {/* 5. Pet Owner Features + 6. Smart Care Planner + 7. Dedicated Dark Espresso AI Companion */}
+        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-22 space-y-18">
           <RevealSection>
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8] mb-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F] mb-2">
                 Pet Owner Features
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance">
@@ -643,14 +618,14 @@ export function LandingPage() {
               ].map((card) => {
                 const Icon = card.icon;
                 return (
-                  <div key={card.num} className="universe-surface rounded-2xl p-6 flex flex-col justify-between">
+                  <div key={card.num} className="earthy-card rounded-3xl p-6 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between text-xs font-mono text-[#7151D9] dark:text-[#66D9E8]">
+                      <div className="flex items-center justify-between text-xs font-mono text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                         <span>{card.num}</span>
                         <Icon className="w-4 h-4" />
                       </div>
                       <h3 className="mt-3 font-display text-lg font-bold">{card.title}</h3>
-                      <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                      <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                         {card.body}
                       </p>
                     </div>
@@ -660,24 +635,24 @@ export function LandingPage() {
             </div>
           </RevealSection>
 
-          {/* 6. Interactive Smart Care Planner & 7. AI Pet Assistant Split Showcase */}
+          {/* 6. Interactive Smart Care Planner & 7. Dark Espresso AI Pet Assistant Showcase */}
           <RevealSection>
             <div id="ai-care" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
               {/* Interactive Smart Care Planner Preview */}
-              <div className="lg:col-span-6 universe-surface rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+              <div className="lg:col-span-6 earthy-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7151D9] dark:text-[#66D9E8]">
+                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
                       Smart Care Planner Preview
                     </span>
-                    <span className="font-mono text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                    <span className="font-mono text-xs text-[#788653] dark:text-[#A1AD75] font-semibold tabular-nums">
                       {plannerPreviewTasks.filter((t) => t.done).length}/{plannerPreviewTasks.length} Done
                     </span>
                   </div>
                   <h3 className="mt-2 font-display text-2xl font-bold">
-                    Multi-species routines, orchestrated in one view
+                    Multi-species routines, orchestrated in one calm view
                   </h3>
-                  <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+                  <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C]">
                     Click any task below to preview PetOo’s instant completion tracking across dogs, aquatics, and birds.
                   </p>
 
@@ -693,27 +668,27 @@ export function LandingPage() {
                         }
                         className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 cursor-pointer ${
                           t.done
-                            ? 'bg-[#E7DEFF]/55 dark:bg-[#30294B]/70 border-[#7151D9]/35 dark:border-[#66D9E8]/40'
-                            : 'bg-[#F5F2FF]/70 dark:bg-[#11101D]/65 border-[#7151D9]/15 dark:border-[#A78BFA]/15 hover:border-[#7151D9]/35'
+                            ? 'bg-[#EEF1E7] dark:bg-[#2A2C22] border-[#788653]/40 dark:border-[#A1AD75]/45'
+                            : 'bg-[#F5E6D5]/60 dark:bg-[#21150F] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025]/45'
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">{t.pet}</p>
+                          <p className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">{t.pet}</p>
                           <p
                             className={`mt-0.5 text-sm font-medium ${
-                              t.done ? 'line-through opacity-70' : ''
+                              t.done ? 'line-through opacity-75' : ''
                             }`}
                           >
                             {t.task}
                           </p>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                          <span className="font-mono text-xs text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                             {t.time}
                           </span>
                           <CheckCircle2
                             className={`w-5 h-5 ${
-                              t.done ? 'text-[#7151D9] dark:text-[#66D9E8]' : 'text-[#77718B]/40'
+                              t.done ? 'text-[#788653] dark:text-[#A1AD75]' : 'text-[#876A55]/45'
                             }`}
                           />
                         </div>
@@ -722,29 +697,31 @@ export function LandingPage() {
                   </div>
                 </div>
 
-                <div className="mt-6 pt-5 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 flex items-center justify-between">
-                  <span className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                <div className="mt-6 pt-5 border-t border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between">
+                  <span className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                     Includes AI schedule suggestions &amp; calendar view
                   </span>
                   <Link
                     to={firebaseUser ? '/dashboard/owner/care' : '/register'}
-                    className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] inline-flex items-center gap-1 hover:underline"
+                    className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] inline-flex items-center gap-1 hover:underline"
                   >
                     Open Care Planner <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
 
-              {/* AI Pet Assistant Showcase with 3D Holographic Orb */}
-              <div className="lg:col-span-6 rounded-3xl bg-gradient-to-br from-[#29243D] via-[#201C35] to-[#11101D] text-[#F6F3FF] border border-[#A78BFA]/25 p-6 sm:p-8 flex flex-col justify-between shadow-[0_24px_60px_-24px_rgba(17,16,29,0.85)]">
+              {/* Dedicated Dark Espresso AI Assistant Panel */}
+              <div className="lg:col-span-6 rounded-3xl bg-[#21150F] text-[#FFF1E3] border border-[#57402F] p-6 sm:p-8 flex flex-col justify-between shadow-[0_24px_50px_-24px_rgba(33,21,15,0.7)]">
                 <div>
                   <div className="flex items-center gap-4">
-                    <HolographicAiOrb3D state="active" size={82} />
+                    <div className="w-13 h-13 rounded-2xl bg-[#302016] border border-[#57402F] flex items-center justify-center text-[#E9B78F] shrink-0">
+                      <Sparkles className="w-6 h-6" />
+                    </div>
                     <div>
-                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#66D9E8]">
+                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E9B78F]">
                         PetOo AI Companion
                       </span>
-                      <h3 className="mt-1 font-display text-2xl font-bold text-white">
+                      <h3 className="mt-1 font-display text-2xl font-bold text-[#FFF1E3]">
                         Species-aware guidance grounded in real profiles
                       </h3>
                     </div>
@@ -758,8 +735,8 @@ export function LandingPage() {
                         onClick={() => setActiveAiPreview(idx)}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
                           activeAiPreview === idx
-                            ? 'bg-[#66D9E8] text-[#11101D]'
-                            : 'bg-[#30294B] text-[#AAA5C1] hover:text-white'
+                            ? 'bg-[#D77A42] text-[#FFF9F2]'
+                            : 'bg-[#302016] text-[#C5A58C] border border-[#57402F] hover:text-[#FFF1E3]'
                         }`}
                       >
                         {item.title}
@@ -768,30 +745,30 @@ export function LandingPage() {
                   </div>
 
                   <div className="mt-5 space-y-3">
-                    <div className="rounded-2xl bg-[#30294B]/80 border border-[#A78BFA]/20 p-4">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#AAA5C1]">
+                    <div className="rounded-2xl bg-[#302016] border border-[#57402F] p-4">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#C5A58C]">
                         Pet Parent Question
                       </p>
-                      <p className="mt-1 text-sm font-medium text-white">
+                      <p className="mt-1 text-sm font-medium text-[#FFF1E3]">
                         “{AI_SHOWCASE_PROMPTS[activeAiPreview].prompt}”
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-[#19283B]/80 border border-[#66D9E8]/25 p-4">
-                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#66D9E8]">
+                    <div className="rounded-2xl bg-[#402B1E] border border-[#D77A42]/35 p-4">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#E9B78F]">
                         PetOo AI Response
                       </p>
-                      <p className="mt-1.5 text-sm text-[#E7DEFF] leading-relaxed">
+                      <p className="mt-1.5 text-sm text-[#FFF1E3] leading-relaxed">
                         {AI_SHOWCASE_PROMPTS[activeAiPreview].reply}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-6 pt-5 border-t border-[#A78BFA]/20 flex items-center justify-between text-xs">
-                  <span className="text-[#AAA5C1]">Powered by PetOo Species Intelligence</span>
+                <div className="mt-6 pt-5 border-t border-[#57402F] flex items-center justify-between text-xs">
+                  <span className="text-[#C5A58C]">Powered by PetOo Species Intelligence</span>
                   <Link
                     to={firebaseUser ? '/dashboard/owner/assistant' : '/register'}
-                    className="font-semibold text-[#66D9E8] inline-flex items-center gap-1 hover:underline"
+                    className="font-semibold text-[#E9B78F] inline-flex items-center gap-1 hover:underline"
                   >
                     Try AI Assistant <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -802,44 +779,44 @@ export function LandingPage() {
         </section>
 
         {/* 8. Veterinarian Network & 9. Pet Business Marketplace */}
-        <section id="ecosystem" className="bg-white/80 dark:bg-[#201C35]/65 border-y border-[#7151D9]/12 dark:border-[#A78BFA]/15 py-16 lg:py-24">
+        <section id="ecosystem" className="bg-[#FFF9F2] dark:bg-[#302016] border-y border-[#E8D3BF] dark:border-[#57402F] py-16 lg:py-22">
           <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
             {/* Veterinarians */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6">
-                <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-[#7151D9]/18 dark:border-[#A78BFA]/20 shadow-lg">
+                <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-[#E8D3BF] dark:border-[#57402F] shadow-sm">
                   <ImageWithFallback
-                    src={VET_IMG}
-                    alt="Veterinarian examining a Welsh Corgi inside a luminous holographic wellness suite"
+                    src={vetClinicImg}
+                    alt="Veterinarian gently examining a companion dog inside a modern clinic"
                     fallbackTitle="Veterinarian Network"
                     className="w-full h-full object-cover"
                   />
                 </div>
               </div>
               <div className="lg:col-span-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0E9AA7] dark:text-[#66D9E8] mb-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#788653] dark:text-[#A1AD75] mb-2">
                   Veterinarian Network
                 </p>
                 <h2 className="font-display text-3xl font-bold tracking-tight">
                   Clinical workspaces built for verified veterinary professionals
                 </h2>
-                <p className="mt-3 text-base text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                <p className="mt-3 text-base text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                   Review shared patient histories, issue structured prescriptions and vaccination records, manage
                   appointment availability, and message pet parents directly from one clinical portal.
                 </p>
                 <ul className="mt-5 space-y-2.5 text-sm">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8] mt-0.5 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#788653] dark:text-[#A1AD75] mt-0.5 shrink-0" />
                     <span>Credential &amp; veterinary license verification audited by platform administrators</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8] mt-0.5 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#788653] dark:text-[#A1AD75] mt-0.5 shrink-0" />
                     <span>Species-aware consultations across small animals, avian, reptile, and aquatic patients</span>
                   </li>
                 </ul>
                 <Link
                   to="/register?role=veterinarian"
-                  className="mt-7 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#7151D9] rounded-xl hover:bg-[#5E40C2] transition-colors"
+                  className="mt-7 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#FFF9F2] bg-[#788653] hover:bg-[#667345] dark:bg-[#A1AD75] dark:hover:bg-[#8E9B63] dark:text-[#21150F] rounded-xl transition-colors"
                 >
                   Join as Veterinarian <ArrowRight className="w-4 h-4" />
                 </Link>
@@ -849,38 +826,38 @@ export function LandingPage() {
             {/* Businesses */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6 order-2 lg:order-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#A78BFA] mb-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F] mb-2">
                   Pet Business Marketplace
                 </p>
                 <h2 className="font-display text-3xl font-bold tracking-tight">
                   Connect grooming studios, boarding sanctuaries &amp; trainers with local pet families
                 </h2>
-                <p className="mt-3 text-base text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                <p className="mt-3 text-base text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                   Publish services with transparent INR pricing, manage team staff assignments, confirm incoming
                   bookings, and grow verified customer reviews.
                 </p>
                 <ul className="mt-5 space-y-2.5 text-sm">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA] mt-0.5 shrink-0" />
-                    <span>Dedicated storefront profile with species badges, operating hours, and photo gallery</span>
+                    <CheckCircle2 className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] mt-0.5 shrink-0" />
+                    <span>Dedicated storefront profile with species coverage, operating hours, and photo gallery</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA] mt-0.5 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] mt-0.5 shrink-0" />
                     <span>Real-time customer messaging and service performance insights</span>
                   </li>
                 </ul>
                 <Link
                   to="/register?role=business_owner"
-                  className="mt-7 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-[#FFF2E8] dark:bg-[#30294B] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:border-[#7151D9]/50 transition-colors"
+                  className="mt-7 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors"
                 >
                   Register Pet Business <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
               <div className="lg:col-span-6 order-1 lg:order-2">
-                <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-[#7151D9]/18 dark:border-[#A78BFA]/20 shadow-lg">
+                <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-[#E8D3BF] dark:border-[#57402F] shadow-sm">
                   <ImageWithFallback
-                    src={BUSINESS_IMG}
-                    alt="Luxury modern pet grooming spa studio with Australian Shepherd"
+                    src={businessGroomingImg}
+                    alt="Calm pet grooming and care studio environment"
                     fallbackTitle="Pet Business Marketplace"
                     className="w-full h-full object-cover"
                   />
@@ -890,15 +867,15 @@ export function LandingPage() {
           </RevealSection>
         </section>
 
-        {/* 10. How PetOo Works + Testimonials + FAQ */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 space-y-20">
+        {/* 10. How PetOo Works + Community Voices + FAQ */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-22 space-y-18">
           <RevealSection>
             <div className="text-center max-w-2xl mx-auto">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F]">
                 How PetOo Works
               </p>
               <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight">
-                Three steps into the Living Pet Universe
+                Three steps to calmer, smarter daily care
               </h2>
             </div>
 
@@ -920,12 +897,12 @@ export function LandingPage() {
                   desc: 'Access AI care insights, synchronized clinic medical records, and verified marketplace bookings.',
                 },
               ].map((s) => (
-                <div key={s.step} className="universe-surface rounded-2xl p-6">
-                  <span className="font-mono text-xs font-bold text-[#7151D9] dark:text-[#66D9E8]">
+                <div key={s.step} className="earthy-card rounded-3xl p-6">
+                  <span className="font-mono text-xs font-bold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                     STEP {s.step}
                   </span>
                   <h3 className="mt-2 font-display text-lg font-bold">{s.title}</h3>
-                  <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">{s.desc}</p>
+                  <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">{s.desc}</p>
                 </div>
               ))}
             </div>
@@ -956,14 +933,14 @@ export function LandingPage() {
               ].map((item) => (
                 <blockquote
                   key={item.author}
-                  className="rounded-2xl bg-[#FFF2E8]/75 dark:bg-[#201C35] border border-[#7151D9]/14 dark:border-[#A78BFA]/20 p-6 flex flex-col justify-between"
+                  className="rounded-3xl bg-[#F0DCC8]/65 dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] p-6 flex flex-col justify-between"
                 >
-                  <p className="text-sm leading-relaxed text-[#29243D] dark:text-[#F6F3FF]">
+                  <p className="text-sm leading-relaxed text-[#60351F] dark:text-[#FFF1E3]">
                     “{item.quote}”
                   </p>
-                  <footer className="mt-5 pt-4 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15">
+                  <footer className="mt-5 pt-4 border-t border-[#E8D3BF] dark:border-[#57402F]">
                     <p className="font-display text-sm font-bold">{item.author}</p>
-                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">{item.role}</p>
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">{item.role}</p>
                   </footer>
                 </blockquote>
               ))}
@@ -974,7 +951,7 @@ export function LandingPage() {
           <RevealSection>
             <div id="faq" className="max-w-3xl mx-auto">
               <div className="text-center mb-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F]">
                   Frequently Asked Questions
                 </p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
@@ -986,7 +963,7 @@ export function LandingPage() {
                 {FAQ_ITEMS.map((item, idx) => {
                   const isOpen = openFaqIndex === idx;
                   return (
-                    <div key={item.q} className="universe-surface rounded-2xl overflow-hidden">
+                    <div key={item.q} className="earthy-card rounded-2xl overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
@@ -994,13 +971,13 @@ export function LandingPage() {
                       >
                         <span>{item.q}</span>
                         <ChevronDown
-                          className={`w-4 h-4 shrink-0 text-[#7151D9] dark:text-[#66D9E8] transition-transform ${
+                          className={`w-4 h-4 shrink-0 text-[#A95025] dark:text-[#E9B78F] transition-transform ${
                             isOpen ? 'rotate-180' : ''
                           }`}
                         />
                       </button>
                       {isOpen && (
-                        <div className="px-6 pb-5 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed border-t border-[#7151D9]/10 dark:border-[#A78BFA]/10 pt-3">
+                        <div className="px-6 pb-5 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed border-t border-[#E8D3BF] dark:border-[#57402F] pt-3">
                           {item.a}
                         </div>
                       )}
@@ -1014,21 +991,21 @@ export function LandingPage() {
           {/* 11. Final CTA & Contact Inquiry Form */}
           <RevealSection>
             <div id="contact" className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-              <div className="lg:col-span-5 rounded-3xl bg-gradient-to-br from-[#7151D9] via-[#5E40C2] to-[#30294B] text-white p-8 shadow-xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B9E9EC]">
+              <div className="lg:col-span-5 rounded-3xl bg-[#A95025] dark:bg-[#402B1E] border border-[#8E411C] dark:border-[#57402F] text-[#FFF9F2] p-8 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F0DCC8]">
                   Ready to Begin?
                 </p>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
-                  Step into PetOo today
+                  Bring calm to your pet care routine today
                 </h2>
-                <p className="mt-3 text-sm text-[#E7DEFF] leading-relaxed">
+                <p className="mt-3 text-sm text-[#FFF1E3]/90 leading-relaxed">
                   Create your Pet Owner, Veterinarian, or Business workspace—or message our team for
                   clinic partnerships and multi-species onboarding questions.
                 </p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link
                     to={firebaseUser ? '/dashboard' : '/register'}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-white text-[#29243D] rounded-xl hover:bg-[#F5F2FF] transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#FFF9F2] text-[#60351F] rounded-xl hover:bg-[#F5E6D5] transition-colors"
                   >
                     {firebaseUser ? 'Go to Dashboard' : 'Create Free Account'}
                     <ArrowRight className="w-4 h-4" />
@@ -1036,9 +1013,9 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 universe-surface rounded-3xl p-6 sm:p-8">
+              <div className="lg:col-span-7 earthy-card rounded-3xl p-6 sm:p-8">
                 <h3 className="font-display text-xl font-bold">Contact the PetOo team</h3>
-                <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+                <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
                   Questions about veterinary onboarding, business listings, or species support? Send us a note.
                 </p>
 
@@ -1055,7 +1032,7 @@ export function LandingPage() {
                         value={contactName}
                         onChange={(e) => setContactName(e.target.value)}
                         placeholder="Dr. Maya Lin"
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
                       />
                     </div>
                     <div>
@@ -1069,7 +1046,7 @@ export function LandingPage() {
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
                         placeholder="maya@clinic.example"
-                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
                       />
                     </div>
                   </div>
@@ -1086,7 +1063,7 @@ export function LandingPage() {
                           e.target.value as 'pet_owner' | 'veterinarian' | 'business_owner' | 'partner'
                         )
                       }
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
                     >
                       <option value="pet_owner">Pet Owner</option>
                       <option value="veterinarian">Veterinarian / Veterinary Clinic</option>
@@ -1106,7 +1083,7 @@ export function LandingPage() {
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
                       placeholder="Tell us about your pets, veterinary practice, or pet-care studio..."
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A95025]/35"
                     />
                   </div>
 
@@ -1117,7 +1094,7 @@ export function LandingPage() {
                   )}
 
                   {contactSuccess && (
-                    <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5">
+                    <p role="status" className="text-sm text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5">
                       Thank you! Your inquiry has been recorded and our team will respond shortly.
                     </p>
                   )}
@@ -1125,7 +1102,7 @@ export function LandingPage() {
                   <button
                     type="submit"
                     disabled={contactSubmitting}
-                    className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
+                    className="px-6 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
                   >
                     {contactSubmitting ? 'Sending Inquiry...' : 'Send Message'}
                   </button>
@@ -1137,37 +1114,34 @@ export function LandingPage() {
       </main>
 
       {/* 12. Clean Footer */}
-      <footer className="bg-white/80 dark:bg-[#201C35]/80 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 py-10">
+      <footer className="bg-[#FFF9F2] dark:bg-[#302016] border-t border-[#E8D3BF] dark:border-[#57402F] py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
-            <PetOoWordmark />
-            <p className="mt-2 text-xs text-[#77718B] dark:text-[#AAA5C1]">
-              One Platform. Every Pet. Smarter Care.
-            </p>
+            <PetOoWordmark showTagline />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#77718B] dark:text-[#AAA5C1]">
-            <a href="#species" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#876A55] dark:text-[#C5A58C]">
+            <a href="#species" className="hover:text-[#A95025] dark:hover:text-[#E9B78F]">
               Species
             </a>
-            <a href="#features" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+            <a href="#features" className="hover:text-[#A95025] dark:hover:text-[#E9B78F]">
               Features
             </a>
-            <a href="#ecosystem" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+            <a href="#ecosystem" className="hover:text-[#A95025] dark:hover:text-[#E9B78F]">
               Ecosystem
             </a>
-            <a href="#faq" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+            <a href="#faq" className="hover:text-[#A95025] dark:hover:text-[#E9B78F]">
               FAQ
             </a>
-            <Link to="/login" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+            <Link to="/login" className="hover:text-[#A95025] dark:hover:text-[#E9B78F]">
               Sign In
             </Link>
-            <Link to="/register" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+            <Link to="/register" className="hover:text-[#A95025] dark:hover:text-[#E9B78F]">
               Create Account
             </Link>
           </div>
 
-          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
             &copy; {new Date().getFullYear()} PETOO. All rights reserved.
           </p>
         </div>

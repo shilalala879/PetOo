@@ -51,15 +51,15 @@ export function MyPetsSection({
       {/* Header + Add CTA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-slate-900">My Pets</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <h2 className="font-display text-2xl font-bold text-[#29243D] dark:text-[#F6F3FF]">My Pets</h2>
+          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
             Manage multi-species companion profiles, care preferences, photos, and documents.
           </p>
         </div>
         <button
           type="button"
           onClick={onAddPet}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           Add New Pet
@@ -68,26 +68,28 @@ export function MyPetsSection({
 
       {/* Summary & Category Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between">
+        <div className="universe-surface rounded-2xl p-5 flex flex-col justify-between">
           <div>
-            <span className="text-xs font-medium text-slate-500">Total Registered Pets</span>
-            <p className="mt-1 font-mono text-3xl font-bold text-slate-900 tabular-nums">
+            <span className="text-xs font-medium text-[#77718B] dark:text-[#AAA5C1]">Total Registered Pets</span>
+            <p className="mt-1 font-mono text-3xl font-bold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
               {loading ? '—' : totalPets}
             </p>
           </div>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
             Across {activeCategories.length} animal {activeCategories.length === 1 ? 'category' : 'categories'}
           </p>
         </div>
 
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5">
+        <div className="lg:col-span-2 universe-surface rounded-2xl p-5">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-semibold text-slate-700">Pet Categories Summary</span>
+            <span className="text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+              Pet Categories Summary
+            </span>
             {selectedCategory !== 'All' && (
               <button
                 type="button"
                 onClick={() => onCategoryChange('All')}
-                className="text-xs font-medium text-teal-800 hover:text-teal-900 cursor-pointer"
+                className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline cursor-pointer"
               >
                 Show All Categories
               </button>
@@ -95,7 +97,7 @@ export function MyPetsSection({
           </div>
 
           {totalPets === 0 ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
               Your category breakdown will appear here once you add your first companion animal.
             </p>
           ) : (
@@ -112,8 +114,8 @@ export function MyPetsSection({
                     onClick={() => onCategoryChange(isSelected ? 'All' : cat)}
                     className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-[#FAFBF9] text-slate-700 border-slate-200 hover:border-teal-600'
+                        ? 'bg-[#7151D9] text-white border-[#7151D9]'
+                        : 'bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -127,10 +129,10 @@ export function MyPetsSection({
         </div>
       </div>
 
-      {/* Recently Added Strip (when user has pets & no active filters) */}
+      {/* Recently Added Strip */}
       {!hasFilters && recentPets.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
-          <h3 className="font-display text-sm font-semibold text-slate-900 mb-3">
+        <div className="universe-surface rounded-2xl p-5">
+          <h3 className="font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] mb-3">
             Recently Added Pets
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -139,17 +141,19 @@ export function MyPetsSection({
                 key={pet.id}
                 type="button"
                 onClick={() => onViewPet(pet.id)}
-                className="flex items-center gap-3 p-2.5 text-left bg-[#FAFBF9] border border-slate-200/90 rounded-xl hover:border-teal-600 transition-colors cursor-pointer"
+                className="flex items-center gap-3 p-2.5 text-left bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl hover:border-[#7151D9] dark:hover:border-[#66D9E8] transition-colors cursor-pointer"
               >
                 <PetAvatar
                   photoUrl={pet.primaryPhotoUrl}
                   name={pet.name}
                   category={pet.category}
-                  className="w-11 h-11 rounded-lg border border-slate-200 shrink-0"
+                  className="w-11 h-11 rounded-lg border border-[#DDD6FE] dark:border-[#30294B] shrink-0"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 truncate">{pet.name}</p>
-                  <p className="text-xs text-slate-500 truncate">
+                  <p className="text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
+                    {pet.name}
+                  </p>
+                  <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] truncate">
                     {pet.species}
                     {pet.breed ? ` · ${pet.breed}` : ''}
                   </p>
@@ -161,21 +165,21 @@ export function MyPetsSection({
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row gap-3">
+      <div className="universe-surface rounded-2xl p-4 flex flex-col md:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by pet name, species, breed, or markings..."
             aria-label="Search pets"
-            className="w-full pl-10 pr-3.5 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+            className="w-full pl-10 pr-3.5 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
           />
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 shrink-0">
+          <div className="flex items-center gap-1.5 text-xs text-[#77718B] dark:text-[#AAA5C1] shrink-0">
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Filter:</span>
           </div>
@@ -183,7 +187,7 @@ export function MyPetsSection({
             aria-label="Filter by animal category"
             value={selectedCategory}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+            className="px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
           >
             <option value="All">All Categories</option>
             {ANIMAL_CATEGORIES.map((cat) => (
@@ -197,7 +201,7 @@ export function MyPetsSection({
             aria-label="Filter by pet status"
             value={selectedStatus}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+            className="px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
           >
             <option value="All">All Statuses</option>
             {PET_STATUS_OPTIONS.map((status) => (
@@ -210,7 +214,10 @@ export function MyPetsSection({
       </div>
 
       {error && (
-        <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <div
+          role="alert"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+        >
           {error}
         </div>
       )}
@@ -219,39 +226,41 @@ export function MyPetsSection({
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3].map((idx) => (
-            <div key={idx} className="bg-white border border-slate-200 rounded-2xl p-5 h-56 animate-pulse" />
+            <div key={idx} className="universe-surface rounded-2xl p-5 h-56 flex items-center justify-center">
+              <span className="text-xs font-mono text-[#77718B] dark:text-[#AAA5C1]">Loading companion...</span>
+            </div>
           ))}
         </div>
       ) : totalPets === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center max-w-xl mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center mx-auto">
+        <div className="universe-surface rounded-2xl p-10 text-center max-w-xl mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[#E7DEFF] dark:bg-[#30294B] border border-[#DDD6FE] dark:border-[#30294B] text-[#7151D9] dark:text-[#A78BFA] flex items-center justify-center mx-auto">
             <PawPrint className="w-6 h-6" />
           </div>
-          <h3 className="mt-4 font-display text-lg font-semibold text-slate-900">
+          <h3 className="mt-4 font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
             No pets added yet
           </h3>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-[#77718B] dark:text-[#AAA5C1]">
             Create your first companion profile for a dog, cat, bird, fish, rabbit, small mammal, or
             reptile. Every profile keeps care preferences, allergies, and photos organized.
           </p>
           <button
             type="button"
             onClick={onAddPet}
-            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 transition-colors cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Add Your First Pet
           </button>
         </div>
       ) : petsList.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
-          <p className="text-sm font-medium text-slate-800">
+        <div className="universe-surface rounded-2xl p-8 text-center">
+          <p className="text-sm font-medium text-[#29243D] dark:text-[#F6F3FF]">
             No pets match your current search or filter criteria.
           </p>
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-3 px-4 py-2 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+            className="mt-3 px-4 py-2 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer"
           >
             Reset Search &amp; Filters
           </button>
@@ -261,7 +270,7 @@ export function MyPetsSection({
           {petsList.map((pet) => (
             <article
               key={pet.id}
-              className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-teal-600/60 transition-colors"
+              className="universe-surface rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
             >
               <div>
                 <div className="p-5 flex items-start gap-4">
@@ -275,7 +284,7 @@ export function MyPetsSection({
                       photoUrl={pet.primaryPhotoUrl}
                       name={pet.name}
                       category={pet.category}
-                      className="w-20 h-20 rounded-xl border border-slate-200"
+                      className="w-20 h-20 rounded-xl border border-[#DDD6FE] dark:border-[#30294B]"
                     />
                   </button>
 
@@ -286,51 +295,51 @@ export function MyPetsSection({
                         onClick={() => onViewPet(pet.id)}
                         className="text-left cursor-pointer"
                       >
-                        <h3 className="font-display text-lg font-bold text-slate-900 hover:text-teal-800 truncate">
+                        <h3 className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF] hover:text-[#7151D9] dark:hover:text-[#66D9E8] truncate">
                           {pet.name}
                         </h3>
                       </button>
                       <span
-                        className={`text-[11px] font-semibold shrink-0 ${
+                        className={`text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded-md ${
                           pet.petStatus === 'Active'
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
                             : pet.petStatus === 'In Treatment'
-                              ? 'text-amber-700'
-                              : 'text-slate-600'
+                              ? 'text-amber-700 dark:text-amber-300 bg-amber-500/10'
+                              : 'text-[#77718B] dark:text-[#AAA5C1] bg-[#E7DEFF]/50 dark:bg-[#30294B]'
                         }`}
                       >
                         {pet.petStatus}
                       </span>
                     </div>
 
-                    <p className="mt-0.5 text-xs font-medium text-teal-800 truncate">
+                    <p className="mt-0.5 text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8] truncate">
                       {pet.category} · {pet.species}
                     </p>
                     {pet.breed && (
-                      <p className="text-xs text-slate-500 truncate">{pet.breed}</p>
+                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] truncate">{pet.breed}</p>
                     )}
 
-                    <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#77718B] dark:text-[#AAA5C1]">
                       {pet.approximateAge && <span>Age: {pet.approximateAge}</span>}
-                      {pet.weight && <span>Weight: {pet.weight}</span>}
+                      {pet.weight && <span className="font-mono tabular-nums">Weight: {pet.weight}</span>}
                       {pet.gender && <span>{pet.gender}</span>}
                     </div>
                   </div>
                 </div>
 
                 {pet.allergies && (
-                  <div className="mx-5 mb-4 px-3 py-2 bg-amber-50 border border-amber-200/80 rounded-lg flex items-start gap-2 text-xs text-amber-900">
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                  <div className="mx-5 mb-4 px-3 py-2 bg-[#FFF2E8] dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                     <span className="line-clamp-1">Allergy: {pet.allergies}</span>
                   </div>
                 )}
               </div>
 
-              <div className="px-5 py-3 bg-[#FAFBF9] border-t border-slate-200/80 flex items-center justify-between gap-3">
+              <div className="px-5 py-3 bg-[#F5F2FF] dark:bg-[#11101D]/60 border-t border-[#DDD6FE]/70 dark:border-[#30294B] flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => onViewPet(pet.id)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:text-teal-900 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline cursor-pointer"
                 >
                   View Profile
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -338,7 +347,7 @@ export function MyPetsSection({
                 <button
                   type="button"
                   onClick={() => onEditPet(pet)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF] cursor-pointer"
                 >
                   <Pencil className="w-3 h-3" />
                   Edit

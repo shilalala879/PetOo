@@ -60,19 +60,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAFBF9] flex items-center justify-center p-6">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center">
-            <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-red-700 mx-auto mb-4">
+        <div className="min-h-screen bg-[#F5E6D5] dark:bg-[#21150F] earthy-grid-bg flex items-center justify-center p-6">
+          <div className="w-full max-w-md earthy-card rounded-3xl p-8 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 flex items-center justify-center text-red-700 dark:text-red-300 mx-auto mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h1 className="font-display text-lg font-bold text-slate-900">
+            <h1 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
               {this.state.isPermissionError ? 'Access Restricted' : 'Something went wrong'}
             </h1>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">{this.state.message}</p>
+            <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
+              {this.state.message}
+            </p>
             <button
               type="button"
               onClick={this.handleReload}
-              className="mt-6 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors cursor-pointer"
+              className="mt-6 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Reload PetOo
