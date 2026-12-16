@@ -24,21 +24,21 @@ export function PhaseModuleNotice({
   databaseModel: string;
 }) {
   return (
-    <div className="universe-surface rounded-3xl p-6 sm:p-8">
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
+    <div className="earthy-card rounded-3xl p-6 sm:p-8">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
         <Layers className="w-4 h-4" />
         <span>Live Module · Connected</span>
       </div>
-      <h2 className="mt-3 font-display text-2xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+      <h2 className="mt-3 font-display text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
         {title}
       </h2>
-      <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed max-w-2xl">
+      <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C] leading-relaxed max-w-2xl">
         {description}
       </p>
-      <div className="mt-6 pt-5 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#77718B] dark:text-[#AAA5C1]">
+      <div className="mt-6 pt-5 border-t border-[#E8D3BF] dark:border-[#57402F] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#876A55] dark:text-[#C5A58C]">
         <span>
           Data Collection:{' '}
-          <strong className="font-mono text-[#29243D] dark:text-[#F6F3FF]">{databaseModel}</strong>
+          <strong className="font-mono text-[#60351F] dark:text-[#FFF1E3]">{databaseModel}</strong>
         </span>
         <span aria-hidden="true">·</span>
         <span>Role Guard Active</span>
@@ -48,7 +48,7 @@ export function PhaseModuleNotice({
 }
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/22 rounded-xl text-[#29243D] dark:text-[#F6F3FF] placeholder:text-[#77718B]/70 dark:placeholder:text-[#AAA5C1]/60 focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3] placeholder:text-[#876A55]/75 dark:placeholder:text-[#C5A58C]/65 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
 
 export function AccountSettingsPanel() {
   const { profile, refreshProfile, switchActiveRole } = useAuth();
@@ -210,11 +210,14 @@ export function AccountSettingsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="universe-surface rounded-3xl p-6 sm:p-8">
-        <h2 className="font-display text-xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+      <div className="earthy-card rounded-3xl p-6 sm:p-8">
+        <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
+          Profile Preferences
+        </p>
+        <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
           Account &amp; Profile Settings
         </h2>
-        <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+        <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
           Personal details below are stored in PetOo’s authoritative PostgreSQL database, linked to
           your Firebase UID.
         </p>
@@ -223,7 +226,7 @@ export function AccountSettingsPanel() {
           <div>
             <label
               htmlFor="settings-name"
-              className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5"
+              className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5"
             >
               Full Name
             </label>
@@ -241,7 +244,7 @@ export function AccountSettingsPanel() {
             <div>
               <label
                 htmlFor="settings-phone"
-                className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5"
+                className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5"
               >
                 Phone Number (optional)
               </label>
@@ -258,7 +261,7 @@ export function AccountSettingsPanel() {
             <div>
               <label
                 htmlFor="settings-locale"
-                className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5"
+                className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5"
               >
                 Preferred Language
               </label>
@@ -287,9 +290,9 @@ export function AccountSettingsPanel() {
           {savedMessage && (
             <p
               role="status"
-              className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5 flex items-center gap-2"
+              className="text-sm text-[#4F5B33] dark:text-[#D5DFB8] bg-[#EEF2E5] dark:bg-[#272D1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-xl px-3.5 py-2.5 flex items-center gap-2"
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#788653] dark:text-[#A1AD75]" />
               <span>{savedMessage}</span>
             </p>
           )}
@@ -297,7 +300,7 @@ export function AccountSettingsPanel() {
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2.5 text-sm font-semibold text-white bg-[#7151D9] rounded-xl hover:bg-[#5E41C4] disabled:opacity-60 transition-colors cursor-pointer"
+            className="px-5 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
@@ -305,18 +308,18 @@ export function AccountSettingsPanel() {
       </div>
 
       {user && hasVetWorkspace && user.role !== 'veterinarian' && (
-        <div className="universe-surface rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#0E9AA7]/30 dark:border-[#66D9E8]/30">
+        <div className="earthy-card rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#788653]/40 dark:border-[#A1AD75]/40">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#B9E9EC]/45 dark:bg-[#0E9AA7]/20 border border-[#0E9AA7]/25 dark:border-[#66D9E8]/30 flex items-center justify-center text-[#0E9AA7] dark:text-[#66D9E8] shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#EEF2E5] dark:bg-[#272D1E] border border-[#788653]/30 dark:border-[#A1AD75]/35 flex items-center justify-center text-[#788653] dark:text-[#A1AD75] shrink-0">
               <Stethoscope className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
+              <h3 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
                 Veterinarian Portal Access Approved
               </h3>
-              <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">
-                Your Veterinarian role is active alongside your {getRoleLabel(user.role)} workspace.
-                All existing pet records remain preserved.
+              <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
+                Your Veterinarian role is active alongside your {getRoleLabel(user.role)}{' '}
+                workspace. All existing pet records remain preserved.
               </p>
               {vetReqError && (
                 <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-400">
@@ -329,7 +332,7 @@ export function AccountSettingsPanel() {
             type="button"
             disabled={openingVetPortal}
             onClick={handleOpenVetPortal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0E9AA7] rounded-xl hover:bg-[#0B828D] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#788653] hover:bg-[#627042] dark:bg-[#788653] dark:hover:bg-[#8A9A61] rounded-xl disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>{openingVetPortal ? 'Opening...' : 'Open Veterinarian Portal'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -338,17 +341,17 @@ export function AccountSettingsPanel() {
       )}
 
       {canRequestVetOnboarding && (
-        <div className="universe-surface rounded-3xl p-6 sm:p-8 space-y-4">
+        <div className="earthy-card rounded-3xl p-6 sm:p-8 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#B9E9EC]/45 dark:bg-[#0E9AA7]/20 border border-[#0E9AA7]/25 dark:border-[#66D9E8]/30 flex items-center justify-center text-[#0E9AA7] dark:text-[#66D9E8] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-[#A95025] dark:text-[#E9B78F] shrink-0">
                 <Stethoscope className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                <h3 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
                   Veterinarian Portal Onboarding
                 </h3>
-                <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">
+                <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
                   Licensed veterinary professional? Request a role upgrade to access the
                   Veterinarian Portal. Your existing pet records remain preserved.
                 </p>
@@ -359,7 +362,7 @@ export function AccountSettingsPanel() {
               <button
                 type="button"
                 onClick={() => setShowVetForm(true)}
-                className="px-4 py-2 text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8] bg-[#B9E9EC]/40 dark:bg-[#0E9AA7]/15 border border-[#0E9AA7]/25 dark:border-[#66D9E8]/25 rounded-xl hover:bg-[#B9E9EC]/60 shrink-0 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] shrink-0 cursor-pointer"
               >
                 {existingVetRequest?.status === 'pending'
                   ? 'Edit Request'
@@ -369,9 +372,9 @@ export function AccountSettingsPanel() {
           </div>
 
           {existingVetRequest?.status === 'pending' && (
-            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-900 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
+            <div className="p-3.5 bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E9B78F] dark:border-[#7B5434] rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#7D441E] dark:text-[#F2CBA8]">
               <div className="flex items-start gap-2.5">
-                <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+                <Clock className="w-4 h-4 shrink-0 mt-0.5 text-[#A95025] dark:text-[#E9B78F]" />
                 <div>
                   <p className="font-semibold">Veterinarian Role Request Pending Review</p>
                   <p className="mt-0.5">
@@ -385,7 +388,7 @@ export function AccountSettingsPanel() {
                 type="button"
                 disabled={refreshingStatus}
                 onClick={handleRefreshApprovalStatus}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-amber-900 dark:text-amber-100 bg-white dark:bg-[#30294B] border border-amber-300 dark:border-amber-800 rounded-xl hover:bg-amber-100 dark:hover:bg-[#3B335C] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
                 <span>{refreshingStatus ? 'Checking...' : 'Check Approval Status'}</span>
@@ -409,7 +412,7 @@ export function AccountSettingsPanel() {
           {showVetForm && (
             <form
               onSubmit={handleSubmitVetRequest}
-              className="pt-2 space-y-4 max-w-2xl border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15"
+              className="pt-2 space-y-4 max-w-2xl border-t border-[#E8D3BF] dark:border-[#57402F]"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <input
@@ -502,9 +505,9 @@ export function AccountSettingsPanel() {
               {vetReqSuccess && (
                 <p
                   role="status"
-                  className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5 flex items-center gap-2"
+                  className="text-sm text-[#4F5B33] dark:text-[#D5DFB8] bg-[#EEF2E5] dark:bg-[#272D1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-xl px-3.5 py-2.5 flex items-center gap-2"
                 >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-[#788653] dark:text-[#A1AD75]" />
                   <span>{vetReqSuccess}</span>
                 </p>
               )}
@@ -513,7 +516,7 @@ export function AccountSettingsPanel() {
                 <button
                   type="submit"
                   disabled={submittingVetReq}
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#7151D9] rounded-xl hover:bg-[#5E41C4] disabled:opacity-60 cursor-pointer"
+                  className="px-5 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 cursor-pointer"
                 >
                   {submittingVetReq
                     ? 'Submitting Request...'
@@ -524,7 +527,7 @@ export function AccountSettingsPanel() {
                 <button
                   type="button"
                   onClick={() => setShowVetForm(false)}
-                  className="px-4 py-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF] cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
                 >
                   Collapse
                 </button>
@@ -534,39 +537,39 @@ export function AccountSettingsPanel() {
         </div>
       )}
 
-      <div className="universe-surface rounded-3xl p-6 sm:p-8">
-        <h3 className="font-display text-base font-bold text-[#29243D] dark:text-[#F6F3FF]">
+      <div className="earthy-card rounded-3xl p-6 sm:p-8">
+        <h3 className="font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
           Identity &amp; Security Metadata
         </h3>
         <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
-            <dt className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+            <dt className="text-xs text-[#876A55] dark:text-[#C5A58C]">
               Active Workspace Role (Database-Enforced)
             </dt>
-            <dd className="mt-1 font-medium text-[#29243D] dark:text-[#F6F3FF]">
+            <dd className="mt-1 font-medium text-[#60351F] dark:text-[#FFF1E3]">
               {user ? getRoleLabel(user.role) : '—'}
               {approvedRoles.length > 1 && (
-                <span className="block text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
+                <span className="block text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
                   Approved Workspaces: {approvedRoles.map(getRoleLabel).join(', ')}
                 </span>
               )}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#77718B] dark:text-[#AAA5C1]">Email Verification</dt>
-            <dd className="mt-1 font-medium text-emerald-700 dark:text-emerald-400">
+            <dt className="text-xs text-[#876A55] dark:text-[#C5A58C]">Email Verification</dt>
+            <dd className="mt-1 font-medium text-[#788653] dark:text-[#A1AD75]">
               {user?.emailVerified ? 'Verified' : 'Pending'}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#77718B] dark:text-[#AAA5C1]">Firebase UID Reference</dt>
-            <dd className="mt-1 font-mono text-xs text-[#29243D] dark:text-[#F6F3FF] break-all">
+            <dt className="text-xs text-[#876A55] dark:text-[#C5A58C]">Firebase UID Reference</dt>
+            <dd className="mt-1 font-mono text-xs text-[#60351F] dark:text-[#FFF1E3] break-all">
               {user?.firebaseUid}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-[#77718B] dark:text-[#AAA5C1]">Database Record ID</dt>
-            <dd className="mt-1 font-mono text-xs text-[#29243D] dark:text-[#F6F3FF] break-all">
+            <dt className="text-xs text-[#876A55] dark:text-[#C5A58C]">Database Record ID</dt>
+            <dd className="mt-1 font-mono text-xs text-[#60351F] dark:text-[#FFF1E3] break-all">
               {user?.id}
             </dd>
           </div>

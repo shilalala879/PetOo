@@ -18,6 +18,9 @@ import {
 import { extractErrorMessage } from '../../lib/firebase';
 import { ANIMAL_CATEGORIES, type VetPortalProfile } from '../../types/petoo';
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
+
 export function VetProfileOnboardingSection({
   vetProfile,
   onProfileUpdated,
@@ -184,26 +187,24 @@ export function VetProfileOnboardingSection({
   return (
     <div className="space-y-6">
       {/* Verification Status Summary */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           {vetProfile.verificationStatus === 'verified' ? (
-            <ShieldCheck className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <ShieldCheck className="w-6 h-6 text-[#788653] dark:text-[#A1AD75] shrink-0 mt-0.5" />
           ) : (
             <ShieldAlert
               className={`w-6 h-6 shrink-0 mt-0.5 ${
                 vetProfile.verificationStatus === 'rejected'
                   ? 'text-red-700 dark:text-red-400'
-                  : vetProfile.verificationStatus === 'requires_info'
-                    ? 'text-sky-700 dark:text-sky-400'
-                    : 'text-amber-700 dark:text-amber-400'
+                  : 'text-[#A95025] dark:text-[#E9B78F]'
               }`}
             />
           )}
           <div>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C]">
               Credential Verification Status
             </p>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+            <h2 className="font-display text-xl font-bold text-[#60351F] dark:text-[#FFF1E3] mt-0.5">
               {vetProfile.verificationStatus === 'verified'
                 ? 'Verified Practitioner'
                 : vetProfile.verificationStatus === 'rejected'
@@ -214,7 +215,7 @@ export function VetProfileOnboardingSection({
                       ? 'Pending Re-Verification'
                       : 'Pending Administrator Verification'}
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-sm text-[#876A55] dark:text-[#C5A58C] mt-1">
               {vetProfile.verificationStatus === 'verified'
                 ? 'Your clinic profile is visible in the PetOo verified directory and clinical tools are unlocked.'
                 : vetProfile.verificationStatus === 'rejected'
@@ -234,15 +235,16 @@ export function VetProfileOnboardingSection({
             <img
               src={vetProfile.profilePhotoUrl}
               alt={vetProfile.fullName}
-              className="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+              referrerPolicy="no-referrer"
+              className="w-16 h-16 rounded-2xl object-cover border border-[#E8D3BF] dark:border-[#57402F]"
             />
           ) : (
-            <div className="w-16 h-16 rounded-xl bg-[#F2F6F3] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-teal-800 dark:text-teal-300 font-display font-bold text-lg">
+            <div className="w-16 h-16 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-[#A95025] dark:text-[#E9B78F] font-display font-bold text-lg">
               {vetProfile.fullName.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer">
-            <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] whitespace-nowrap cursor-pointer transition-colors">
+            <Camera className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
             <span>{uploadingPhoto ? 'Uploading...' : 'Upload Photo'}</span>
             <input
               type="file"
@@ -256,15 +258,12 @@ export function VetProfileOnboardingSection({
       </div>
 
       {/* Onboarding & Profile Details Form */}
-      <form
-        onSubmit={handleSaveProfile}
-        className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6"
-      >
+      <form onSubmit={handleSaveProfile} className="earthy-card rounded-3xl p-6 sm:p-8 space-y-6">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
             Professional Credentials &amp; Clinic Profile
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-1">
             Accurate license and clinic details are required for administrator approval. Changing your
             registration number, qualification, clinic name, or verification documents while verified
             returns your profile to Pending for re-verification.
@@ -273,7 +272,7 @@ export function VetProfileOnboardingSection({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Full Name *
             </label>
             <input
@@ -281,22 +280,22 @@ export function VetProfileOnboardingSection({
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Email Address
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Phone Number
             </label>
             <input
@@ -304,12 +303,12 @@ export function VetProfileOnboardingSection({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+1 555 204 8810"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Professional Qualification
             </label>
             <input
@@ -317,11 +316,11 @@ export function VetProfileOnboardingSection({
               value={qualification}
               onChange={(e) => setQualification(e.target.value)}
               placeholder="DVM, BVSc & AH, DACVIM"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Specialization *
             </label>
             <input
@@ -330,11 +329,11 @@ export function VetProfileOnboardingSection({
               value={specialization}
               onChange={(e) => setSpecialization(e.target.value)}
               placeholder="Small Animal, Avian & Exotic Medicine"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Years of Experience *
             </label>
             <input
@@ -344,12 +343,12 @@ export function VetProfileOnboardingSection({
               max={80}
               value={yearsExperience}
               onChange={(e) => setYearsExperience(e.target.value)}
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700 font-mono tabular-nums"
+              className={`${INPUT_CLASS} font-mono tabular-nums`}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Veterinary Registration / License # *
             </label>
             <input
@@ -358,11 +357,11 @@ export function VetProfileOnboardingSection({
               value={licenseNumber}
               onChange={(e) => setLicenseNumber(e.target.value)}
               placeholder="VET-90210"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700 font-mono"
+              className={`${INPUT_CLASS} font-mono`}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Clinic or Hospital Name *
             </label>
             <input
@@ -371,11 +370,11 @@ export function VetProfileOnboardingSection({
               value={clinicName}
               onChange={(e) => setClinicName(e.target.value)}
               placeholder="Greenleaf Veterinary Care"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Consultation Fee (USD)
             </label>
             <input
@@ -385,14 +384,14 @@ export function VetProfileOnboardingSection({
               value={consultationFeeDollars}
               onChange={(e) => setConsultationFeeDollars(e.target.value)}
               placeholder="65.00"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700 font-mono tabular-nums"
+              className={`${INPUT_CLASS} font-mono tabular-nums`}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Clinic Address
             </label>
             <input
@@ -400,11 +399,11 @@ export function VetProfileOnboardingSection({
               value={clinicAddress}
               onChange={(e) => setClinicAddress(e.target.value)}
               placeholder="410 Evergreen Way, Suite 200"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               City
             </label>
             <input
@@ -412,13 +411,13 @@ export function VetProfileOnboardingSection({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Portland"
-              className="w-full px-3.5 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div>
-          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
+          <span className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-2">
             Supported Companion Animal Categories
           </span>
           <div className="flex flex-wrap gap-2">
@@ -429,10 +428,10 @@ export function VetProfileOnboardingSection({
                   key={cat}
                   type="button"
                   onClick={() => toggleCategory(cat)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                      ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42]'
+                      : 'bg-[#F5E6D5]/65 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                   }`}
                 >
                   {cat}
@@ -443,7 +442,7 @@ export function VetProfileOnboardingSection({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
             Professional Biography
           </label>
           <textarea
@@ -451,14 +450,14 @@ export function VetProfileOnboardingSection({
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             placeholder="Describe your clinical training, diagnostic capabilities, and species experience..."
-            className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-700"
+            className={INPUT_CLASS}
           />
         </div>
 
         {error && (
           <p
             role="alert"
-            className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg px-3.5 py-2.5"
+            className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
           >
             {error}
           </p>
@@ -466,9 +465,9 @@ export function VetProfileOnboardingSection({
         {statusMessage && (
           <p
             role="status"
-            className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-lg px-3.5 py-2.5 flex items-center gap-2"
+            className="text-sm text-[#5B683E] dark:text-[#DDE5C1] bg-[#EEF2E4] dark:bg-[#272D1F] border border-[#D4DEC1] dark:border-[#495438] rounded-2xl px-4 py-3 flex items-center gap-2"
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#788653] dark:text-[#A1AD75]" />
             <span>{statusMessage}</span>
           </p>
         )}
@@ -476,27 +475,27 @@ export function VetProfileOnboardingSection({
         <button
           type="submit"
           disabled={saving}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 whitespace-nowrap cursor-pointer"
+          className="px-5 py-2.5 text-sm font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 whitespace-nowrap cursor-pointer transition-colors"
         >
           {saving ? 'Saving Profile...' : 'Save Credential Profile'}
         </button>
       </form>
 
       {/* Qualification & License Verification Documents */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5">
+      <div className="earthy-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
             Qualification &amp; License Verification Documents
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-1">
             Upload PDF or high-resolution scans of your veterinary degree and active state/national
             license. Files are stored privately and visible only to you and PetOo administrators.
           </p>
         </div>
 
-        <div className="p-4 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-end gap-3">
+        <div className="p-4 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl flex flex-col sm:flex-row sm:items-end gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
               Document Type
             </label>
             <select
@@ -504,7 +503,7 @@ export function VetProfileOnboardingSection({
               onChange={(e) =>
                 setDocCategory(e.target.value as 'qualification' | 'license' | 'other')
               }
-              className="px-3 py-2 text-sm bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+              className="px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] rounded-xl"
             >
               <option value="license">Veterinary License</option>
               <option value="qualification">Degree / Qualification</option>
@@ -512,7 +511,7 @@ export function VetProfileOnboardingSection({
             </select>
           </div>
           <div className="flex-1">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
               Document Title (optional)
             </label>
             <input
@@ -520,10 +519,10 @@ export function VetProfileOnboardingSection({
               value={docName}
               onChange={(e) => setDocName(e.target.value)}
               placeholder="e.g. State Veterinary Board License 2026"
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+              className="w-full px-3.5 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl"
             />
           </div>
-          <label className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer">
+          <label className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl whitespace-nowrap cursor-pointer transition-colors">
             <Upload className="w-4 h-4" />
             <span>{uploadingDoc ? 'Uploading...' : 'Upload Document'}</span>
             <input
@@ -537,23 +536,23 @@ export function VetProfileOnboardingSection({
         </div>
 
         {docs.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400 py-2">
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-2">
             No qualification or license documents uploaded yet.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl overflow-hidden">
             {docs.map((doc) => (
               <div
                 key={doc.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#111827]"
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFF9F2] dark:bg-[#302016]"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <FileText className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0" />
+                  <FileText className="w-5 h-5 text-[#A95025] dark:text-[#E9B78F] shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                    <p className="text-sm font-medium text-[#60351F] dark:text-[#FFF1E3] truncate">
                       {doc.documentName}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] capitalize">
                       {doc.documentCategory.replace('_', ' ')} ·{' '}
                       <span className="font-mono tabular-nums">
                         {Math.round(doc.byteSize / 1024)} KB
@@ -567,7 +566,7 @@ export function VetProfileOnboardingSection({
                     href={doc.signedUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] whitespace-nowrap transition-colors"
                   >
                     <span>View</span>
                     <ExternalLink className="w-3 h-3" />
@@ -575,7 +574,7 @@ export function VetProfileOnboardingSection({
                   <button
                     type="button"
                     onClick={() => handleDeleteDoc(doc.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-700 dark:hover:text-red-400 rounded-lg cursor-pointer"
+                    className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-red-700 dark:hover:text-red-400 rounded-lg cursor-pointer transition-colors"
                     aria-label={`Remove ${doc.documentName}`}
                   >
                     <Trash2 className="w-4 h-4" />

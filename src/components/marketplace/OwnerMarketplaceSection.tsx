@@ -43,7 +43,7 @@ interface OwnerMarketplaceSectionProps {
 }
 
 const INPUT_CLASS =
-  'px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] rounded-xl focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'px-3.5 py-2.5 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
 
 export function OwnerMarketplaceSection({
   pets,
@@ -164,12 +164,12 @@ export function OwnerMarketplaceSection({
     }
   }, [sectionTab, loadBookings]);
 
-  const handleCancelBooking = async (bookingId: string) => {
+  const handleCancelBooking = async (targetBookingId: string) => {
     setError(null);
     setSuccess(null);
-    setBusyId(bookingId);
+    setBusyId(targetBookingId);
     try {
-      await updateOwnerMarketplaceBooking(bookingId, {
+      await updateOwnerMarketplaceBooking(targetBookingId, {
         action: 'cancel',
         reason: 'Cancelled by pet owner',
       });
@@ -251,26 +251,28 @@ export function OwnerMarketplaceSection({
   return (
     <div className="space-y-6">
       {/* Header + Subnavigation */}
-      <div className="universe-surface rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
+          <p className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
             PetOo Business Marketplace
           </p>
-          <h2 className="mt-0.5 font-display text-2xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+          <h2 className="mt-1 font-display text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
             Discover Trusted Pet-Care Services
           </h2>
-          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
-            Compare verified groomers, boarders, trainers, sitters, and transport partners across all pet species.
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C] max-w-2xl">
+            Compare verified groomers, boarders, trainers, sitters, and transport partners across
+            all companion animal species.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 shrink-0">
+        <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-2xl bg-[#F0DCC8]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] shrink-0 self-start lg:self-auto">
           {[
             { id: 'discover' as const, label: 'Discover', icon: Compass },
             { id: 'bookings' as const, label: 'My Bookings', icon: CalendarRange },
             { id: 'messages' as const, label: 'Messages', icon: MessageSquare },
           ].map((t) => {
             const Icon = t.icon;
+            const active = sectionTab === t.id;
             return (
               <button
                 key={t.id}
@@ -283,10 +285,10 @@ export function OwnerMarketplaceSection({
                     setSearchParams({ tab: t.id });
                   }
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border cursor-pointer transition-colors ${
-                  sectionTab === t.id
-                    ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                    : 'bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-white shadow-sm'
+                    : 'text-[#60351F] dark:text-[#FFF1E3] hover:bg-[#FFF9F2] dark:hover:bg-[#302016]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -300,7 +302,7 @@ export function OwnerMarketplaceSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+          className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -308,9 +310,9 @@ export function OwnerMarketplaceSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#5B683E] dark:text-[#DDE5C1] bg-[#EEF2E4] dark:bg-[#272D1F] border border-[#D4DEC1] dark:border-[#495438] rounded-2xl px-4 py-3 flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#788653] dark:text-[#A1AD75]" />
           <span>{success}</span>
         </p>
       )}
@@ -319,55 +321,58 @@ export function OwnerMarketplaceSection({
         <div className="space-y-6">
           {/* Category Visual Strip */}
           {categories.length > 0 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
+            <div className="flex gap-2.5 overflow-x-auto pb-1">
               <button
                 type="button"
                 onClick={() => setCategoryFilter('all')}
-                className={`px-4 py-2.5 text-xs font-semibold rounded-xl border shrink-0 cursor-pointer transition-colors ${
+                className={`px-4 py-2.5 text-xs font-semibold rounded-2xl border shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                   categoryFilter === 'all'
-                    ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                    : 'universe-surface text-[#29243D] dark:text-[#F6F3FF] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42]'
+                    : 'earthy-card text-[#60351F] dark:text-[#FFF1E3] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                 }`}
               >
                 All Categories
               </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() =>
-                    setCategoryFilter(categoryFilter === cat.name ? 'all' : cat.name)
-                  }
-                  className={`flex items-center gap-2.5 pr-4 pl-2 py-1.5 text-xs font-semibold rounded-xl border shrink-0 cursor-pointer transition-colors ${
-                    categoryFilter === cat.name
-                      ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                      : 'universe-surface text-[#29243D] dark:text-[#F6F3FF] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
-                  }`}
-                >
-                  <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0">
-                    <ServiceCategoryVisual
-                      category={cat.name}
-                      alt={cat.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <span className="whitespace-nowrap">{cat.name}</span>
-                </button>
-              ))}
+              {categories.map((cat) => {
+                const active = categoryFilter === cat.name;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() =>
+                      setCategoryFilter(categoryFilter === cat.name ? 'all' : cat.name)
+                    }
+                    className={`flex items-center gap-2.5 pr-4 pl-2 py-1.5 text-xs font-semibold rounded-2xl border shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42]'
+                        : 'earthy-card text-[#60351F] dark:text-[#FFF1E3] hover:border-[#A95025] dark:hover:border-[#D77A42]'
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl overflow-hidden shrink-0 bg-[#F0DCC8] dark:bg-[#402B1E]">
+                      <ServiceCategoryVisual
+                        category={cat.name}
+                        alt={cat.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <span>{cat.name}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
-          {/* Search & Filters Card */}
-          <div className="universe-surface rounded-2xl p-5 space-y-4">
+          {/* Search & Filters Bento Card */}
+          <div className="earthy-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
               <div className="md:col-span-2 relative">
-                <Search className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Search grooming, boarding, trainer, studio..."
-                  className={`w-full pl-9 pr-3 ${INPUT_CLASS}`}
+                  className={`w-full pl-10 pr-3.5 ${INPUT_CLASS}`}
                 />
               </div>
 
@@ -399,7 +404,7 @@ export function OwnerMarketplaceSection({
                   value={minPriceInr}
                   onChange={(e) => setMinPriceInr(e.target.value)}
                   placeholder="Min ₹"
-                  className="w-1/2 px-2.5 py-2 text-xs font-mono bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] rounded-xl tabular-nums focus:outline-none focus:border-[#7151D9]"
+                  className={`w-1/2 font-mono tabular-nums ${INPUT_CLASS}`}
                 />
                 <input
                   type="number"
@@ -407,7 +412,7 @@ export function OwnerMarketplaceSection({
                   value={maxPriceInr}
                   onChange={(e) => setMaxPriceInr(e.target.value)}
                   placeholder="Max ₹"
-                  className="w-1/2 px-2.5 py-2 text-xs font-mono bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] rounded-xl tabular-nums focus:outline-none focus:border-[#7151D9]"
+                  className={`w-1/2 font-mono tabular-nums ${INPUT_CLASS}`}
                 />
               </div>
 
@@ -424,15 +429,15 @@ export function OwnerMarketplaceSection({
               </select>
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
+              <div className="inline-flex gap-1.5 p-1 rounded-xl bg-[#F0DCC8]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F]">
                 <button
                   type="button"
                   onClick={() => setDiscoverMode('services')}
-                  className={`px-3 py-1 font-semibold rounded-lg cursor-pointer transition-colors ${
+                  className={`px-3.5 py-1.5 font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
                     discoverMode === 'services'
-                      ? 'bg-[#E7DEFF] dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8]'
-                      : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
+                      ? 'bg-[#FFF9F2] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] shadow-sm'
+                      : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                   }`}
                 >
                   Services (<span className="font-mono tabular-nums">{services.length}</span>)
@@ -440,13 +445,14 @@ export function OwnerMarketplaceSection({
                 <button
                   type="button"
                   onClick={() => setDiscoverMode('businesses')}
-                  className={`px-3 py-1 font-semibold rounded-lg cursor-pointer transition-colors ${
+                  className={`px-3.5 py-1.5 font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
                     discoverMode === 'businesses'
-                      ? 'bg-[#E7DEFF] dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8]'
-                      : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
+                      ? 'bg-[#FFF9F2] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] shadow-sm'
+                      : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                   }`}
                 >
-                  Verified Businesses (<span className="font-mono tabular-nums">{businesses.length}</span>)
+                  Verified Businesses (
+                  <span className="font-mono tabular-nums">{businesses.length}</span>)
                 </button>
               </div>
               <button
@@ -460,7 +466,7 @@ export function OwnerMarketplaceSection({
                   setMaxPriceInr('');
                   setSortBy('rating');
                 }}
-                className="text-[#7151D9] dark:text-[#66D9E8] font-semibold hover:underline cursor-pointer"
+                className="text-[#A95025] dark:text-[#E9B78F] font-semibold hover:underline cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -469,12 +475,12 @@ export function OwnerMarketplaceSection({
 
           {/* Discovery Grid */}
           {loadingDiscovery ? (
-            <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
+            <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
               Searching verified pet-care listings...
             </div>
           ) : discoverMode === 'services' ? (
             services.length === 0 ? (
-              <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
+              <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
                 No verified marketplace services match your current filters.
               </div>
             ) : (
@@ -482,9 +488,9 @@ export function OwnerMarketplaceSection({
                 {services.map((svc) => (
                   <div
                     key={svc.id}
-                    className="universe-surface rounded-2xl overflow-hidden flex flex-col hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
+                    className="earthy-card rounded-3xl overflow-hidden flex flex-col hover:border-[#A95025]/60 dark:hover:border-[#D77A42]/60 transition-colors"
                   >
-                    <div className="aspect-[4/3] bg-[#E7DEFF]/30 dark:bg-[#11101D] overflow-hidden">
+                    <div className="aspect-[4/3] bg-[#F0DCC8] dark:bg-[#402B1E] overflow-hidden">
                       <ServiceCategoryVisual
                         category={svc.category}
                         imageUrl={svc.primaryImageUrl}
@@ -495,37 +501,37 @@ export function OwnerMarketplaceSection({
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-[#0E9AA7] dark:text-[#66D9E8] truncate">
+                          <span className="font-semibold text-[#788653] dark:text-[#A1AD75] truncate">
                             {svc.category}
                           </span>
                           {svc.business?.averageRating !== null &&
                             svc.business?.averageRating !== undefined && (
-                              <span className="inline-flex items-center gap-1 font-mono font-semibold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                              <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums shrink-0">
                                 <Star className="w-3.5 h-3.5 fill-current" />
                                 {svc.business.averageRating.toFixed(1)}
                               </span>
                             )}
                         </div>
-                        <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+                        <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           {svc.name}
                         </h3>
-                        <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                        <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                           {svc.business?.name}
                           {svc.business?.city ? ` · ${svc.business.city}` : ''}
                         </p>
                         {svc.description && (
-                          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] line-clamp-2">
+                          <p className="text-xs text-[#876A55] dark:text-[#C5A58C] line-clamp-2 leading-relaxed">
                             {svc.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
+                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F]">
                         <div className="tabular-nums">
-                          <p className="font-mono text-base font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                          <p className="font-mono text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
                             {formatMoneyFromCents(svc.priceCents, svc.currency)}
                           </p>
-                          <p className="text-[11px] text-[#77718B] dark:text-[#AAA5C1] font-mono">
+                          <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C] font-mono">
                             {svc.durationMinutes} mins · {svc.serviceLocation}
                           </p>
                         </div>
@@ -534,7 +540,7 @@ export function OwnerMarketplaceSection({
                           onClick={() =>
                             navigate(`/dashboard/owner/services/${svc.businessId}`)
                           }
-                          className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
+                          className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
                         >
                           View &amp; Book
                         </button>
@@ -545,7 +551,7 @@ export function OwnerMarketplaceSection({
               </div>
             )
           ) : businesses.length === 0 ? (
-            <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
+            <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
               No verified pet businesses match your filters yet.
             </div>
           ) : (
@@ -553,13 +559,14 @@ export function OwnerMarketplaceSection({
               {businesses.map((biz) => (
                 <div
                   key={biz.id}
-                  className="universe-surface rounded-2xl overflow-hidden flex flex-col hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
+                  className="earthy-card rounded-3xl overflow-hidden flex flex-col hover:border-[#A95025]/60 dark:hover:border-[#D77A42]/60 transition-colors"
                 >
-                  <div className="aspect-[16/9] bg-[#E7DEFF]/30 dark:bg-[#11101D] overflow-hidden">
+                  <div className="aspect-[16/9] bg-[#F0DCC8] dark:bg-[#402B1E] overflow-hidden">
                     {biz.coverPhotoUrl ? (
                       <img
                         src={biz.coverPhotoUrl}
                         alt={biz.name}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -572,33 +579,35 @@ export function OwnerMarketplaceSection({
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="font-semibold text-[#788653] dark:text-[#A1AD75] truncate">
                           {biz.businessType}
                         </span>
                         {biz.averageRating !== null && (
-                          <span className="font-mono font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-                            ★ {biz.averageRating.toFixed(1)} ({biz.reviewCount})
+                          <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums shrink-0">
+                            <Star className="w-3.5 h-3.5 fill-current" />
+                            {biz.averageRating.toFixed(1)} ({biz.reviewCount})
                           </span>
                         )}
                       </div>
-                      <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA] shrink-0" />
+                      <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3] flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] shrink-0" />
                         <span className="truncate">{biz.name}</span>
                       </h3>
                       {(biz.city || biz.location) && (
-                        <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
+                        <p className="text-xs text-[#876A55] dark:text-[#C5A58C] flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
                           <span>{[biz.location, biz.city].filter(Boolean).join(', ')}</span>
                         </p>
                       )}
-                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] line-clamp-2">
-                        {biz.description || `Supports ${biz.supportedSpecies.slice(0, 4).join(', ')}`}
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C] line-clamp-2 leading-relaxed">
+                        {biz.description ||
+                          `Supports ${biz.supportedSpecies.slice(0, 4).join(', ')}`}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
-                      <span className="text-xs font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F]">
+                      <span className="text-xs font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                         {biz.publishedServiceCount} services
                         {biz.minPriceCents !== null
                           ? ` · From ${formatMoneyFromCents(biz.minPriceCents, biz.currency)}`
@@ -607,7 +616,7 @@ export function OwnerMarketplaceSection({
                       <button
                         type="button"
                         onClick={() => navigate(`/dashboard/owner/services/${biz.id}`)}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
                       >
                         Open Storefront
                       </button>
@@ -623,18 +632,18 @@ export function OwnerMarketplaceSection({
       {sectionTab === 'bookings' && (
         <div className="space-y-4">
           {loadingBookings ? (
-            <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
+            <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
               Loading your marketplace bookings...
             </div>
           ) : bookings.length === 0 ? (
-            <div className="universe-surface rounded-2xl p-8 text-center space-y-3">
-              <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">
+            <div className="earthy-card rounded-3xl p-8 text-center space-y-3">
+              <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
                 You haven’t booked any pet-care services yet.
               </p>
               <button
                 type="button"
                 onClick={() => setSectionTab('discover')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 Explore Services
               </button>
@@ -648,37 +657,39 @@ export function OwnerMarketplaceSection({
               return (
                 <div
                   key={bk.id}
-                  className="universe-surface rounded-2xl p-5 sm:p-6 space-y-3"
+                  className="earthy-card rounded-3xl p-5 sm:p-6 space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span
-                          className={`font-semibold uppercase ${
-                            bk.status === 'confirmed'
-                              ? 'text-emerald-700 dark:text-emerald-300'
-                              : bk.status === 'completed'
-                                ? 'text-[#0E9AA7] dark:text-[#66D9E8]'
-                                : bk.status === 'rejected' || bk.status === 'cancelled'
-                                  ? 'text-red-700 dark:text-red-300'
-                                  : 'text-amber-700 dark:text-amber-300'
+                          className={`font-semibold capitalize ${
+                            bk.status === 'confirmed' || bk.status === 'completed'
+                              ? 'text-[#788653] dark:text-[#A1AD75]'
+                              : bk.status === 'rejected' || bk.status === 'cancelled'
+                                ? 'text-red-700 dark:text-red-300'
+                                : 'text-[#A95025] dark:text-[#E9B78F]'
                           }`}
                         >
-                          {bk.status}
+                          {bk.status.replace('_', ' ')}
                         </span>
-                        <span className="text-[#DDD6FE] dark:text-[#30294B]">·</span>
-                        <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF] text-sm">
+                        <span className="text-[#E8D3BF] dark:text-[#57402F]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3] text-sm">
                           {bk.serviceName}
                         </span>
-                        <span className="text-[#DDD6FE] dark:text-[#30294B]">·</span>
-                        <span className="font-mono font-bold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
+                        <span className="text-[#E8D3BF] dark:text-[#57402F]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-mono font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                           {formatMoneyFromCents(bk.totalPriceCents, bk.currency)}
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                         {bk.businessName} · Pet: {bk.petName || 'Pet'} ·{' '}
-                        <strong className="font-mono text-[#29243D] dark:text-[#F6F3FF]">
+                        <strong className="font-mono text-[#60351F] dark:text-[#FFF1E3]">
                           {bk.bookingDate || bk.scheduledAt.slice(0, 10)} {bk.startTime || ''}
                         </strong>
                         {bk.staffName ? ` · Specialist: ${bk.staffName}` : ''}
@@ -698,10 +709,10 @@ export function OwnerMarketplaceSection({
                               href={att.signedUrl || '#'}
                               target="_blank"
                               rel="noreferrer"
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border ${
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors ${
                                 att.signedUrl
-                                  ? 'text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9]'
-                                  : 'text-[#77718B]/60 border-[#DDD6FE] dark:border-[#30294B] pointer-events-none'
+                                  ? 'text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/65 dark:bg-[#21150F] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
+                                  : 'text-[#876A55]/60 border-[#E8D3BF] dark:border-[#57402F] pointer-events-none'
                               }`}
                             >
                               <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -717,7 +728,7 @@ export function OwnerMarketplaceSection({
                       <button
                         type="button"
                         onClick={() => navigate(`/dashboard/owner/services/${bk.businessId}`)}
-                        className="px-3 py-1.5 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer transition-colors"
                       >
                         View Business
                       </button>
@@ -727,11 +738,13 @@ export function OwnerMarketplaceSection({
                             type="button"
                             onClick={() => {
                               setRescheduleTarget(bk);
-                              setRescheduleDate(bk.bookingDate || new Date().toISOString().slice(0, 10));
+                              setRescheduleDate(
+                                bk.bookingDate || new Date().toISOString().slice(0, 10),
+                              );
                               setRescheduleTime(bk.startTime || '10:00');
                               setRescheduleReason('');
                             }}
-                            className="px-3 py-1.5 text-xs font-medium text-[#7151D9] dark:text-[#A78BFA] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+                            className="px-3.5 py-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8]/60 dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                           >
                             Reschedule
                           </button>
@@ -739,7 +752,7 @@ export function OwnerMarketplaceSection({
                             type="button"
                             disabled={busyId === bk.id}
                             onClick={() => handleCancelBooking(bk.id)}
-                            className="px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                            className="px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer transition-colors"
                           >
                             Cancel
                           </button>
@@ -753,7 +766,7 @@ export function OwnerMarketplaceSection({
                             setReviewRating(5);
                             setReviewComment('');
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                         >
                           <Star className="w-3.5 h-3.5" />
                           Leave Review
@@ -777,19 +790,20 @@ export function OwnerMarketplaceSection({
 
       {/* Owner Reschedule Modal */}
       {rescheduleTarget && (
-        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleRescheduleSubmit}
-            className="universe-surface rounded-2xl p-6 max-w-md w-full space-y-4"
+            className="earthy-card rounded-3xl p-6 max-w-md w-full space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                 Reschedule {rescheduleTarget.serviceName}
               </h3>
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="p-1 text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
+                aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -801,14 +815,14 @@ export function OwnerMarketplaceSection({
                 min={new Date().toISOString().slice(0, 10)}
                 value={rescheduleDate}
                 onChange={(e) => setRescheduleDate(e.target.value)}
-                className={`${INPUT_CLASS} font-mono`}
+                className={`${INPUT_CLASS} font-mono tabular-nums`}
               />
               <input
                 type="time"
                 required
                 value={rescheduleTime}
                 onChange={(e) => setRescheduleTime(e.target.value)}
-                className={`${INPUT_CLASS} font-mono`}
+                className={`${INPUT_CLASS} font-mono tabular-nums`}
               />
             </div>
             <input
@@ -818,18 +832,18 @@ export function OwnerMarketplaceSection({
               placeholder="Reason (optional)"
               className={`w-full ${INPUT_CLASS}`}
             />
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="px-4 py-2 text-xs text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyId === rescheduleTarget.id}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 Save New Time
               </button>
@@ -840,19 +854,20 @@ export function OwnerMarketplaceSection({
 
       {/* Owner Review Modal */}
       {reviewTarget && (
-        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleReviewSubmit}
-            className="universe-surface rounded-2xl p-6 max-w-md w-full space-y-4"
+            className="earthy-card rounded-3xl p-6 max-w-md w-full space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                 Review {reviewTarget.businessName}
               </h3>
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
-                className="p-1 text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
+                aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -864,10 +879,10 @@ export function OwnerMarketplaceSection({
                   key={star}
                   type="button"
                   onClick={() => setReviewRating(star)}
-                  className={`p-2 rounded-xl border cursor-pointer ${
+                  className={`p-2 rounded-xl border cursor-pointer transition-colors ${
                     reviewRating >= star
-                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 text-amber-500'
-                      : 'border-[#DDD6FE] dark:border-[#30294B] text-[#77718B] dark:text-[#AAA5C1]'
+                      ? 'bg-[#FDF3E3] dark:bg-[#402B1E] border-[#A95025] dark:border-[#D77A42] text-[#A95025] dark:text-[#E9B78F]'
+                      : 'border-[#E8D3BF] dark:border-[#57402F] text-[#876A55] dark:text-[#C5A58C]'
                   }`}
                 >
                   <Star className={`w-5 h-5 ${reviewRating >= star ? 'fill-current' : ''}`} />
@@ -883,18 +898,18 @@ export function OwnerMarketplaceSection({
               className={`w-full ${INPUT_CLASS}`}
             />
 
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
-                className="px-4 py-2 text-xs text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyId === reviewTarget.id}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 Submit Review
               </button>

@@ -128,21 +128,21 @@ export function CareCalendarView({
   return (
     <div className="space-y-5">
       {/* Calendar Controls Bar */}
-      <div className="universe-surface rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="earthy-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center justify-between sm:justify-start gap-3">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => navigateRange(-1)}
               aria-label="Previous period"
-              className="p-2 rounded-lg border border-[#DDD6FE] dark:border-[#30294B] bg-[#F5F2FF] dark:bg-[#11101D] hover:border-[#7151D9] dark:hover:border-[#66D9E8] text-[#29243D] dark:text-[#F6F3FF] cursor-pointer"
+              className="p-2 rounded-xl border border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/65 dark:bg-[#21150F] hover:border-[#A95025] dark:hover:border-[#D77A42] text-[#60351F] dark:text-[#FFF1E3] cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={jumpToToday}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#DDD6FE] dark:border-[#30294B] bg-[#F5F2FF] dark:bg-[#11101D] hover:border-[#7151D9] dark:hover:border-[#66D9E8] text-[#29243D] dark:text-[#F6F3FF] cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/65 dark:bg-[#21150F] hover:border-[#A95025] dark:hover:border-[#D77A42] text-[#60351F] dark:text-[#FFF1E3] cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
               Today
             </button>
@@ -150,28 +150,28 @@ export function CareCalendarView({
               type="button"
               onClick={() => navigateRange(1)}
               aria-label="Next period"
-              className="p-2 rounded-lg border border-[#DDD6FE] dark:border-[#30294B] bg-[#F5F2FF] dark:bg-[#11101D] hover:border-[#7151D9] dark:hover:border-[#66D9E8] text-[#29243D] dark:text-[#F6F3FF] cursor-pointer"
+              className="p-2 rounded-xl border border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/65 dark:bg-[#21150F] hover:border-[#A95025] dark:hover:border-[#D77A42] text-[#60351F] dark:text-[#FFF1E3] cursor-pointer transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-          <h3 className="font-display text-base sm:text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
+          <h3 className="font-display text-base sm:text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
             {headerTitle}
           </h3>
         </div>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
           {/* View Mode Segmented Control */}
-          <div className="flex items-center gap-1 p-1 bg-[#E7DEFF]/60 dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-[#F0DCC8]/80 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl">
             {(['daily', 'weekly', 'monthly'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setViewMode(mode)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md capitalize transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg capitalize transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   viewMode === mode
-                    ? 'bg-[#7151D9] text-white shadow-sm'
-                    : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-xs'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
                 {mode}
@@ -182,7 +182,7 @@ export function CareCalendarView({
           <button
             type="button"
             onClick={() => onCreateTaskForDate(selectedDate)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Task on Date
@@ -191,13 +191,13 @@ export function CareCalendarView({
       </div>
 
       {/* Indicator Legend */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#77718B] dark:text-[#AAA5C1] px-1">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#876A55] dark:text-[#C5A58C] px-1">
         <span className="inline-flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#788653] dark:text-[#A1AD75]" />
           Completed
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-[#7151D9] dark:text-[#66D9E8]" />
+          <Clock className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
           Scheduled / Upcoming
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -208,19 +208,19 @@ export function CareCalendarView({
 
       {/* Monthly Grid */}
       {viewMode === 'monthly' && (
-        <div className="universe-surface rounded-2xl overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-[#DDD6FE] dark:border-[#30294B] bg-[#F5F2FF] dark:bg-[#11101D]">
+        <div className="earthy-card rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-[#E8D3BF] dark:border-[#57402F] bg-[#F0DCC8]/65 dark:bg-[#21150F]">
             {WEEKDAY_HEADERS.map((wd) => (
               <div
                 key={wd}
-                className="py-2.5 text-center text-[11px] font-semibold text-[#77718B] dark:text-[#AAA5C1]"
+                className="py-2.5 text-center text-[11px] font-semibold text-[#876A55] dark:text-[#C5A58C]"
               >
                 {wd}
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 divide-x divide-y divide-[#DDD6FE]/60 dark:divide-[#30294B]">
+          <div className="grid grid-cols-7 divide-x divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
             {monthGrid.map((dateStr) => {
               const parts = dateStr.split('-').map(Number);
               const inMonth = (parts[1] || 1) - 1 === selectedParts.monthZero;
@@ -235,26 +235,26 @@ export function CareCalendarView({
                   onClick={() => setSelectedDate(dateStr)}
                   className={`min-h-[68px] sm:min-h-[96px] p-1.5 sm:p-2 text-left flex flex-col justify-between transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#E7DEFF]/75 dark:bg-[#30294B]/90 ring-1 ring-inset ring-[#7151D9] dark:ring-[#66D9E8]'
+                      ? 'bg-[#F0DCC8]/85 dark:bg-[#402B1E] ring-1 ring-inset ring-[#A95025] dark:ring-[#D77A42]'
                       : inMonth
-                        ? 'bg-white dark:bg-[#201C35] hover:bg-[#F5F2FF] dark:hover:bg-[#30294B]/50'
-                        : 'bg-[#F5F2FF]/60 dark:bg-[#11101D]/60 text-[#77718B]/70 dark:text-[#AAA5C1]/50 hover:bg-[#F5F2FF] dark:hover:bg-[#11101D]'
+                        ? 'bg-[#FFF9F2] dark:bg-[#302016] hover:bg-[#F5E6D5]/70 dark:hover:bg-[#402B1E]/65'
+                        : 'bg-[#F5E6D5]/50 dark:bg-[#21150F]/75 text-[#876A55]/70 dark:text-[#C5A58C]/50 hover:bg-[#F5E6D5]/80 dark:hover:bg-[#21150F]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
                       className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md ${
                         isToday
-                          ? 'bg-[#7151D9] text-white font-semibold'
+                          ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] font-semibold'
                           : inMonth
-                            ? 'text-[#29243D] dark:text-[#F6F3FF] font-medium'
-                            : 'text-[#77718B]/70 dark:text-[#AAA5C1]/50'
+                            ? 'text-[#60351F] dark:text-[#FFF1E3] font-medium'
+                            : 'text-[#876A55]/70 dark:text-[#C5A58C]/50'
                       }`}
                     >
                       {parts[2]}
                     </span>
                     {counts.total > 0 && (
-                      <span className="hidden sm:inline text-[10px] font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                      <span className="hidden sm:inline text-[10px] font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                         {counts.total}
                       </span>
                     )}
@@ -270,14 +270,14 @@ export function CareCalendarView({
                         </div>
                       )}
                       {counts.upcoming > 0 && (
-                        <div className="flex items-center gap-1 text-[10px] font-medium text-[#7151D9] dark:text-[#66D9E8] truncate">
+                        <div className="flex items-center gap-1 text-[10px] font-medium text-[#A95025] dark:text-[#E9B78F] truncate">
                           <Clock className="w-3 h-3 shrink-0" />
                           <span className="hidden sm:inline tabular-nums">{counts.upcoming} due</span>
                           <span className="sm:hidden tabular-nums">{counts.upcoming}</span>
                         </div>
                       )}
                       {counts.completed > 0 && (
-                        <div className="flex items-center gap-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 truncate">
+                        <div className="flex items-center gap-1 text-[10px] font-medium text-[#788653] dark:text-[#A1AD75] truncate">
                           <CheckCircle2 className="w-3 h-3 shrink-0" />
                           <span className="hidden sm:inline tabular-nums">{counts.completed} done</span>
                           <span className="sm:hidden tabular-nums">{counts.completed}</span>
@@ -303,9 +303,9 @@ export function CareCalendarView({
             return (
               <div
                 key={dateStr}
-                className={`universe-surface rounded-2xl p-3.5 flex flex-col justify-between transition-colors ${
+                className={`earthy-card rounded-2xl p-3.5 flex flex-col justify-between transition-colors ${
                   isSelected
-                    ? 'border-[#7151D9] dark:border-[#66D9E8] ring-1 ring-[#7151D9]/30 dark:ring-[#66D9E8]/30'
+                    ? 'border-[#A95025] dark:border-[#D77A42] ring-1 ring-[#A95025]/35 dark:ring-[#D77A42]/35'
                     : ''
                 }`}
               >
@@ -313,42 +313,42 @@ export function CareCalendarView({
                   <button
                     type="button"
                     onClick={() => setSelectedDate(dateStr)}
-                    className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#DDD6FE]/60 dark:border-[#30294B] text-left cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E8D3BF] dark:border-[#57402F] text-left cursor-pointer"
                   >
                     <div>
-                      <span className="text-[11px] font-medium text-[#77718B] dark:text-[#AAA5C1] block">
+                      <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
                         {WEEKDAY_HEADERS[idx]}
                       </span>
                       <span
                         className={`text-sm font-mono font-bold tabular-nums ${
                           isToday
-                            ? 'text-[#7151D9] dark:text-[#66D9E8]'
-                            : 'text-[#29243D] dark:text-[#F6F3FF]'
+                            ? 'text-[#A95025] dark:text-[#D77A42]'
+                            : 'text-[#60351F] dark:text-[#FFF1E3]'
                         }`}
                       >
                         {dayNum}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                    <span className="text-[11px] font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                       {dayTasks.length} {dayTasks.length === 1 ? 'task' : 'tasks'}
                     </span>
                   </button>
 
                   <div className="mt-2.5 space-y-2">
                     {dayTasks.length === 0 ? (
-                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] py-2">No tasks</p>
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C] py-2">No tasks</p>
                     ) : (
                       dayTasks.map((t) => (
                         <button
                           key={t.id}
                           type="button"
                           onClick={() => setSelectedDate(dateStr)}
-                          className={`w-full text-left p-2 rounded-lg border text-xs transition-colors cursor-pointer ${
+                          className={`w-full text-left p-2 rounded-xl border text-xs transition-colors cursor-pointer ${
                             t.status === 'completed'
-                              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60 text-emerald-950 dark:text-emerald-200'
+                              ? 'bg-[#788653]/12 dark:bg-[#A1AD75]/15 border-[#788653]/35 dark:border-[#A1AD75]/40 text-[#49542F] dark:text-[#D4DFB4]'
                               : t.isOverdue
-                                ? 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900/60 text-red-950 dark:text-red-200'
-                                : 'bg-[#F5F2FF] dark:bg-[#11101D] border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                                ? 'bg-red-50/80 dark:bg-red-950/35 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
+                                : 'bg-[#F5E6D5]/65 dark:bg-[#21150F] border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                           }`}
                         >
                           <p className="font-semibold truncate">{t.title}</p>
@@ -367,7 +367,7 @@ export function CareCalendarView({
                     setSelectedDate(dateStr);
                     onCreateTaskForDate(dateStr);
                   }}
-                  className="mt-3 pt-2 border-t border-[#DDD6FE]/60 dark:border-[#30294B] text-[11px] font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="mt-3 pt-2 border-t border-[#E8D3BF] dark:border-[#57402F] text-[11px] font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   Add Task
@@ -379,20 +379,20 @@ export function CareCalendarView({
       )}
 
       {/* Selected Date Agenda */}
-      <div className="universe-surface rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DDD6FE]/60 dark:border-[#30294B]">
+      <div className="earthy-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E8D3BF] dark:border-[#57402F]">
           <div>
-            <p className="text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+            <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
               {selectedDate === todayDate ? 'Today’s Agenda' : 'Selected Date Agenda'}
             </p>
-            <h4 className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
+            <h4 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
               {formatReadableDate(selectedDate)}
             </h4>
           </div>
           <button
             type="button"
             onClick={() => onCreateTaskForDate(selectedDate)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] self-start sm:self-auto cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Task for <span className="font-mono tabular-nums">{selectedDate}</span>
@@ -400,12 +400,12 @@ export function CareCalendarView({
         </div>
 
         {selectedDayTasks.length === 0 ? (
-          <p className="text-sm text-[#77718B] dark:text-[#AAA5C1] py-4">
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-4">
             No care tasks scheduled for {formatReadableDate(selectedDate)}. Click Create Task to
             schedule one.
           </p>
         ) : (
-          <div className="divide-y divide-[#DDD6FE]/60 dark:divide-[#30294B]">
+          <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
             {selectedDayTasks.map((task) => (
               <div
                 key={task.id}
@@ -424,10 +424,10 @@ export function CareCalendarView({
                     }
                     className={`mt-0.5 shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
                       task.status === 'completed'
-                        ? 'bg-emerald-600 border-emerald-600 text-white'
+                        ? 'bg-[#788653] dark:bg-[#A1AD75] border-[#788653] dark:border-[#A1AD75] text-white dark:text-[#21150F]'
                         : task.isOverdue
                           ? 'border-red-500 hover:bg-red-50 dark:hover:bg-red-950/30'
-                          : 'border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                          : 'border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                     }`}
                   >
                     {task.status === 'completed' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -437,14 +437,14 @@ export function CareCalendarView({
                     <p
                       className={`text-sm font-semibold ${
                         task.status === 'completed'
-                          ? 'line-through text-[#77718B] dark:text-[#AAA5C1]'
-                          : 'text-[#29243D] dark:text-[#F6F3FF]'
+                          ? 'line-through text-[#876A55] dark:text-[#C5A58C]'
+                          : 'text-[#60351F] dark:text-[#FFF1E3]'
                       }`}
                     >
                       {task.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#77718B] dark:text-[#AAA5C1] flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                    <p className="mt-0.5 text-xs text-[#876A55] dark:text-[#C5A58C] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="font-semibold text-[#788653] dark:text-[#A1AD75]">
                         {task.petName}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -457,7 +457,7 @@ export function CareCalendarView({
                           task.isOverdue
                             ? 'text-red-700 dark:text-red-300 font-semibold'
                             : task.priority === 'Urgent' || task.priority === 'High'
-                              ? 'text-amber-700 dark:text-amber-300 font-medium'
+                              ? 'text-[#A95025] dark:text-[#E9B78F] font-medium'
                               : ''
                         }
                       >
@@ -466,14 +466,14 @@ export function CareCalendarView({
                       {task.scheduleId && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-[#7151D9] dark:text-[#A78BFA]">
+                          <span className="inline-flex items-center gap-1 text-[#A95025] dark:text-[#E9B78F]">
                             <Repeat className="w-3 h-3" /> Recurring
                           </span>
                         </>
                       )}
                     </p>
                     {task.description && (
-                      <p className="mt-1 text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                      <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
                         {task.description}
                       </p>
                     )}
@@ -484,7 +484,7 @@ export function CareCalendarView({
                   <button
                     type="button"
                     onClick={() => onEditTask(task)}
-                    className="p-1.5 text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] rounded-md hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+                    className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] rounded-lg hover:bg-[#F0DCC8]/65 dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                     aria-label={`Edit ${task.title}`}
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -492,7 +492,7 @@ export function CareCalendarView({
                   <button
                     type="button"
                     onClick={() => onDeleteTask(task)}
-                    className="p-1.5 text-[#77718B] dark:text-[#AAA5C1] hover:text-red-600 dark:hover:text-red-400 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                    className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer transition-colors"
                     aria-label={`Delete ${task.title}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />

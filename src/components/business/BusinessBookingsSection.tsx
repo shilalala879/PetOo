@@ -121,12 +121,13 @@ export function BusinessBookingsSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-        <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+      <div className="earthy-card rounded-3xl p-6">
+        <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
           Incoming &amp; Active Bookings
         </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Review booking requests, pet allergies &amp; special care notes, assign specialists, or reschedule time slots.
+        <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+          Review booking requests, pet allergies &amp; special care notes, assign specialists, or
+          reschedule time slots.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -135,10 +136,10 @@ export function BusinessBookingsSection({
               key={f.id}
               type="button"
               onClick={() => setStatusFilter(f.id)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border cursor-pointer transition-colors ${
                 statusFilter === f.id
-                  ? 'bg-violet-700 text-white border-violet-700'
-                  : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] border-[#A95025] dark:border-[#D77A42]'
+                  : 'bg-[#F5E6D5]/70 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E]'
               }`}
             >
               {f.label}
@@ -150,7 +151,7 @@ export function BusinessBookingsSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -158,7 +159,7 @@ export function BusinessBookingsSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#788653] dark:text-[#A1AD75] bg-[#F5E6D5]/80 dark:bg-[#402B1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-2xl px-4 py-3 flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
@@ -166,11 +167,11 @@ export function BusinessBookingsSection({
       )}
 
       {loading ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+        <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
           Loading bookings...
         </div>
       ) : bookings.length === 0 ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
           No bookings match this status filter yet.
         </div>
       ) : (
@@ -182,63 +183,67 @@ export function BusinessBookingsSection({
               bk.status === 'rescheduled';
 
             return (
-              <div
-                key={bk.id}
-                className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4"
-              >
+              <div key={bk.id} className="earthy-card rounded-3xl p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`text-xs font-semibold uppercase tracking-wide ${
                           bk.status === 'confirmed'
-                            ? 'text-emerald-700 dark:text-emerald-400'
+                            ? 'text-[#788653] dark:text-[#A1AD75]'
                             : bk.status === 'completed'
-                              ? 'text-teal-700 dark:text-teal-400'
+                              ? 'text-[#876A55] dark:text-[#C5A58C]'
                               : bk.status === 'rejected' || bk.status === 'cancelled'
                                 ? 'text-red-700 dark:text-red-400'
-                                : 'text-amber-700 dark:text-amber-400'
+                                : 'text-[#A95025] dark:text-[#E9B78F]'
                         }`}
                       >
                         {bk.status}
                       </span>
-                      <span className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="text-[#876A55]/60 dark:text-[#C5A58C]/60">·</span>
+                      <span className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                         {bk.serviceName}
                       </span>
-                      <span className="text-slate-300 dark:text-slate-600">·</span>
-                      <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <span className="text-[#876A55]/60 dark:text-[#C5A58C]/60">·</span>
+                      <span className="font-mono text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                         {formatMoneyFromCents(bk.totalPriceCents, bk.currency)}
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-                      When: <strong className="text-slate-800 dark:text-slate-200">{bk.bookingDate || bk.scheduledAt.slice(0, 10)}</strong> at{' '}
-                      <strong className="text-slate-800 dark:text-slate-200">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] tabular-nums">
+                      When:{' '}
+                      <strong className="text-[#60351F] dark:text-[#FFF1E3]">
+                        {bk.bookingDate || bk.scheduledAt.slice(0, 10)}
+                      </strong>{' '}
+                      at{' '}
+                      <strong className="text-[#60351F] dark:text-[#FFF1E3]">
                         {bk.startTime || '—'}–{bk.endTime || '—'}
                       </strong>{' '}
                       ({bk.timezone}) · {bk.serviceLocation || 'In-Studio'}
                     </p>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Customer: <strong className="text-slate-800 dark:text-slate-200">{bk.customerName || 'Pet Owner'}</strong>
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                      Customer:{' '}
+                      <strong className="text-[#60351F] dark:text-[#FFF1E3]">
+                        {bk.customerName || 'Pet Owner'}
+                      </strong>
                       {bk.customerEmail ? ` · ${bk.customerEmail}` : ''}
                       {bk.customerPhone ? ` · ${bk.customerPhone}` : ''}
                     </p>
 
                     {bk.pet && (
-                      <div className="mt-2 p-3 rounded-xl bg-[#FAF8FF] dark:bg-[#17132B] border border-violet-200/70 dark:border-violet-900/50 text-xs space-y-1">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                      <div className="mt-2 p-3.5 rounded-2xl bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-xs space-y-1">
+                        <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           Pet: {bk.pet.name} ({bk.pet.category} · {bk.pet.species}
                           {bk.pet.breed ? ` · ${bk.pet.breed}` : ''})
                         </p>
                         {bk.pet.allergies && (
-                          <p className="text-amber-800 dark:text-amber-300">
+                          <p className="text-[#A95025] dark:text-[#E9B78F]">
                             Allergies: {bk.pet.allergies}
                           </p>
                         )}
                         {bk.pet.specialCareRequirements && (
-                          <p className="text-slate-700 dark:text-slate-300">
+                          <p className="text-[#60351F]/90 dark:text-[#FFF1E3]/90">
                             Special care: {bk.pet.specialCareRequirements}
                           </p>
                         )}
@@ -246,7 +251,7 @@ export function BusinessBookingsSection({
                     )}
 
                     {bk.ownerNotes && (
-                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                      <p className="text-xs text-[#60351F]/90 dark:text-[#FFF1E3]/90">
                         Customer note: “{bk.ownerNotes}”
                       </p>
                     )}
@@ -269,10 +274,10 @@ export function BusinessBookingsSection({
                             href={att.signedUrl || '#'}
                             target="_blank"
                             rel="noreferrer"
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-xl border ${
                               att.signedUrl
-                                ? 'text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                : 'text-slate-400 border-slate-200 dark:border-slate-800 pointer-events-none'
+                                ? 'text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/70 dark:bg-[#21150F] border-[#E8D3BF] dark:border-[#57402F] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E]'
+                                : 'text-[#876A55]/60 border-[#E8D3BF] dark:border-[#57402F] pointer-events-none'
                             }`}
                           >
                             <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -288,7 +293,7 @@ export function BusinessBookingsSection({
                   <div className="flex flex-col gap-2.5 lg:items-end shrink-0">
                     {isActive && staff.length > 0 && canAssignStaff ? (
                       <div className="flex items-center gap-2">
-                        <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                        <UserCheck className="w-3.5 h-3.5 text-[#876A55] dark:text-[#C5A58C]" />
                         <select
                           value={bk.staffId ?? ''}
                           disabled={busyId === bk.id}
@@ -302,7 +307,7 @@ export function BusinessBookingsSection({
                               'Staff assignment updated.',
                             )
                           }
-                          className="px-2.5 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                          className="px-2.5 py-1.5 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                         >
                           <option value="">Unassigned (Any Staff)</option>
                           {staff.map((m) => (
@@ -314,7 +319,7 @@ export function BusinessBookingsSection({
                       </div>
                     ) : (
                       bk.staffName && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <p className="text-xs text-[#876A55] dark:text-[#C5A58C] flex items-center gap-1.5">
                           <UserCheck className="w-3.5 h-3.5" />
                           <span>Assigned: {bk.staffName}</span>
                         </p>
@@ -337,7 +342,7 @@ export function BusinessBookingsSection({
                               'Booking confirmed.',
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FFF9F2] bg-[#788653] hover:bg-[#647142] dark:bg-[#A1AD75] dark:text-[#21150F] dark:hover:bg-[#B2BD88] rounded-xl cursor-pointer transition-colors"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Confirm
@@ -358,7 +363,7 @@ export function BusinessBookingsSection({
                               'Booking marked completed. Customer can now leave a review.',
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Mark Completed
@@ -373,7 +378,7 @@ export function BusinessBookingsSection({
                             setRescheduleDate(bk.bookingDate || new Date().toISOString().slice(0, 10));
                             setRescheduleTime(bk.startTime || '10:00');
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                         >
                           <CalendarClock className="w-3.5 h-3.5" />
                           Reschedule
@@ -387,7 +392,7 @@ export function BusinessBookingsSection({
                             setRejectingId(rejectingId === bk.id ? null : bk.id);
                             setRejectReason('');
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer transition-colors"
                         >
                           <XCircle className="w-3.5 h-3.5" />
                           Reject
@@ -397,7 +402,7 @@ export function BusinessBookingsSection({
                       <button
                         type="button"
                         onClick={() => handleStartChat(bk)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-800 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-100 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] cursor-pointer transition-colors"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         Message
@@ -408,7 +413,7 @@ export function BusinessBookingsSection({
 
                 {/* Inline Business Note */}
                 {isActive && (
-                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#E8D3BF] dark:border-[#57402F]">
                     <input
                       type="text"
                       value={notesDraft[bk.id] ?? bk.businessNotes ?? ''}
@@ -416,20 +421,20 @@ export function BusinessBookingsSection({
                         setNotesDraft((prev) => ({ ...prev, [bk.id]: e.target.value }))
                       }
                       placeholder="Internal or arrival prep note for this booking..."
-                      className="flex-1 px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                      className="flex-1 px-3 py-1.5 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                     />
                   </div>
                 )}
 
                 {/* Inline Reject Panel */}
                 {rejectingId === bk.id && (
-                  <div className="p-3.5 bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl flex flex-col sm:flex-row gap-2">
+                  <div className="p-3.5 bg-red-50/75 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-2xl flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       placeholder="Required reason for declining this request..."
-                      className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-red-200 dark:border-red-800 rounded-lg text-slate-900 dark:text-slate-100"
+                      className="flex-1 px-3 py-1.5 text-xs bg-[#FFF9F2] dark:bg-[#21150F] border border-red-200 dark:border-red-800 rounded-xl text-[#60351F] dark:text-[#FFF1E3]"
                     />
                     <button
                       type="button"
@@ -441,7 +446,7 @@ export function BusinessBookingsSection({
                           'Booking declined.',
                         )
                       }
-                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-xl disabled:opacity-50 cursor-pointer"
                     >
                       Confirm Reject
                     </button>
@@ -450,25 +455,25 @@ export function BusinessBookingsSection({
 
                 {/* Inline Reschedule Panel */}
                 {reschedulingId === bk.id && (
-                  <div className="p-3.5 bg-[#FAF8FF] dark:bg-[#17132B] border border-violet-200 dark:border-violet-800 rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+                  <div className="p-3.5 bg-[#F0DCC8]/65 dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
                     <input
                       type="date"
                       value={rescheduleDate}
                       onChange={(e) => setRescheduleDate(e.target.value)}
-                      className="px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                      className="px-3 py-1.5 text-xs font-mono tabular-nums bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3]"
                     />
                     <input
                       type="time"
                       value={rescheduleTime}
                       onChange={(e) => setRescheduleTime(e.target.value)}
-                      className="px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                      className="px-3 py-1.5 text-xs font-mono tabular-nums bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3]"
                     />
                     <input
                       type="text"
                       value={rescheduleReason}
                       onChange={(e) => setRescheduleReason(e.target.value)}
                       placeholder="Reason (optional)"
-                      className="px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                      className="px-3 py-1.5 text-xs bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3]"
                     />
                     <button
                       type="button"
@@ -485,7 +490,7 @@ export function BusinessBookingsSection({
                           'Booking rescheduled.',
                         )
                       }
-                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-lg cursor-pointer"
+                      className="px-3.5 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                     >
                       Save New Slot
                     </button>

@@ -48,9 +48,9 @@ const STERILIZATION_OPTIONS = [
 const ACTIVITY_OPTIONS = ['Low / Calm', 'Moderate', 'High / Energetic', 'Nocturnal', 'Seasonal'];
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] placeholder:text-[#876A55]/75 dark:placeholder:text-[#C5A58C]/65 border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
 
-const LABEL_CLASS = 'block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5';
+const LABEL_CLASS = 'block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5';
 
 export function PetFormView({
   mode,
@@ -98,13 +98,11 @@ export function PetFormView({
   const [emergencyContact, setEmergencyContact] = useState(initialPet?.emergencyContact ?? '');
   const [petStatus, setPetStatus] = useState<PetStatus>(initialPet?.petStatus ?? 'Active');
 
-  // Photo upload state
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(
     initialPet?.primaryPhotoUrl ?? null,
   );
 
-  // Custom species modal/inline builder
   const [addingCustomSpecies, setAddingCustomSpecies] = useState(false);
   const [newSpeciesName, setNewSpeciesName] = useState('');
   const [newSpeciesBreed, setNewSpeciesBreed] = useState('');
@@ -114,8 +112,7 @@ export function PetFormView({
   const [error, setError] = useState<string | null>(null);
 
   const speciesInCategory = useMemo(() => {
-    const matches = speciesCatalog.filter((item) => item.category === category);
-    return matches;
+    return speciesCatalog.filter((item) => item.category === category);
   }, [speciesCatalog, category]);
 
   const activeSpeciesEntry = useMemo(() => {
@@ -300,36 +297,37 @@ export function PetFormView({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#D77A42] mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to My Pets
           </button>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
             {mode === 'create' ? 'Add New Pet' : `Edit ${initialPet?.name ?? 'Pet'}`}
           </h2>
-          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
-            Only pet name, category, and species are required. Leave any non-applicable fields blank.
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+            Only pet name, category, and species are required. Leave any non-applicable fields
+            blank.
           </p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Basic Information */}
-        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-6">
+        <section className="earthy-card rounded-2xl p-6 sm:p-8 space-y-6">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
-              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">01.</span>
+            <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+              <span className="font-mono text-[#A95025] dark:text-[#D77A42] mr-1.5">01.</span>
               Basic Information
             </h3>
-            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
               Species-flexible profile fields tailored to your companion animal.
             </p>
           </div>
 
           {/* Photo Picker */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#DDD6FE]/70 dark:border-[#30294B]">
-            <div className="w-24 h-24 rounded-2xl border border-[#DDD6FE] dark:border-[#30294B] bg-[#F5F2FF] dark:bg-[#11101D] overflow-hidden flex items-center justify-center shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#E8D3BF] dark:border-[#57402F]">
+            <div className="w-24 h-24 rounded-2xl border border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/65 dark:bg-[#21150F] overflow-hidden flex items-center justify-center shrink-0">
               {photoPreviewUrl ? (
                 <img
                   src={photoPreviewUrl}
@@ -338,12 +336,12 @@ export function PetFormView({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Camera className="w-7 h-7 text-[#77718B] dark:text-[#AAA5C1]" />
+                <Camera className="w-7 h-7 text-[#876A55] dark:text-[#C5A58C]" />
               )}
             </div>
             <div>
-              <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] transition-colors cursor-pointer">
-                <Upload className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+              <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] transition-colors cursor-pointer">
+                <Upload className="w-4 h-4 text-[#A95025] dark:text-[#D77A42]" />
                 <span>{photoPreviewUrl ? 'Change Profile Photo' : 'Upload Profile Photo'}</span>
                 <input
                   type="file"
@@ -352,7 +350,7 @@ export function PetFormView({
                   className="sr-only"
                 />
               </label>
-              <p className="mt-1.5 text-xs text-[#77718B] dark:text-[#AAA5C1]">
+              <p className="mt-1.5 text-xs text-[#876A55] dark:text-[#C5A58C]">
                 Optional · JPEG, PNG, WebP, or GIF up to 5 MB.
               </p>
             </div>
@@ -394,13 +392,16 @@ export function PetFormView({
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="pet-species" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF]">
+                <label
+                  htmlFor="pet-species"
+                  className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3]"
+                >
                   Species *
                 </label>
                 <button
                   type="button"
                   onClick={() => setAddingCustomSpecies((prev) => !prev)}
-                  className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#A95025] dark:text-[#D77A42] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   {addingCustomSpecies ? (
                     <>
@@ -430,8 +431,8 @@ export function PetFormView({
           </div>
 
           {addingCustomSpecies && (
-            <div className="p-4 bg-[#E7DEFF]/50 dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-3">
-              <p className="text-xs font-semibold text-[#7151D9] dark:text-[#A78BFA]">
+            <div className="p-4 bg-[#F0DCC8]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl space-y-3">
+              <p className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
                 Add Custom Species under {category}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -440,20 +441,20 @@ export function PetFormView({
                   value={newSpeciesName}
                   onChange={(e) => setNewSpeciesName(e.target.value)}
                   placeholder="Species name (e.g. Sun Conure)"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
+                  className="px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                 />
                 <input
                   type="text"
                   value={newSpeciesBreed}
                   onChange={(e) => setNewSpeciesBreed(e.target.value)}
                   placeholder="Optional breed / morph"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
+                  className="px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                 />
                 <button
                   type="button"
                   onClick={handleSaveCustomSpecies}
                   disabled={savingCustomSpecies}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 cursor-pointer"
+                  className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 cursor-pointer"
                 >
                   {savingCustomSpecies ? 'Saving...' : 'Save Species'}
                 </button>
@@ -584,13 +585,13 @@ export function PetFormView({
         </section>
 
         {/* Section 2: Ownership Information */}
-        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-5">
+        <section className="earthy-card rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
-              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">02.</span>
+            <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+              <span className="font-mono text-[#A95025] dark:text-[#D77A42] mr-1.5">02.</span>
               Ownership &amp; History
             </h3>
-            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
               Optional adoption or purchase details.
             </p>
           </div>
@@ -645,14 +646,14 @@ export function PetFormView({
         </section>
 
         {/* Section 3: Care Information */}
-        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-5">
+        <section className="earthy-card rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
-              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">03.</span>
+            <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+              <span className="font-mono text-[#A95025] dark:text-[#D77A42] mr-1.5">03.</span>
               Care &amp; Nutrition
             </h3>
             {careHints.habitatHint && (
-              <p className="text-xs font-medium text-[#0E9AA7] dark:text-[#66D9E8] mt-1">
+              <p className="text-xs font-medium text-[#788653] dark:text-[#A1AD75] mt-1">
                 {careHints.habitatHint}
               </p>
             )}
@@ -737,10 +738,10 @@ export function PetFormView({
         </section>
 
         {/* Section 4: Additional Information */}
-        <section className="universe-surface rounded-2xl p-6 sm:p-8 space-y-5">
+        <section className="earthy-card rounded-2xl p-6 sm:p-8 space-y-5">
           <div>
-            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
-              <span className="font-mono text-[#7151D9] dark:text-[#66D9E8] mr-1.5">04.</span>
+            <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+              <span className="font-mono text-[#A95025] dark:text-[#D77A42] mr-1.5">04.</span>
               Additional Details &amp; Status
             </h3>
           </div>
@@ -828,14 +829,14 @@ export function PetFormView({
           <button
             type="button"
             onClick={onCancel}
-            className="px-5 py-2.5 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] cursor-pointer"
+            className="px-5 py-2.5 text-sm font-medium text-[#60351F] dark:text-[#FFF1E3] earthy-card rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
             {submitting

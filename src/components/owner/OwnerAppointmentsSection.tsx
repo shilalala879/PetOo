@@ -35,10 +35,23 @@ import {
 } from '../../types/petoo';
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3 py-2 text-sm bg-[#F5E6D5]/60 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55]/75 dark:placeholder-[#C5A58C]/70 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
 
 const MODAL_INPUT_CLASS =
-  'w-full px-3 py-2 text-sm bg-white dark:bg-[#201C35] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55]/75 dark:placeholder-[#C5A58C]/70 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
+
+function getAppointmentStatusTextClass(status: string): string {
+  switch (status) {
+    case 'confirmed':
+    case 'completed':
+      return 'text-[#788653] dark:text-[#A1AD75]';
+    case 'cancelled':
+    case 'rejected':
+      return 'text-red-700 dark:text-red-300';
+    default:
+      return 'text-[#A95025] dark:text-[#E9B78F]';
+  }
+}
 
 export function OwnerAppointmentsSection({
   pets,
@@ -265,13 +278,17 @@ export function OwnerAppointmentsSection({
 
   return (
     <div className="space-y-6">
-      <div className="universe-surface rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+          <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
+            Veterinary Care Network
+          </p>
+          <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
             Veterinary Appointments &amp; Verified Clinics
           </h2>
-          <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
-            Discover administrator-verified veterinarians, book available consultation slots, message clinics, and review completed visits.
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+            Discover administrator-verified veterinarians, book available consultation slots,
+            message clinics, and review completed visits.
           </p>
         </div>
 
@@ -287,10 +304,10 @@ export function OwnerAppointmentsSection({
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-2 text-xs font-semibold rounded-xl border cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                 subTab === t.id
-                  ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                  : 'bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                  ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] border-[#A95025] dark:border-[#D77A42]'
+                  : 'bg-[#F5E6D5]/70 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
               }`}
             >
               {t.label}
@@ -300,26 +317,32 @@ export function OwnerAppointmentsSection({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3">
+        <p
+          role="alert"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+        >
           {error}
         </p>
       )}
       {notice && (
-        <p role="status" className="text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-4 py-3">
+        <p
+          role="status"
+          className="text-sm text-[#49542F] dark:text-[#D4DFB4] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/35 dark:border-[#A1AD75]/40 rounded-xl px-4 py-3"
+        >
           {notice}
         </p>
       )}
 
       {subTab === 'appointments' && (
-        <div className="universe-surface rounded-2xl p-6">
+        <div className="earthy-card rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <h3 className="font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
               Scheduled &amp; Past Consultations
             </h3>
             <button
               type="button"
               onClick={() => setSubTab('directory')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               Book Consultation
@@ -327,46 +350,58 @@ export function OwnerAppointmentsSection({
           </div>
 
           {loading ? (
-            <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">Loading your appointments...</p>
+            <p className="text-sm font-mono text-[#876A55] dark:text-[#C5A58C]">
+              Loading your appointments...
+            </p>
           ) : appointments.length === 0 ? (
-            <div className="p-8 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl text-center space-y-2">
-              <CalendarCheck className="w-8 h-8 text-[#7151D9] dark:text-[#66D9E8] mx-auto" />
-              <p className="text-sm font-medium text-[#29243D] dark:text-[#F6F3FF]">No appointments booked yet</p>
-              <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] max-w-md mx-auto">
-                Browse verified veterinarians to inspect qualifications, clinic hours, and book an appointment for your pet.
+            <div className="p-8 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-center space-y-2">
+              <CalendarCheck className="w-8 h-8 text-[#A95025] dark:text-[#E9B78F] mx-auto" />
+              <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                No appointments booked yet
+              </p>
+              <p className="text-xs text-[#876A55] dark:text-[#C5A58C] max-w-md mx-auto">
+                Browse verified veterinarians to inspect qualifications, clinic hours, and book an
+                appointment for your pet.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#DDD6FE]/60 dark:divide-[#30294B]">
+            <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
               {appointments.map((appt) => (
                 <div
                   key={appt.id}
                   className="py-4 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                         {appt.appointmentDate} · {appt.startTime.slice(0, 5)}–{appt.endTime.slice(0, 5)}
                       </span>
-                      <span className="px-2 py-0.5 text-[11px] font-semibold bg-[#E7DEFF]/70 dark:bg-[#30294B] border border-[#DDD6FE] dark:border-[#30294B] rounded-md capitalize text-[#29243D] dark:text-[#F6F3FF]">
+                      <span aria-hidden="true" className="text-[#876A55] dark:text-[#C5A58C]">·</span>
+                      <span
+                        className={`text-xs font-semibold capitalize ${getAppointmentStatusTextClass(appt.status)}`}
+                      >
                         {appt.status === 'pending' ? 'Requested' : appt.status}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+                    <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {appt.petName} with Dr. {appt.vetName}{' '}
                       {appt.vetClinicName ? `(${appt.vetClinicName})` : ''}
                     </p>
-                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">Reason: {appt.reason}</p>
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">Reason: {appt.reason}</p>
                     {appt.vetNotes && (
-                      <p className="text-xs text-[#0E9AA7] dark:text-[#66D9E8]">Clinic notes: {appt.vetNotes}</p>
+                      <p className="text-xs text-[#788653] dark:text-[#A1AD75]">
+                        Clinic notes: {appt.vetNotes}
+                      </p>
                     )}
                     {appt.rescheduleReason && (
-                      <p className="text-xs text-amber-800 dark:text-amber-300">
+                      <p className="text-xs text-[#A95025] dark:text-[#E9B78F]">
                         Rescheduled: {appt.rescheduleReason}
                       </p>
                     )}
                     {appt.rejectionReason && (
-                      <p className="text-xs text-red-700 dark:text-red-300">Declined: {appt.rejectionReason}</p>
+                      <p className="text-xs text-red-700 dark:text-red-300">
+                        Declined: {appt.rejectionReason}
+                      </p>
                     )}
                   </div>
 
@@ -376,7 +411,7 @@ export function OwnerAppointmentsSection({
                       onClick={() =>
                         handleMessageVet(appt.veterinarianProfileId, appt.petId, appt.id)
                       }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] whitespace-nowrap cursor-pointer transition-colors"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       Message Vet
@@ -388,7 +423,7 @@ export function OwnerAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => handleCancelAppointment(appt.id)}
-                        className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer transition-colors"
                       >
                         Cancel
                       </button>
@@ -398,7 +433,7 @@ export function OwnerAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => setReviewAppt(appt)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <Star className="w-3.5 h-3.5" />
                         Leave Review
@@ -406,8 +441,8 @@ export function OwnerAppointmentsSection({
                     )}
 
                     {appt.hasReview && (
-                      <span className="inline-flex items-center gap-1 text-xs font-mono text-amber-700 dark:text-amber-300 tabular-nums">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                      <span className="inline-flex items-center gap-1 text-xs font-mono text-[#A95025] dark:text-[#E9B78F] tabular-nums">
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                         Reviewed ({appt.reviewRating}/5)
                       </span>
                     )}
@@ -421,15 +456,15 @@ export function OwnerAppointmentsSection({
 
       {subTab === 'directory' && (
         <div className="space-y-6">
-          <div className="universe-surface rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="earthy-card rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search doctor, clinic, specialization..."
-                className="w-full pl-9 pr-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-[#F5E6D5]/60 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55]/75 dark:placeholder-[#C5A58C]/70 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
               />
             </div>
             <input
@@ -454,12 +489,12 @@ export function OwnerAppointmentsSection({
           </div>
 
           {directoryVets.length === 0 ? (
-            <div className="universe-surface rounded-2xl p-10 text-center space-y-2">
-              <Stethoscope className="w-10 h-10 text-[#7151D9] dark:text-[#66D9E8] mx-auto" />
-              <p className="text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <div className="earthy-card rounded-3xl p-10 text-center space-y-2">
+              <Stethoscope className="w-10 h-10 text-[#A95025] dark:text-[#E9B78F] mx-auto" />
+              <p className="text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
                 No verified veterinarians match your filter
               </p>
-              <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">
+              <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
                 Only administrator-verified veterinary practitioners appear in this directory.
               </p>
             </div>
@@ -468,7 +503,7 @@ export function OwnerAppointmentsSection({
               {directoryVets.map((vet) => (
                 <div
                   key={vet.id}
-                  className="universe-surface rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
+                  className="earthy-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#A95025]/65 dark:hover:border-[#D77A42]/65 transition-colors"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start gap-3">
@@ -476,33 +511,34 @@ export function OwnerAppointmentsSection({
                         <img
                           src={vet.profilePhotoUrl}
                           alt={vet.fullName}
-                          className="w-14 h-14 rounded-xl object-cover border border-[#DDD6FE] dark:border-[#30294B] shrink-0"
+                          referrerPolicy="no-referrer"
+                          className="w-14 h-14 rounded-xl object-cover border border-[#E8D3BF] dark:border-[#57402F] shrink-0"
                         />
                       ) : (
-                        <div className="w-14 h-14 rounded-xl bg-[#E7DEFF] dark:bg-[#30294B] border border-[#DDD6FE] dark:border-[#30294B] flex items-center justify-center font-display font-bold text-[#7151D9] dark:text-[#66D9E8] shrink-0">
+                        <div className="w-14 h-14 rounded-xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center font-display font-bold text-[#A95025] dark:text-[#E9B78F] shrink-0">
                           {vet.fullName.slice(0, 2).toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <h3 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
+                          <h3 className="font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3] truncate">
                             Dr. {vet.fullName}
                           </h3>
-                          <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                          <ShieldCheck className="w-4 h-4 text-[#788653] dark:text-[#A1AD75] shrink-0" />
                         </div>
-                        <p className="text-xs font-medium text-[#0E9AA7] dark:text-[#66D9E8] truncate">
+                        <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75] truncate">
                           {vet.specialization}
                         </p>
-                        <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums">
+                        <p className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
                           {vet.qualification || 'DVM'} · {vet.yearsExperience} yrs experience
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-xs text-[#77718B] dark:text-[#AAA5C1] space-y-1 pt-2 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
-                      <p className="font-medium text-[#29243D] dark:text-[#F6F3FF]">{vet.clinicName}</p>
+                    <div className="text-xs text-[#876A55] dark:text-[#C5A58C] space-y-1 pt-2 border-t border-[#E8D3BF] dark:border-[#57402F]">
+                      <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">{vet.clinicName}</p>
                       {(vet.clinicAddress || vet.city) && (
-                        <p className="flex items-center gap-1 text-[#77718B] dark:text-[#AAA5C1]">
+                        <p className="flex items-center gap-1 text-[#876A55] dark:text-[#C5A58C]">
                           <MapPin className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">
                             {[vet.clinicAddress, vet.city].filter(Boolean).join(', ')}
@@ -517,7 +553,7 @@ export function OwnerAppointmentsSection({
                             : 'New'}
                         </span>
                         {vet.consultationFeeCents ? (
-                          <span className="font-mono font-semibold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
+                          <span className="font-mono font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                             ${(vet.consultationFeeCents / 100).toFixed(2)}
                           </span>
                         ) : null}
@@ -529,14 +565,14 @@ export function OwnerAppointmentsSection({
                     <button
                       type="button"
                       onClick={() => openVetProfile(vet)}
-                      className="flex-1 px-3.5 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg whitespace-nowrap cursor-pointer"
+                      className="flex-1 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl whitespace-nowrap cursor-pointer transition-colors"
                     >
                       View Profile &amp; Book
                     </button>
                     <button
                       type="button"
                       onClick={() => handleMessageVet(vet.id)}
-                      className="p-2 text-[#77718B] dark:text-[#AAA5C1] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] hover:text-[#7151D9] dark:hover:text-[#66D9E8] cursor-pointer"
+                      className="p-2 text-[#876A55] dark:text-[#C5A58C] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] hover:text-[#A95025] dark:hover:text-[#E9B78F] cursor-pointer transition-colors"
                       aria-label={`Message Dr. ${vet.fullName}`}
                     >
                       <MessageSquare className="w-4 h-4" />
@@ -560,40 +596,41 @@ export function OwnerAppointmentsSection({
 
       {/* Public Vet Profile + Booking Modal */}
       {selectedVet && (
-        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="universe-surface rounded-2xl max-w-3xl w-full p-6 sm:p-8 space-y-6 my-8 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="earthy-card rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-4">
                 {selectedVet.profilePhotoUrl ? (
                   <img
                     src={selectedVet.profilePhotoUrl}
                     alt={selectedVet.fullName}
-                    className="w-16 h-16 rounded-xl object-cover border border-[#DDD6FE] dark:border-[#30294B] shrink-0"
+                    referrerPolicy="no-referrer"
+                    className="w-16 h-16 rounded-xl object-cover border border-[#E8D3BF] dark:border-[#57402F] shrink-0"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-xl bg-[#E7DEFF] dark:bg-[#30294B] border border-[#DDD6FE] dark:border-[#30294B] flex items-center justify-center font-display font-bold text-[#7151D9] dark:text-[#66D9E8] shrink-0">
+                  <div className="w-16 h-16 rounded-xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center font-display font-bold text-[#A95025] dark:text-[#E9B78F] shrink-0">
                     {selectedVet.fullName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                    <h3 className="font-display text-xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
                       Dr. {selectedVet.fullName}
                     </h3>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
                       <ShieldCheck className="w-4 h-4" />
                       Verified Veterinarian
                     </span>
                   </div>
-                  <p className="text-sm font-medium text-[#0E9AA7] dark:text-[#66D9E8]">
+                  <p className="text-sm font-semibold text-[#788653] dark:text-[#A1AD75]">
                     {selectedVet.specialization}
                   </p>
-                  <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5 font-mono tabular-nums">
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5 font-mono tabular-nums">
                     {selectedVet.qualification || 'Veterinary Practitioner'} ·{' '}
                     {selectedVet.yearsExperience} yrs experience · {selectedVet.clinicName}
                   </p>
                   {(selectedVet.clinicAddress || selectedVet.city) && (
-                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] mt-0.5">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
                       {[selectedVet.clinicAddress, selectedVet.city].filter(Boolean).join(', ')}
                     </p>
                   )}
@@ -602,31 +639,32 @@ export function OwnerAppointmentsSection({
               <button
                 type="button"
                 onClick={() => setSelectedVet(null)}
-                className="p-1.5 text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF] rounded-lg cursor-pointer"
+                aria-label="Close clinic modal"
+                className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] rounded-xl cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {selectedVet.bio && (
-              <p className="text-sm text-[#29243D] dark:text-[#F6F3FF] leading-relaxed">
+              <p className="text-sm text-[#60351F] dark:text-[#FFF1E3] leading-relaxed">
                 {selectedVet.bio}
               </p>
             )}
 
             {loadingVetDetail ? (
-              <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+              <p className="text-xs font-mono text-[#876A55] dark:text-[#C5A58C]">
                 Loading clinic availability and reviews...
               </p>
             ) : (
               <>
                 {vetAvailability.length > 0 && (
-                  <div className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-2">
-                    <p className="text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#7151D9] dark:text-[#66D9E8]" />
+                  <div className="p-4 bg-[#F5E6D5]/60 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-2">
+                    <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
                       Clinic Consultation Schedule
                     </p>
-                    <div className="flex flex-wrap gap-2 text-xs font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                    <div className="flex flex-wrap gap-2 text-xs font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                       {vetAvailability.map((av) => {
                         const label =
                           av.dayOfWeek !== null
@@ -635,10 +673,10 @@ export function OwnerAppointmentsSection({
                         return (
                           <span
                             key={av.id}
-                            className={`px-2.5 py-1 border rounded-md ${
+                            className={`px-2.5 py-1 border rounded-lg ${
                               av.isAvailable
-                                ? 'bg-white dark:bg-[#201C35] border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF]'
-                                : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300'
+                                ? 'bg-[#FFF9F2] dark:bg-[#302016] border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3]'
+                                : 'bg-[#FDF3E3] dark:bg-[#3A2818] border-[#E9B78F] dark:border-[#7B5434] text-[#7D441E] dark:text-[#F2CBA8]'
                             }`}
                           >
                             {av.isAvailable
@@ -652,8 +690,8 @@ export function OwnerAppointmentsSection({
                 )}
 
                 {pets.length === 0 ? (
-                  <div className="p-5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl flex items-center justify-between gap-4">
-                    <p className="text-sm text-[#29243D] dark:text-[#F6F3FF]">
+                  <div className="p-5 bg-[#F5E6D5]/60 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl flex items-center justify-between gap-4">
+                    <p className="text-sm text-[#60351F] dark:text-[#FFF1E3]">
                       Add your pet first to request a consultation.
                     </p>
                     <button
@@ -662,7 +700,7 @@ export function OwnerAppointmentsSection({
                         setSelectedVet(null);
                         onAddPetFirst();
                       }}
-                      className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg cursor-pointer"
+                      className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                     >
                       Add Pet
                     </button>
@@ -670,14 +708,14 @@ export function OwnerAppointmentsSection({
                 ) : (
                   <form
                     onSubmit={handleRequestAppointment}
-                    className="p-5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-4"
+                    className="p-5 bg-[#F5E6D5]/60 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-4"
                   >
                     <div className="flex items-center justify-between">
-                      <h4 className="font-display text-base font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+                      <h4 className="font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
                         Request Appointment
                       </h4>
                       {selectedVet.consultationFeeCents ? (
-                        <span className="font-mono text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                           Fee: ${(selectedVet.consultationFeeCents / 100).toFixed(2)}
                         </span>
                       ) : null}
@@ -685,7 +723,7 @@ export function OwnerAppointmentsSection({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                        <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                           Select Pet *
                         </label>
                         <select
@@ -702,7 +740,7 @@ export function OwnerAppointmentsSection({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                        <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                           Preferred Date *
                         </label>
                         <input
@@ -716,13 +754,14 @@ export function OwnerAppointmentsSection({
                     </div>
 
                     {isBlockedDate ? (
-                      <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-lg text-xs text-amber-900 dark:text-amber-200">
-                        Dr. {selectedVet.fullName} is unavailable on <span className="font-mono tabular-nums">{bookDate}</span> (
+                      <div className="p-3.5 bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E9B78F] dark:border-[#7B5434] rounded-xl text-xs text-[#7D441E] dark:text-[#F2CBA8]">
+                        Dr. {selectedVet.fullName} is unavailable on{' '}
+                        <span className="font-mono tabular-nums">{bookDate}</span> (
                         {blockReason || 'Clinic holiday / leave block'}) — please choose another date.
                       </div>
                     ) : availableSlots.length > 0 ? (
                       <div>
-                        <span className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5">
+                        <span className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
                           Available Slots for <span className="font-mono tabular-nums">{bookDate}</span>
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -736,10 +775,10 @@ export function OwnerAppointmentsSection({
                                   setSelectedStartTime(sl.startTime);
                                   setSelectedEndTime(sl.endTime);
                                 }}
-                                className={`px-3 py-1.5 text-xs font-mono tabular-nums rounded-lg border cursor-pointer ${
+                                className={`px-3 py-1.5 text-xs font-mono tabular-nums rounded-xl border cursor-pointer transition-colors ${
                                   active
-                                    ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                                    : 'bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] border-[#A95025] dark:border-[#D77A42]'
+                                    : 'bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                                 }`}
                               >
                                 {sl.startTime}–{sl.endTime}
@@ -751,7 +790,7 @@ export function OwnerAppointmentsSection({
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                          <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                             Preferred Start Time *
                           </label>
                           <input
@@ -763,7 +802,7 @@ export function OwnerAppointmentsSection({
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                          <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                             Preferred End Time *
                           </label>
                           <input
@@ -775,15 +814,16 @@ export function OwnerAppointmentsSection({
                           />
                         </div>
                         {hasConfiguredAvailability && (
-                          <p className="sm:col-span-2 text-xs text-amber-800 dark:text-amber-300">
-                            No configured open slots remain on this date — consider selecting another date or requesting a custom time.
+                          <p className="sm:col-span-2 text-xs text-[#7D441E] dark:text-[#F2CBA8]">
+                            No configured open slots remain on this date — consider selecting another
+                            date or requesting a custom time.
                           </p>
                         )}
                       </div>
                     )}
 
                     <div>
-                      <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                      <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                         Reason for Consultation *
                       </label>
                       <input
@@ -797,7 +837,7 @@ export function OwnerAppointmentsSection({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                      <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                         Pre-Visit Notes (optional)
                       </label>
                       <textarea
@@ -808,30 +848,31 @@ export function OwnerAppointmentsSection({
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-[#29243D] dark:text-[#F6F3FF] cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[#60351F] dark:text-[#FFF1E3] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={shareFullHistory}
                         onChange={(e) => setShareFullHistory(e.target.checked)}
-                        className="rounded accent-[#7151D9]"
+                        className="rounded accent-[#A95025] dark:accent-[#D77A42]"
                       />
                       <span>
-                        Share full medical history with Dr. {selectedVet.fullName} for this pet (can be revoked anytime in Health Records)
+                        Share full medical history with Dr. {selectedVet.fullName} for this pet
+                        (can be revoked anytime in Health Records)
                       </span>
                     </label>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="submit"
                         disabled={submittingBooking || isBlockedDate}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
                       >
                         {submittingBooking ? 'Requesting...' : 'Submit Appointment Request'}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleMessageVet(selectedVet.id, bookPetId)}
-                        className="px-3.5 py-2 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] universe-surface rounded-lg hover:border-[#7151D9] dark:hover:border-[#66D9E8] whitespace-nowrap cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         Message Clinic First
                       </button>
@@ -840,20 +881,29 @@ export function OwnerAppointmentsSection({
                 )}
 
                 {vetReviews.length > 0 && (
-                  <div className="space-y-3 pt-2 border-t border-[#DDD6FE]/70 dark:border-[#30294B]">
-                    <h4 className="font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] tabular-nums">
+                  <div className="space-y-3 pt-2 border-t border-[#E8D3BF] dark:border-[#57402F]">
+                    <h4 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                       Owner Reviews (<span className="font-mono">{vetReviews.length}</span>)
                     </h4>
                     <div className="space-y-2.5">
                       {vetReviews.slice(0, 5).map((r) => (
-                        <div key={r.id} className="p-3 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl text-xs space-y-1">
+                        <div
+                          key={r.id}
+                          className="p-3 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-xs space-y-1"
+                        >
                           <div className="flex items-center justify-between">
-                            <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">{r.ownerName}</span>
-                            <span className="font-mono text-amber-700 dark:text-amber-300 tabular-nums">{r.rating} / 5 ★</span>
+                            <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                              {r.ownerName}
+                            </span>
+                            <span className="font-mono text-[#A95025] dark:text-[#E9B78F] tabular-nums">
+                              {r.rating} / 5 ★
+                            </span>
                           </div>
-                          {r.reviewText && <p className="text-[#77718B] dark:text-[#AAA5C1]">{r.reviewText}</p>}
+                          {r.reviewText && (
+                            <p className="text-[#876A55] dark:text-[#C5A58C]">{r.reviewText}</p>
+                          )}
                           {r.vetResponse && (
-                            <p className="text-[#0E9AA7] dark:text-[#66D9E8] pt-1">
+                            <p className="text-[#788653] dark:text-[#A1AD75] pt-1">
                               <strong>Clinic reply:</strong> {r.vetResponse}
                             </p>
                           )}
@@ -870,20 +920,22 @@ export function OwnerAppointmentsSection({
 
       {/* Review Modal */}
       {reviewAppt && (
-        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSubmitReview}
-            className="universe-surface rounded-2xl max-w-md w-full p-6 space-y-4"
+            className="earthy-card rounded-3xl max-w-md w-full p-6 space-y-4"
           >
-            <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <h3 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
               Review Visit with Dr. {reviewAppt.vetName}
             </h3>
-            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
               Appointment for {reviewAppt.petName} on {reviewAppt.appointmentDate}
             </p>
 
             <div>
-              <span className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5">Star Rating</span>
+              <span className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
+                Star Rating
+              </span>
               <div className="flex items-center gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -895,7 +947,9 @@ export function OwnerAppointmentsSection({
                   >
                     <Star
                       className={`w-6 h-6 ${
-                        star <= rating ? 'text-amber-500 fill-amber-400' : 'text-[#DDD6FE] dark:text-[#30294B]'
+                        star <= rating
+                          ? 'text-amber-500 fill-amber-400'
+                          : 'text-[#E8D3BF] dark:text-[#57402F]'
                       }`}
                     />
                   </button>
@@ -904,7 +958,7 @@ export function OwnerAppointmentsSection({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+              <label className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Review Comments (optional)
               </label>
               <textarea
@@ -920,14 +974,14 @@ export function OwnerAppointmentsSection({
               <button
                 type="button"
                 onClick={() => setReviewAppt(null)}
-                className="px-4 py-2 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submittingReview}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 {submittingReview ? 'Submitting...' : 'Submit Review'}
               </button>

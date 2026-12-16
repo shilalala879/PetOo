@@ -16,6 +16,9 @@ import type {
   VetAuthorizedPatientSummary,
 } from '../../types/petoo';
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
+
 export function VetConsultationsPrescriptionsSection({
   mode,
   preselectedPetId,
@@ -34,11 +37,9 @@ export function VetConsultationsPrescriptionsSection({
   const [error, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(Boolean(preselectedPetId));
 
-  // Shared selector
   const [petId, setPetId] = useState(preselectedPetId ?? '');
   const [saving, setSaving] = useState(false);
 
-  // Consultation form
   const [consultationDate, setConsultationDate] = useState(() =>
     new Date().toISOString().slice(0, 10),
   );
@@ -51,11 +52,9 @@ export function VetConsultationsPrescriptionsSection({
   const [followUpDate, setFollowUpDate] = useState('');
   const [consultFile, setConsultFile] = useState<File | null>(null);
 
-  // Addendum state
   const [addendumConsultId, setAddendumConsultId] = useState<string | null>(null);
   const [addendumText, setAddendumText] = useState('');
 
-  // Prescription form
   const [consultationId, setConsultationId] = useState('');
   const [medicationName, setMedicationName] = useState('');
   const [dosage, setDosage] = useState('');
@@ -157,11 +156,11 @@ export function VetConsultationsPrescriptionsSection({
     }
   };
 
-  const handleAppendNote = async (consultationId: string) => {
+  const handleAppendNote = async (targetConsultationId: string) => {
     if (!addendumText.trim()) return;
     setSaving(true);
     try {
-      await appendVetConsultationNote(consultationId, {
+      await appendVetConsultationNote(targetConsultationId, {
         noteText: addendumText.trim(),
         noteType: 'clinical_addendum',
       });
@@ -226,12 +225,15 @@ export function VetConsultationsPrescriptionsSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <p className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
+            Clinical Records
+          </p>
+          <h2 className="mt-0.5 font-display text-xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
             {mode === 'consultations' ? 'Clinical Consultations' : 'Veterinary Prescriptions'}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             {mode === 'consultations'
               ? 'Create structured, immutable clinical consultation records and append follow-up addenda.'
               : 'Issue verified prescriptions with exact medication, dosage, frequency, and duration entered by you.'}
@@ -242,7 +244,7 @@ export function VetConsultationsPrescriptionsSection({
           type="button"
           disabled={patients.length === 0}
           onClick={() => setShowCreateForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
         >
           <Plus className="w-4 h-4" />
           {mode === 'consultations' ? 'New Consultation' : 'New Prescription'}
@@ -250,7 +252,10 @@ export function VetConsultationsPrescriptionsSection({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3">
+        <p
+          role="alert"
+          className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
+        >
           {error}
         </p>
       )}
@@ -260,11 +265,11 @@ export function VetConsultationsPrescriptionsSection({
           onSubmit={
             mode === 'consultations' ? handleSubmitConsultation : handleSubmitPrescription
           }
-          className="bg-white dark:bg-slate-900 border border-teal-700/40 rounded-2xl p-6 space-y-4"
+          className="earthy-card rounded-3xl p-6 space-y-4 border-[#A95025]/45 dark:border-[#D77A42]/45"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Authorized Patient *
               </label>
               <select
@@ -274,7 +279,7 @@ export function VetConsultationsPrescriptionsSection({
                   setPetId(e.target.value);
                   setConsultationId('');
                 }}
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                className={INPUT_CLASS}
               >
                 {patients.map((pt) => (
                   <option key={pt.petId} value={pt.petId}>
@@ -285,7 +290,7 @@ export function VetConsultationsPrescriptionsSection({
             </div>
             {mode === 'consultations' ? (
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Consultation Date *
                 </label>
                 <input
@@ -293,18 +298,18 @@ export function VetConsultationsPrescriptionsSection({
                   required
                   value={consultationDate}
                   onChange={(e) => setConsultationDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Link to Consultation (optional)
                 </label>
                 <select
                   value={consultationId}
                   onChange={(e) => setConsultationId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className={INPUT_CLASS}
                 >
                   <option value="">Standalone prescription (no consultation linked)</option>
                   {petConsultations.map((c) => (
@@ -321,18 +326,18 @@ export function VetConsultationsPrescriptionsSection({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Reported Symptoms
                   </label>
                   <textarea
                     rows={2}
                     value={symptomsReported}
                     onChange={(e) => setSymptomsReported(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Clinical Observations *
                   </label>
                   <textarea
@@ -340,23 +345,25 @@ export function VetConsultationsPrescriptionsSection({
                     required
                     value={clinicalObservations}
                     onChange={(e) => setClinicalObservations(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Diagnosis *</label>
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
+                    Diagnosis *
+                  </label>
                   <textarea
                     rows={2}
                     required
                     value={diagnosis}
                     onChange={(e) => setDiagnosis(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Treatment Plan *
                   </label>
                   <textarea
@@ -364,54 +371,54 @@ export function VetConsultationsPrescriptionsSection({
                     required
                     value={treatmentPlan}
                     onChange={(e) => setTreatmentPlan(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Examination Notes
                   </label>
                   <input
                     type="text"
                     value={examinationNotes}
                     onChange={(e) => setExaminationNotes(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Follow-Up Guidance
                   </label>
                   <input
                     type="text"
                     value={followUpRecommendations}
                     onChange={(e) => setFollowUpRecommendations(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Follow-Up Date
                   </label>
                   <input
                     type="date"
                     value={followUpDate}
                     onChange={(e) => setFollowUpDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+                    className={`${INPUT_CLASS} font-mono tabular-nums`}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Diagnostic Attachment (PDF or image)
                 </label>
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
                   onChange={(e) => setConsultFile(e.target.files?.[0] ?? null)}
-                  className="text-xs text-slate-600 dark:text-slate-400"
+                  className="text-xs text-[#876A55] dark:text-[#C5A58C]"
                 />
               </div>
             </>
@@ -419,7 +426,7 @@ export function VetConsultationsPrescriptionsSection({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Medication Name *
                   </label>
                   <input
@@ -428,22 +435,24 @@ export function VetConsultationsPrescriptionsSection({
                     value={medicationName}
                     onChange={(e) => setMedicationName(e.target.value)}
                     placeholder="Exact medication name"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Dosage *</label>
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
+                    Dosage *
+                  </label>
                   <input
                     type="text"
                     required
                     value={dosage}
                     onChange={(e) => setDosage(e.target.value)}
                     placeholder="e.g. 25 mg"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Frequency *
                   </label>
                   <input
@@ -452,11 +461,11 @@ export function VetConsultationsPrescriptionsSection({
                     value={frequency}
                     onChange={(e) => setFrequency(e.target.value)}
                     placeholder="e.g. Twice daily"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Duration *
                   </label>
                   <input
@@ -465,40 +474,40 @@ export function VetConsultationsPrescriptionsSection({
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
                     placeholder="e.g. 10 days"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Special Instructions
                 </label>
                 <textarea
                   rows={2}
                   value={specialInstructions}
                   onChange={(e) => setSpecialInstructions(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  className={INPUT_CLASS}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Signed Prescription Attachment (PDF or image, optional)
                 </label>
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
                   onChange={(e) => setRxFile(e.target.files?.[0] ?? null)}
-                  className="text-xs text-slate-600 dark:text-slate-400"
+                  className="text-xs text-[#876A55] dark:text-[#C5A58C]"
                 />
               </div>
             </>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pt-1">
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 cursor-pointer transition-colors"
             >
               {saving
                 ? 'Saving...'
@@ -509,7 +518,7 @@ export function VetConsultationsPrescriptionsSection({
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer"
+              className="px-3 py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
             >
               Cancel
             </button>
@@ -518,51 +527,60 @@ export function VetConsultationsPrescriptionsSection({
       )}
 
       {/* List Section */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+      <div className="earthy-card rounded-3xl p-6">
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Loading {mode}...</p>
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">Loading {mode}...</p>
         ) : mode === 'consultations' ? (
           consultations.length === 0 ? (
-            <div className="p-8 bg-[#FAFBF9] dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl text-center">
-              <Stethoscope className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-              <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">No consultations recorded yet</p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-8 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-center">
+              <Stethoscope className="w-8 h-8 text-[#A95025]/45 dark:text-[#E9B78F]/45 mx-auto" />
+              <p className="mt-2 text-sm font-medium text-[#60351F] dark:text-[#FFF1E3]">
+                No consultations recorded yet
+              </p>
+              <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
                 Record structured findings from any authorized patient chart or appointment.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
               {consultations.map((c) => (
-                <div key={c.id} className="py-5 first:pt-0 last:pb-0 space-y-2">
+                <div key={c.id} className="py-5 first:pt-0 last:pb-0 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <span className="font-mono text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                         {c.consultationDate}
                       </span>
-                      <span className="text-sm font-semibold text-teal-800 dark:text-teal-300">
+                      <span className="text-[#E8D3BF] dark:text-[#57402F]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-sm font-semibold text-[#A95025] dark:text-[#E9B78F]">
                         {c.petName} ({c.petSpecies})
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#788653] dark:text-[#A1AD75]">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         Immutable Record
                       </span>
                       <button
                         type="button"
                         onClick={() => onOpenPatientChart(c.petId)}
-                        className="text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                       >
                         Open Chart
                       </button>
                     </div>
                   </div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Diagnosis: {c.diagnosis}</p>
-                  <p className="text-xs text-slate-700 dark:text-slate-300">
-                    <strong>Observations:</strong> {c.clinicalObservations}
+                  <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                    Diagnosis: {c.diagnosis}
                   </p>
-                  <p className="text-xs text-slate-700 dark:text-slate-300">
-                    <strong>Treatment Plan:</strong> {c.treatmentPlan}
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
+                    <strong className="text-[#60351F] dark:text-[#FFF1E3]">Observations:</strong>{' '}
+                    {c.clinicalObservations}
+                  </p>
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
+                    <strong className="text-[#60351F] dark:text-[#FFF1E3]">Treatment Plan:</strong>{' '}
+                    {c.treatmentPlan}
                   </p>
                   {c.attachedDocuments.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -572,7 +590,7 @@ export function VetConsultationsPrescriptionsSection({
                           href={doc.signedUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025]"
                         >
                           <FileText className="w-3 h-3" />
                           {doc.documentName}
@@ -582,11 +600,13 @@ export function VetConsultationsPrescriptionsSection({
                     </div>
                   )}
                   {c.notes.length > 0 && (
-                    <div className="p-3 bg-[#FAFBF9] dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg space-y-1">
-                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Clinical Addenda</p>
+                    <div className="p-3.5 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl space-y-1">
+                      <p className="text-[11px] font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                        Clinical Addenda
+                      </p>
                       {c.notes.map((n) => (
-                        <p key={n.id} className="text-xs text-slate-700 dark:text-slate-300">
-                          <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                        <p key={n.id} className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                          <span className="font-mono text-[11px] text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                             {new Date(n.createdAt).toLocaleDateString()}:
                           </span>{' '}
                           {n.noteText}
@@ -601,13 +621,13 @@ export function VetConsultationsPrescriptionsSection({
                         value={addendumText}
                         onChange={(e) => setAddendumText(e.target.value)}
                         placeholder="Append follow-up observation..."
-                        className="flex-1 px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                        className="flex-1 px-3.5 py-2 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3]"
                       />
                       <button
                         type="button"
                         disabled={saving || !addendumText.trim()}
                         onClick={() => handleAppendNote(c.id)}
-                        className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                       >
                         Append
                       </button>
@@ -617,7 +637,7 @@ export function VetConsultationsPrescriptionsSection({
                           setAddendumConsultId(null);
                           setAddendumText('');
                         }}
-                        className="px-2 py-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
+                        className="px-2.5 py-2 text-xs text-[#876A55] dark:text-[#C5A58C] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -626,7 +646,7 @@ export function VetConsultationsPrescriptionsSection({
                     <button
                       type="button"
                       onClick={() => setAddendumConsultId(c.id)}
-                      className="text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                     >
                       + Append Clinical Addendum
                     </button>
@@ -636,15 +656,17 @@ export function VetConsultationsPrescriptionsSection({
             </div>
           )
         ) : prescriptions.length === 0 ? (
-          <div className="p-8 bg-[#FAFBF9] dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl text-center">
-            <Pill className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-            <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">No prescriptions issued yet</p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="p-8 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-center">
+            <Pill className="w-8 h-8 text-[#A95025]/45 dark:text-[#E9B78F]/45 mx-auto" />
+            <p className="mt-2 text-sm font-medium text-[#60351F] dark:text-[#FFF1E3]">
+              No prescriptions issued yet
+            </p>
+            <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
               Create a prescription for any authorized patient above.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
             {prescriptions.map((rx) => (
               <div
                 key={rx.id}
@@ -652,25 +674,32 @@ export function VetConsultationsPrescriptionsSection({
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{rx.medicationName}</p>
-                    <span className="text-xs font-semibold text-teal-800 dark:text-teal-300">
+                    <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                      {rx.medicationName}
+                    </p>
+                    <span className="text-[#E8D3BF] dark:text-[#57402F]" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
                       {rx.petName} ({rx.petSpecies})
                     </span>
                     {rx.consultationId && (
-                      <span className="px-2 py-0.5 text-[11px] font-medium bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-600 dark:text-slate-300">
-                        Consultation Linked
+                      <span className="text-xs font-medium text-[#788653] dark:text-[#A1AD75]">
+                        · Consultation Linked
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-mono text-slate-700 dark:text-slate-300">
+                  <p className="text-xs font-mono text-[#876A55] dark:text-[#C5A58C]">
                     {rx.dosage} · {rx.frequency} · {rx.duration}
                   </p>
                   {rx.specialInstructions && (
-                    <p className="text-xs text-slate-600 dark:text-slate-400">{rx.specialInstructions}</p>
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                      {rx.specialInstructions}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono text-xs text-slate-400 dark:text-slate-500 tabular-nums">
+                  <span className="font-mono text-xs text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                     {new Date(rx.prescribedAt).toLocaleDateString()}
                   </span>
                   {rx.documentSignedUrl && (
@@ -678,7 +707,7 @@ export function VetConsultationsPrescriptionsSection({
                       href={rx.documentSignedUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl"
                     >
                       <span>{rx.documentName || 'Attachment'}</span>
                       <ExternalLink className="w-3 h-3" />
@@ -687,7 +716,7 @@ export function VetConsultationsPrescriptionsSection({
                   <button
                     type="button"
                     onClick={() => onOpenPatientChart(rx.petId)}
-                    className="text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                   >
                     Patient Chart
                   </button>

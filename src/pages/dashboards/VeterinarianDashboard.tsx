@@ -19,6 +19,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import vetClinicCarePhoto from '../../assets/images/vet_clinic_care_1796891677429.jpg';
 import { AccountSettingsPanel } from '../../components/AccountSettingsPanel';
 import { DashboardShell, type DashboardNavItem } from '../../components/DashboardShell';
 import { PortalMessagesSection } from '../../components/shared/PortalMessagesSection';
@@ -152,7 +153,7 @@ export function VeterinarianDashboard() {
       {error && (
         <p
           role="alert"
-          className="mb-6 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="mb-6 text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -161,12 +162,12 @@ export function VeterinarianDashboard() {
       {/* Pending / Requires Info / Rejected / Suspended Gate Banner */}
       {!loading && vetProfile && !hasClinicalAccess && (
         <div
-          className={`mb-6 bg-white dark:bg-[#111827] border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+          className={`mb-6 earthy-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
             isSuspended || isRejected
               ? 'border-red-300 dark:border-red-800'
               : isRequiresInfo
-                ? 'border-sky-300 dark:border-sky-800'
-                : 'border-amber-300 dark:border-amber-800'
+                ? 'border-[#A95025]/55 dark:border-[#D77A42]/55'
+                : 'border-[#E9B78F] dark:border-[#8C5B36]'
           }`}
         >
           <div className="flex items-start gap-3.5">
@@ -174,13 +175,11 @@ export function VeterinarianDashboard() {
               className={`w-6 h-6 shrink-0 mt-0.5 ${
                 isSuspended || isRejected
                   ? 'text-red-700 dark:text-red-400'
-                  : isRequiresInfo
-                    ? 'text-sky-700 dark:text-sky-400'
-                    : 'text-amber-700 dark:text-amber-400'
+                  : 'text-[#A95025] dark:text-[#E9B78F]'
               }`}
             />
             <div>
-              <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                 {isSuspended
                   ? 'Veterinarian Portal Access Suspended'
                   : isRejected
@@ -191,7 +190,7 @@ export function VeterinarianDashboard() {
                         ? 'Credentials Updated — Re-Verification Pending'
                         : 'Account Pending Administrator Verification'}
               </h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+              <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C] max-w-2xl">
                 {isSuspended
                   ? vetProfile.rejectionReason ||
                     'Your clinical portal access has been temporarily suspended by a platform administrator.'
@@ -218,7 +217,7 @@ export function VeterinarianDashboard() {
                     setRefreshingStatus(false);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] whitespace-nowrap cursor-pointer disabled:opacity-60 transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
                 <span>{refreshingStatus ? 'Refreshing...' : 'Refresh Status'}</span>
@@ -226,7 +225,7 @@ export function VeterinarianDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] whitespace-nowrap cursor-pointer transition-colors"
               >
                 Update My Profile
               </button>
@@ -237,14 +236,14 @@ export function VeterinarianDashboard() {
 
       {/* Gated Clinical Tab Blocker */}
       {!loading && !hasClinicalAccess && CLINICAL_GATED_TABS.has(activeTab) ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3">
-          <Lock className="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto" />
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+        <div className="earthy-card rounded-3xl p-10 text-center space-y-3">
+          <Lock className="w-10 h-10 text-[#876A55] dark:text-[#C5A58C] mx-auto" />
+          <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             {isSuspended
               ? 'Clinical Workspace Suspended'
               : 'Clinical Workspace Locked Pending Verification'}
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C] max-w-lg mx-auto">
             {isSuspended
               ? 'Contact platform administration to review your account status before resuming patient care workflows.'
               : 'Patient management, appointments, consultations, prescriptions, clinic availability, and client messaging unlock automatically once an administrator verifies your veterinary license.'}
@@ -254,7 +253,7 @@ export function VeterinarianDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className="px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                className="px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] cursor-pointer transition-colors"
               >
                 Go to My Profile &amp; Upload Credentials
               </button>
@@ -265,163 +264,193 @@ export function VeterinarianDashboard() {
         <>
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              {/* Hero Welcome + KPI Strip */}
-              <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8">
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-medium text-teal-800 dark:text-teal-400">
-                      {hasClinicalAccess ? (
-                        <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                      ) : (
-                        <Clock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-                      )}
-                      <span>
-                        {hasClinicalAccess
-                          ? 'Verified Veterinary Portal'
-                          : isRequiresInfo
-                            ? 'Action Required · Verification Info'
-                            : 'Veterinarian Onboarding'}
-                      </span>
+              {/* Warm Earthy Bento Hero Welcome + Photography + 6-Metric Clinical Overview */}
+              <div className="earthy-card rounded-3xl overflow-hidden">
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                    <div>
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
+                        {hasClinicalAccess ? (
+                          <ShieldCheck className="w-4 h-4 text-[#788653] dark:text-[#A1AD75]" />
+                        ) : (
+                          <Clock className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F]" />
+                        )}
+                        <span>
+                          {hasClinicalAccess
+                            ? 'Verified Veterinary Portal'
+                            : isRequiresInfo
+                              ? 'Action Required · Verification Info'
+                              : 'Veterinarian Onboarding'}
+                        </span>
+                      </div>
+
+                      <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
+                        Dr. {vetProfile?.fullName || profile?.user.fullName}
+                      </h2>
+                      <p className="mt-1.5 text-sm text-[#876A55] dark:text-[#C5A58C]">
+                        {vetProfile?.clinicName || 'Clinic details pending'} ·{' '}
+                        {vetProfile?.specialization || 'General Companion Medicine'}
+                      </p>
+
+                      <div className="mt-5 flex flex-wrap gap-2.5">
+                        {hasClinicalAccess && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('appointments')}
+                              className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] whitespace-nowrap cursor-pointer transition-colors"
+                            >
+                              Manage Appointments
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('patients')}
+                              className="px-4 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] whitespace-nowrap cursor-pointer transition-colors"
+                            >
+                              View Patients
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('availability')}
+                              className="px-4 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] whitespace-nowrap cursor-pointer transition-colors"
+                            >
+                              Availability
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('profile')}
+                          className="px-4 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/80 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          My Profile
+                        </button>
+                      </div>
                     </div>
-                    <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
-                      Dr. {vetProfile?.fullName || profile?.user.fullName}
-                    </h2>
-                    <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-                      {vetProfile?.clinicName || 'Clinic details pending'} ·{' '}
-                      {vetProfile?.specialization || 'General Companion Medicine'}
-                    </p>
+
+                    {/* 6-Metric Clinical Overview */}
+                    <div className="bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-4">
+                      <div>
+                        <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
+                          Today&apos;s Appointments
+                        </span>
+                        <span className="mt-1 font-mono text-2xl font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums block">
+                          {loading ? '—' : dashboard?.stats.todayAppointmentsCount ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
+                          Assigned Patients
+                        </span>
+                        <span className="mt-1 font-mono text-2xl font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums block">
+                          {loading ? '—' : dashboard?.stats.totalAssignedPatients ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
+                          Upcoming Appointments
+                        </span>
+                        <span className="mt-1 font-mono text-2xl font-semibold text-[#788653] dark:text-[#A1AD75] tabular-nums block">
+                          {loading ? '—' : dashboard?.stats.upcomingAppointmentsCount ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
+                          Pending Requests
+                        </span>
+                        <span className="mt-1 font-mono text-2xl font-semibold text-[#A95025] dark:text-[#D77A42] tabular-nums block">
+                          {loading ? '—' : dashboard?.stats.pendingRequestsCount ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
+                          Consultations
+                        </span>
+                        <span className="mt-1 font-mono text-2xl font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums block">
+                          {loading ? '—' : dashboard?.stats.completedConsultationsCount ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] block">
+                          Follow-Ups
+                        </span>
+                        <span className="mt-1 font-mono text-2xl font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums block">
+                          {loading ? '—' : dashboard?.stats.followUpAppointmentsCount ?? 0}
+                        </span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2.5">
-                    {hasClinicalAccess && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('appointments')}
-                          className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
-                        >
-                          Manage Appointments
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('patients')}
-                          className="px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
-                        >
-                          View Patients
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('availability')}
-                          className="px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
-                        >
-                          Availability
-                        </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('profile')}
-                      className="px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
-                    >
-                      My Profile
-                    </button>
-                  </div>
-                </div>
-
-                {/* 6-Metric Clinical Overview */}
-                <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 pt-6 border-t border-slate-200/80 dark:border-slate-800">
-                  <div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                      Today&apos;s Appointments
-                    </span>
-                    <span className="mt-1 font-mono text-2xl font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
-                      {loading ? '—' : dashboard?.stats.todayAppointmentsCount ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                      Assigned Patients
-                    </span>
-                    <span className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                      {loading ? '—' : dashboard?.stats.totalAssignedPatients ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                      Upcoming Appointments
-                    </span>
-                    <span className="mt-1 font-mono text-2xl font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
-                      {loading ? '—' : dashboard?.stats.upcomingAppointmentsCount ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                      Pending Requests
-                    </span>
-                    <span className="mt-1 font-mono text-2xl font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
-                      {loading ? '—' : dashboard?.stats.pendingRequestsCount ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                      Consultations
-                    </span>
-                    <span className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                      {loading ? '—' : dashboard?.stats.completedConsultationsCount ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                      Follow-Ups
-                    </span>
-                    <span className="mt-1 font-mono text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                      {loading ? '—' : dashboard?.stats.followUpAppointmentsCount ?? 0}
-                    </span>
+                  {/* Right Photography Panel */}
+                  <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full overflow-hidden">
+                    <img
+                      src={vetClinicCarePhoto}
+                      alt="Veterinarian caring for a companion animal during a clinic checkup"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#21150F]/85 via-[#21150F]/25 to-transparent"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 p-6 text-[#FFF9F2]">
+                      <p className="text-[11px] uppercase tracking-wider font-semibold text-[#E9B78F]">
+                        Clinical Care Studio
+                      </p>
+                      <p className="mt-1 font-display text-lg font-semibold leading-snug">
+                        Trusted consultations, verified records, and calmer clinic days.
+                      </p>
+                      {vetProfile?.city && (
+                        <p className="mt-1.5 text-xs text-[#FFF1E3]/80">
+                          {vetProfile.clinicName || 'Veterinary Practice'} · {vetProfile.city}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
 
               {hasClinicalAccess && dashboard && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  {/* Left: Today's Schedule, Upcoming Appointments, Consultations & Practice Analytics */}
+                  {/* Left: Today's Schedule, Upcoming Appointments, Consultations */}
                   <div className="lg:col-span-7 space-y-6">
-                    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+                    <div className="earthy-card rounded-3xl p-6">
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                        <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           Today&apos;s Schedule
                         </h3>
                         <button
                           type="button"
                           onClick={() => setActiveTab('appointments')}
-                          className="text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                         >
                           Manage Schedule &rarr;
                         </button>
                       </div>
                       {(dashboard.todaysSchedule?.length ?? 0) === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400 py-3">
+                        <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-3">
                           No visits scheduled for today.
                         </p>
                       ) : (
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
                           {(dashboard.todaysSchedule ?? []).map((a) => (
                             <div
                               key={a.id}
                               className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                             >
                               <div>
-                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                                   {a.petName} ({a.petSpecies})
                                 </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                                   Owner: {a.ownerName} · {a.reason}
                                 </p>
                               </div>
                               <div className="text-right shrink-0">
-                                <p className="font-mono text-xs font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
+                                <p className="font-mono text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                                   {a.startTime.slice(0, 5)} – {a.endTime.slice(0, 5)}
                                 </p>
-                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize">
+                                <span className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C] capitalize">
                                   {a.status === 'pending' ? 'Requested' : a.status}
                                 </span>
                               </div>
@@ -431,40 +460,40 @@ export function VeterinarianDashboard() {
                       )}
                     </div>
 
-                    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+                    <div className="earthy-card rounded-3xl p-6">
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                        <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           Upcoming Appointments
                         </h3>
                         <button
                           type="button"
                           onClick={() => setActiveTab('appointments')}
-                          className="text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                         >
                           Open Schedule &rarr;
                         </button>
                       </div>
                       {dashboard.upcomingAppointments.length === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400 py-3">
+                        <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-3">
                           No upcoming confirmed appointments scheduled yet.
                         </p>
                       ) : (
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
                           {dashboard.upcomingAppointments.map((a) => (
                             <div
                               key={a.id}
                               className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                             >
                               <div>
-                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                                   {a.petName} ({a.petSpecies})
                                 </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                                   Owner: {a.ownerName} · {a.reason}
                                 </p>
                               </div>
                               <div className="text-right shrink-0">
-                                <p className="font-mono text-xs font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
+                                <p className="font-mono text-xs font-semibold text-[#788653] dark:text-[#A1AD75] tabular-nums">
                                   {a.appointmentDate} · {a.startTime.slice(0, 5)}
                                 </p>
                                 <button
@@ -473,7 +502,7 @@ export function VeterinarianDashboard() {
                                     setSelectedPatientId(a.petId);
                                     setActiveTab('patients');
                                   }}
-                                  className="text-xs text-slate-600 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
+                                  className="text-xs text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] cursor-pointer"
                                 >
                                   View Chart
                                 </button>
@@ -484,22 +513,22 @@ export function VeterinarianDashboard() {
                       )}
                     </div>
 
-                    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+                    <div className="earthy-card rounded-3xl p-6">
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                        <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           Recent Consultations &amp; Activity
                         </h3>
                         <button
                           type="button"
                           onClick={() => setActiveTab('consultations')}
-                          className="text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                         >
                           All Consultations &rarr;
                         </button>
                       </div>
                       {dashboard.recentConsultations.length === 0 &&
                       dashboard.recentActivity.length === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400 py-3">
+                        <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-3">
                           Recent clinical consultations and patient updates will appear here.
                         </p>
                       ) : (
@@ -507,17 +536,17 @@ export function VeterinarianDashboard() {
                           {dashboard.recentConsultations.map((c) => (
                             <div
                               key={c.id}
-                              className="p-3.5 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between gap-3"
+                              className="p-3.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl flex items-center justify-between gap-3"
                             >
                               <div>
-                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                                   {c.petName} ({c.petSpecies})
                                 </p>
-                                <p className="text-xs text-slate-600 dark:text-slate-400">
+                                <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                                   {c.diagnosis}
                                 </p>
                               </div>
-                              <span className="font-mono text-xs text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
+                              <span className="font-mono text-xs text-[#876A55] dark:text-[#C5A58C] shrink-0 tabular-nums">
                                 {c.consultationDate}
                               </span>
                             </div>
@@ -525,16 +554,16 @@ export function VeterinarianDashboard() {
                           {dashboard.recentActivity.slice(0, 4).map((act) => (
                             <div
                               key={act.id}
-                              className="flex items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400 pt-1"
+                              className="flex items-center justify-between gap-3 text-xs text-[#876A55] dark:text-[#C5A58C] pt-1"
                             >
                               <span className="flex items-center gap-2">
-                                <Activity className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                <strong className="text-slate-800 dark:text-slate-200">
+                                <Activity className="w-3.5 h-3.5 text-[#A95025] dark:text-[#D77A42]" />
+                                <strong className="text-[#60351F] dark:text-[#FFF1E3]">
                                   {act.title}
                                 </strong>{' '}
                                 · {act.subtitle}
                               </span>
-                              <span className="font-mono text-slate-400 dark:text-slate-500 shrink-0 tabular-nums">
+                              <span className="font-mono text-[#876A55] dark:text-[#C5A58C] shrink-0 tabular-nums">
                                 {new Date(act.timestamp).toLocaleDateString()}
                               </span>
                             </div>
@@ -546,12 +575,12 @@ export function VeterinarianDashboard() {
 
                   {/* Right: Pending Requests, Practice Analytics & Notifications */}
                   <div className="lg:col-span-5 space-y-6">
-                    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-                      <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 mb-3">
+                    <div className="earthy-card rounded-3xl p-6">
+                      <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-3">
                         Pending Appointment Requests
                       </h3>
                       {dashboard.pendingRequests.length === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                        <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
                           No pending appointment requests at the moment.
                         </p>
                       ) : (
@@ -559,23 +588,23 @@ export function VeterinarianDashboard() {
                           {dashboard.pendingRequests.map((req) => (
                             <div
                               key={req.id}
-                              className="p-3.5 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5"
+                              className="p-3.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-1.5"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                                <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                                   {req.petName} ({req.petSpecies})
                                 </p>
-                                <span className="font-mono text-xs text-amber-800 dark:text-amber-400 tabular-nums">
+                                <span className="font-mono text-xs text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                                   {req.appointmentDate} {req.startTime.slice(0, 5)}
                                 </span>
                               </div>
-                              <p className="text-xs text-slate-600 dark:text-slate-400">
+                              <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                                 {req.ownerName} · {req.reason}
                               </p>
                               <button
                                 type="button"
                                 onClick={() => setActiveTab('appointments')}
-                                className="text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline cursor-pointer"
+                                className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                               >
                                 Review Request &rarr;
                               </button>
@@ -587,61 +616,61 @@ export function VeterinarianDashboard() {
 
                     {/* Practice Analytics */}
                     {dashboard.analytics && (
-                      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+                      <div className="earthy-card rounded-3xl p-6 space-y-5">
                         <div className="flex items-center justify-between">
-                          <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                          <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                             Practice Analytics
                           </h3>
-                          <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                          <span className="text-[11px] font-mono text-[#876A55] dark:text-[#C5A58C]">
                             Last 7 days
                           </span>
                         </div>
 
                         <div className="grid grid-cols-4 gap-2 text-center">
-                          <div className="p-2 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-lg">
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="p-2.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl">
+                            <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                               Requested
                             </p>
-                            <p className="font-mono text-sm font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                            <p className="font-mono text-sm font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                               {dashboard.analytics.statusBreakdown.requested}
                             </p>
                           </div>
-                          <div className="p-2 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-lg">
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="p-2.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl">
+                            <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                               Confirmed
                             </p>
-                            <p className="font-mono text-sm font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
+                            <p className="font-mono text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                               {dashboard.analytics.statusBreakdown.confirmed}
                             </p>
                           </div>
-                          <div className="p-2 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-lg">
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="p-2.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl">
+                            <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                               Completed
                             </p>
-                            <p className="font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                            <p className="font-mono text-sm font-semibold text-[#788653] dark:text-[#A1AD75] tabular-nums">
                               {dashboard.analytics.statusBreakdown.completed}
                             </p>
                           </div>
-                          <div className="p-2 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-lg">
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="p-2.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl">
+                            <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                               Closed
                             </p>
-                            <p className="font-mono text-sm font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            <p className="font-mono text-sm font-semibold text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                               {dashboard.analytics.statusBreakdown.cancelledOrRejected}
                             </p>
                           </div>
                         </div>
 
                         <div>
-                          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-2">
+                          <div className="flex items-center justify-between text-[11px] text-[#876A55] dark:text-[#C5A58C] mb-2">
                             <span>Weekly Appointments vs Consultations</span>
                             <span className="flex items-center gap-3">
                               <span className="inline-flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-sm bg-teal-600 inline-block" />
+                                <span className="w-2 h-2 rounded-sm bg-[#A95025] dark:bg-[#D77A42] inline-block" />
                                 Appts
                               </span>
                               <span className="inline-flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-sm bg-amber-500 inline-block" />
+                                <span className="w-2 h-2 rounded-sm bg-[#788653] dark:bg-[#A1AD75] inline-block" />
                                 Consults
                               </span>
                             </span>
@@ -652,7 +681,7 @@ export function VeterinarianDashboard() {
                                 <div className="w-full flex items-end justify-center gap-1 h-12">
                                   <div
                                     title={`${day.label}: ${day.appointmentsCount} appointments`}
-                                    className="w-2 rounded-t bg-teal-600 dark:bg-teal-500"
+                                    className="w-2 rounded-t bg-[#A95025] dark:bg-[#D77A42]"
                                     style={{
                                       height: `${Math.max(
                                         8,
@@ -662,7 +691,7 @@ export function VeterinarianDashboard() {
                                   />
                                   <div
                                     title={`${day.label}: ${day.consultationsCount} consultations`}
-                                    className="w-2 rounded-t bg-amber-500 dark:bg-amber-400"
+                                    className="w-2 rounded-t bg-[#788653] dark:bg-[#A1AD75]"
                                     style={{
                                       height: `${Math.max(
                                         8,
@@ -671,7 +700,7 @@ export function VeterinarianDashboard() {
                                     }}
                                   />
                                 </div>
-                                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                <span className="text-[10px] font-mono text-[#876A55] dark:text-[#C5A58C]">
                                   {day.label}
                                 </span>
                               </div>
@@ -680,8 +709,8 @@ export function VeterinarianDashboard() {
                         </div>
 
                         {dashboard.analytics.speciesBreakdown.length > 0 && (
-                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <div className="pt-3 border-t border-[#E8D3BF] dark:border-[#57402F] space-y-1.5">
+                            <p className="text-[11px] font-medium text-[#876A55] dark:text-[#C5A58C]">
                               Patient Species Mix
                             </p>
                             {dashboard.analytics.speciesBreakdown.map((item) => (
@@ -689,10 +718,10 @@ export function VeterinarianDashboard() {
                                 key={item.category}
                                 className="flex items-center justify-between text-xs"
                               >
-                                <span className="text-slate-700 dark:text-slate-300">
+                                <span className="text-[#60351F]/90 dark:text-[#FFF1E3]/90">
                                   {item.category}
                                 </span>
-                                <span className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
+                                <span className="font-mono text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                                   {item.count}
                                 </span>
                               </div>
@@ -702,17 +731,17 @@ export function VeterinarianDashboard() {
                       </div>
                     )}
 
-                    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+                    <div className="earthy-card rounded-3xl p-6">
                       <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                          <Bell className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                        <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3] flex items-center gap-2">
+                          <Bell className="w-4 h-4 text-[#A95025] dark:text-[#D77A42]" />
                           Portal Notifications
                         </h3>
                         {dashboard.notifications.some((n) => !n.isRead) && (
                           <button
                             type="button"
                             onClick={handleMarkAllRead}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-teal-800 dark:text-teal-400 hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Mark read
@@ -720,17 +749,15 @@ export function VeterinarianDashboard() {
                         )}
                       </div>
                       {dashboard.notifications.length === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                          All caught up.
-                        </p>
+                        <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">All caught up.</p>
                       ) : (
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
                           {dashboard.notifications.slice(0, 5).map((n) => (
                             <div key={n.id} className="py-2.5 first:pt-0 last:pb-0">
-                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                              <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                                 {n.title}
                               </p>
-                              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                              <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
                                 {n.message}
                               </p>
                             </div>

@@ -57,6 +57,9 @@ const DOC_CATEGORIES = [
   { value: 'other', label: 'Other Verification Document' },
 ];
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
+
 interface BusinessOnboardingSectionProps {
   business: BusinessPortalProfile;
   documents: BusinessVerificationDocItem[];
@@ -260,14 +263,12 @@ export function BusinessOnboardingSection({
     <div className="space-y-6">
       {/* Verification Banner */}
       <div
-        className={`rounded-2xl border p-5 sm:p-6 ${
-          business.isSuspended
-            ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900'
+        className={`earthy-card rounded-3xl p-5 sm:p-6 ${
+          business.isSuspended || business.verificationStatus === 'rejected'
+            ? 'border-red-300 dark:border-red-900'
             : business.verificationStatus === 'verified'
-              ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900'
-              : business.verificationStatus === 'rejected'
-                ? 'bg-red-50/80 dark:bg-red-950/25 border-red-200 dark:border-red-900'
-                : 'bg-[#FAF8FF] dark:bg-[#161326] border-violet-200 dark:border-violet-900/70'
+              ? 'border-[#788653]/45 dark:border-[#A1AD75]/45'
+              : 'border-[#E9B78F] dark:border-[#8C5B36]'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -278,22 +279,22 @@ export function BusinessOnboardingSection({
                   <AlertTriangle className="w-4 h-4" /> Business Suspended
                 </span>
               ) : business.verificationStatus === 'verified' ? (
-                <span className="text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                <span className="text-[#788653] dark:text-[#A1AD75] flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" /> Verified Marketplace Business
                 </span>
               ) : (
-                <span className="text-violet-800 dark:text-violet-300 flex items-center gap-1.5 capitalize">
+                <span className="text-[#A95025] dark:text-[#E9B78F] flex items-center gap-1.5 capitalize">
                   <Building2 className="w-4 h-4" /> Verification Status:{' '}
                   {business.verificationStatus.replace('_', ' ')}
                 </span>
               )}
               {business.reverificationRequired && (
-                <span className="text-amber-700 dark:text-amber-300">
+                <span className="text-[#A95025] dark:text-[#E9B78F]">
                   · Re-verification pending
                 </span>
               )}
             </div>
-            <p className="text-sm text-slate-700 dark:text-slate-300">
+            <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
               {business.isSuspended
                 ? `Marketplace visibility and booking updates are paused. ${business.suspendedReason || ''}`
                 : business.verificationStatus === 'verified'
@@ -310,7 +311,7 @@ export function BusinessOnboardingSection({
               type="button"
               disabled={saving}
               onClick={(e) => handleSave(e, true)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl shrink-0 cursor-pointer disabled:opacity-60"
+              className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl shrink-0 cursor-pointer disabled:opacity-60 transition-colors"
             >
               Save &amp; Resubmit for Review
             </button>
@@ -319,15 +320,16 @@ export function BusinessOnboardingSection({
       </div>
 
       {!canEditProfile && (
-        <p className="text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
-          You are signed in as Service Staff. Only Business Owners and Business Managers can edit storefront credentials or upload verification documents.
+        <p className="text-xs text-[#876A55] dark:text-[#C5A58C] earthy-card rounded-2xl px-4 py-3">
+          You are signed in as Service Staff. Only Business Owners and Business Managers can edit
+          storefront credentials or upload verification documents.
         </p>
       )}
 
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -335,7 +337,7 @@ export function BusinessOnboardingSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#788653] dark:text-[#A1AD75] bg-[#F5E6D5]/80 dark:bg-[#402B1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-2xl px-4 py-3 flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
@@ -343,20 +345,20 @@ export function BusinessOnboardingSection({
       )}
 
       {/* Brand Visuals: Cover, Logo, Gallery */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
+      <div className="earthy-card rounded-3xl p-6 space-y-6">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Studio Visuals &amp; Gallery
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
             Stored securely in Supabase Storage and shown on your public marketplace profile.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Logo */}
-          <div className="bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+          <div className="bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl p-4 space-y-3">
+            <span className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] block">
               Business Logo
             </span>
             <div className="flex items-center gap-3">
@@ -364,14 +366,15 @@ export function BusinessOnboardingSection({
                 <img
                   src={business.logoUrl}
                   alt={`${business.name} logo`}
-                  className="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                  referrerPolicy="no-referrer"
+                  className="w-16 h-16 rounded-2xl object-cover border border-[#E8D3BF] dark:border-[#57402F]"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-xl bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 flex items-center justify-center font-display font-bold text-lg">
+                <div className="w-16 h-16 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] flex items-center justify-center font-display font-bold text-lg">
                   {business.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
-              <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-violet-800 dark:text-violet-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{uploadingKind === 'logo' ? 'Uploading...' : 'Upload Logo'}</span>
                 <input
@@ -385,12 +388,12 @@ export function BusinessOnboardingSection({
           </div>
 
           {/* Cover Photo */}
-          <div className="lg:col-span-2 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="lg:col-span-2 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                 Cover Banner
               </span>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-violet-800 dark:text-violet-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors">
                 <ImagePlus className="w-3.5 h-3.5" />
                 <span>{uploadingKind === 'cover' ? 'Uploading...' : 'Change Cover'}</span>
                 <input
@@ -405,10 +408,11 @@ export function BusinessOnboardingSection({
               <img
                 src={business.coverPhotoUrl}
                 alt={`${business.name} cover`}
-                className="w-full h-32 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
+                referrerPolicy="no-referrer"
+                className="w-full h-32 object-cover rounded-xl border border-[#E8D3BF] dark:border-[#57402F]"
               />
             ) : (
-              <div className="w-full h-32 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">
+              <div className="w-full h-32 rounded-xl border border-dashed border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-xs text-[#876A55] dark:text-[#C5A58C]">
                 Upload a 16:9 studio or storefront photo to feature on your profile
               </div>
             )}
@@ -418,11 +422,11 @@ export function BusinessOnboardingSection({
         {/* Gallery */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
               Facility Gallery ({business.galleryUrls.length} / 8)
             </span>
             {business.galleryUrls.length < 8 && (
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors">
                 <ImagePlus className="w-3.5 h-3.5" />
                 <span>{uploadingKind === 'gallery' ? 'Uploading...' : 'Add Gallery Photo'}</span>
                 <input
@@ -441,15 +445,20 @@ export function BusinessOnboardingSection({
                 return (
                   <div
                     key={path || url}
-                    className="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 aspect-[4/3]"
+                    className="relative group rounded-2xl overflow-hidden border border-[#E8D3BF] dark:border-[#57402F] aspect-[4/3]"
                   >
-                    <img src={url} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                    <img
+                      src={url}
+                      alt={`Gallery ${idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                     {path && (
                       <button
                         type="button"
                         onClick={() => handleDeleteGallery(path)}
                         aria-label="Remove gallery photo"
-                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/75 text-white opacity-90 hover:bg-red-600 cursor-pointer"
+                        className="absolute top-2 right-2 p-1.5 rounded-xl bg-[#21150F]/80 text-[#FFF9F2] opacity-90 hover:bg-red-600 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -465,20 +474,20 @@ export function BusinessOnboardingSection({
       {/* Core Business Details Form */}
       <form
         onSubmit={(e) => handleSave(e, false)}
-        className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5"
+        className="earthy-card rounded-3xl p-6 space-y-5"
       >
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Business Identity &amp; Operations
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
             Keep contact info, service areas, hours, and supported species accurate for pet parents.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Business Name *
             </label>
             <input
@@ -486,17 +495,17 @@ export function BusinessOnboardingSection({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-violet-600"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Primary Category *
             </label>
             <select
               value={businessType}
               onChange={(e) => setBusinessType(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-violet-600"
+              className={INPUT_CLASS}
             >
               {categoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
@@ -508,7 +517,7 @@ export function BusinessOnboardingSection({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+          <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
             About Your Business
           </label>
           <textarea
@@ -516,24 +525,24 @@ export function BusinessOnboardingSection({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Describe your facilities, safety standards, experience, and animal care expertise..."
-            className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-violet-600"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Business Email
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Phone Number
             </label>
             <input
@@ -541,11 +550,11 @@ export function BusinessOnboardingSection({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Registration / License #
             </label>
             <input
@@ -553,25 +562,25 @@ export function BusinessOnboardingSection({
               value={registrationNumber}
               onChange={(e) => setRegistrationNumber(e.target.value)}
               placeholder="e.g. UDYAM / Municipal ID"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Street Address
             </label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               City
             </label>
             <input
@@ -579,14 +588,14 @@ export function BusinessOnboardingSection({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Bengaluru"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Neighborhood / Service Area
             </label>
             <input
@@ -594,11 +603,11 @@ export function BusinessOnboardingSection({
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Indiranagar, Koramangala"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Website
             </label>
             <input
@@ -606,17 +615,17 @@ export function BusinessOnboardingSection({
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
               Operating Timezone
             </label>
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className={INPUT_CLASS}
             >
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -629,7 +638,7 @@ export function BusinessOnboardingSection({
 
         {/* Supported Species */}
         <div>
-          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
+          <span className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-2">
             Supported Pet Categories *
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -640,15 +649,15 @@ export function BusinessOnboardingSection({
                   key={sp}
                   className={`flex items-center gap-2 px-3 py-2 text-xs rounded-xl border cursor-pointer transition-colors ${
                     checked
-                      ? 'bg-violet-50 dark:bg-violet-950/40 border-violet-500 text-violet-900 dark:text-violet-200 font-medium'
-                      : 'bg-[#FAFBF9] dark:bg-[#0B1120] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#F0DCC8] dark:bg-[#402B1E] border-[#A95025] dark:border-[#D77A42] text-[#A95025] dark:text-[#E9B78F] font-semibold'
+                      : 'bg-[#F5E6D5]/65 dark:bg-[#21150F] border-[#E8D3BF] dark:border-[#57402F] text-[#876A55] dark:text-[#C5A58C]'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleSpecies(sp)}
-                    className="accent-violet-700"
+                    className="accent-[#A95025] dark:accent-[#D77A42]"
                   />
                   <span className="truncate">{sp}</span>
                 </label>
@@ -659,7 +668,7 @@ export function BusinessOnboardingSection({
 
         {/* Operating Hours */}
         <div>
-          <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
+          <span className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-2">
             Weekly Operating Hours
           </span>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -668,17 +677,17 @@ export function BusinessOnboardingSection({
               return (
                 <div
                   key={day}
-                  className="flex items-center justify-between gap-2 px-3 py-2 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl text-xs"
+                  className="flex items-center justify-between gap-2 px-3 py-2 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-xs"
                 >
-                  <span className="capitalize font-medium text-slate-800 dark:text-slate-200 w-24">
+                  <span className="capitalize font-medium text-[#60351F] dark:text-[#FFF1E3] w-24">
                     {day}
                   </span>
-                  <label className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-[#876A55] dark:text-[#C5A58C] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(entry.closed)}
                       onChange={(e) => handleHoursChange(day, 'closed', e.target.checked)}
-                      className="accent-violet-700"
+                      className="accent-[#A95025] dark:accent-[#D77A42]"
                     />
                     <span>Closed</span>
                   </label>
@@ -688,18 +697,20 @@ export function BusinessOnboardingSection({
                         type="time"
                         value={entry.open}
                         onChange={(e) => handleHoursChange(day, 'open', e.target.value)}
-                        className="px-2 py-1 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                        className="px-2 py-1 bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-lg text-[#60351F] dark:text-[#FFF1E3] font-mono tabular-nums"
                       />
-                      <span className="text-slate-400">–</span>
+                      <span className="text-[#876A55] dark:text-[#C5A58C]">–</span>
                       <input
                         type="time"
                         value={entry.close}
                         onChange={(e) => handleHoursChange(day, 'close', e.target.value)}
-                        className="px-2 py-1 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                        className="px-2 py-1 bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-lg text-[#60351F] dark:text-[#FFF1E3] font-mono tabular-nums"
                       />
                     </div>
                   ) : (
-                    <span className="text-slate-400 dark:text-slate-500 italic pr-2">Closed all day</span>
+                    <span className="text-[#876A55] dark:text-[#C5A58C] italic pr-2">
+                      Closed all day
+                    </span>
                   )}
                 </div>
               );
@@ -712,7 +723,7 @@ export function BusinessOnboardingSection({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl disabled:opacity-60 cursor-pointer"
+              className="px-5 py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 cursor-pointer transition-colors"
             >
               {saving ? 'Saving...' : 'Save Business Profile'}
             </button>
@@ -721,76 +732,78 @@ export function BusinessOnboardingSection({
       </form>
 
       {/* Verification Documents */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+      <div className="earthy-card rounded-3xl p-6 space-y-4">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Verification Documents
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5">
             Upload PDF or image scans of your registration, trade license, tax ID, or insurance.
           </p>
         </div>
 
         {canEditProfile && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Document Type
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
+                Document Type
+              </label>
+              <select
+                value={docCategory}
+                onChange={(e) => setDocCategory(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                {DOC_CATEGORIES.map((dc) => (
+                  <option key={dc.value} value={dc.value}>
+                    {dc.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
+                Document Title (optional)
+              </label>
+              <input
+                type="text"
+                value={docName}
+                onChange={(e) => setDocName(e.target.value)}
+                placeholder="e.g. Karnataka Trade License 2026"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#788653] hover:bg-[#647142] dark:bg-[#A1AD75] dark:hover:bg-[#B2BD88] rounded-xl cursor-pointer transition-colors">
+              <Upload className="w-4 h-4" />
+              <span>{uploadingKind === 'document' ? 'Uploading...' : 'Upload PDF / Image'}</span>
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                onChange={handleUploadDoc}
+                className="sr-only"
+              />
             </label>
-            <select
-              value={docCategory}
-              onChange={(e) => setDocCategory(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
-            >
-              {DOC_CATEGORIES.map((dc) => (
-                <option key={dc.value} value={dc.value}>
-                  {dc.label}
-                </option>
-              ))}
-            </select>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Document Title (optional)
-            </label>
-            <input
-              type="text"
-              value={docName}
-              onChange={(e) => setDocName(e.target.value)}
-              placeholder="e.g. Karnataka Trade License 2026"
-              className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
-            />
-          </div>
-          <label className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer">
-            <Upload className="w-4 h-4" />
-            <span>{uploadingKind === 'document' ? 'Uploading...' : 'Upload PDF / Image'}</span>
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-              onChange={handleUploadDoc}
-              className="sr-only"
-            />
-          </label>
-        </div>
         )}
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
           {documents.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C] py-3">
               No verification documents uploaded yet.
             </p>
           ) : (
             documents.map((doc) => (
               <div key={doc.id} className="py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0 flex items-center gap-3">
-                  <FileText className="w-4 h-4 text-violet-700 dark:text-violet-400 shrink-0" />
+                  <FileText className="w-4 h-4 text-[#A95025] dark:text-[#D77A42] shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                    <p className="text-sm font-medium text-[#60351F] dark:text-[#FFF1E3] truncate">
                       {doc.documentName}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] capitalize">
                       {doc.documentCategory.replace(/_/g, ' ')} ·{' '}
-                      <span className="tabular-nums">{Math.max(1, Math.round(doc.byteSize / 1024))} KB</span>
+                      <span className="tabular-nums">
+                        {Math.max(1, Math.round(doc.byteSize / 1024))} KB
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -800,7 +813,7 @@ export function BusinessOnboardingSection({
                       href={doc.signedUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E]"
                     >
                       <span>View</span>
                       <ExternalLink className="w-3 h-3" />
@@ -811,7 +824,7 @@ export function BusinessOnboardingSection({
                       type="button"
                       onClick={() => handleDeleteDoc(doc.id)}
                       aria-label="Delete verification document"
-                      className="p-1.5 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 cursor-pointer"
+                      className="p-1.5 text-[#876A55] hover:text-red-600 dark:text-[#C5A58C] dark:hover:text-red-400 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -825,23 +838,26 @@ export function BusinessOnboardingSection({
 
       {/* Audit History */}
       {auditHistory.length > 0 && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+        <div className="earthy-card rounded-3xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <History className="w-4 h-4 text-slate-500" />
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+            <History className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C]" />
+            <h3 className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
               Verification &amp; Profile Activity Log
             </h3>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
             {auditHistory.slice(0, 8).map((item) => (
-              <div key={item.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+              <div
+                key={item.id}
+                className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
+              >
                 <div>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 capitalize">
+                  <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3] capitalize">
                     {item.action.replace(/_/g, ' ')}
                   </span>
-                  <span className="text-slate-600 dark:text-slate-400"> · {item.summary}</span>
+                  <span className="text-[#876A55] dark:text-[#C5A58C]"> · {item.summary}</span>
                 </div>
-                <span className="text-slate-400 dark:text-slate-500 font-mono tabular-nums shrink-0">
+                <span className="text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums shrink-0">
                   {new Date(item.createdAt).toLocaleString()}
                 </span>
               </div>

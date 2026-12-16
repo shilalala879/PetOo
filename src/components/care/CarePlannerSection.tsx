@@ -74,6 +74,9 @@ type PlannerTab =
 
 type QueueFilter = 'all' | 'today' | 'overdue' | 'upcoming' | 'pending' | 'completed';
 
+const FIELD_INPUT =
+  'w-full px-3 py-2 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55]/75 dark:placeholder-[#C5A58C]/70 border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
+
 export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionProps) {
   const { profile } = useAuth();
   const uid = profile?.user.firebaseUid ?? '';
@@ -123,7 +126,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateFilterCategory, setTemplateFilterCategory] = useState<string>('auto');
 
-  // Delete confirmation modal (tasks or schedules)
+  // Delete confirmation modal (tasks, schedules, or custom templates)
   const [deleteTarget, setDeleteTarget] = useState<{
     kind: 'task' | 'schedule' | 'template';
     id: string;
@@ -437,21 +440,21 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
   if (pets.length === 0) {
     return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center max-w-xl mx-auto">
-        <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center mx-auto">
+      <div className="earthy-card rounded-3xl p-10 text-center max-w-xl mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] text-[#A95025] dark:text-[#E9B78F] flex items-center justify-center mx-auto">
           <PawPrint className="w-6 h-6" />
         </div>
-        <h2 className="mt-4 font-display text-xl font-bold text-slate-900">
+        <h2 className="mt-4 font-display text-xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
           Add a pet to unlock Smart Care Planner
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-[#876A55] dark:text-[#C5A58C]">
           Every care task, recurring routine, and reminder connects directly to one of your pet
           profiles. Add your first pet to start planning daily routines.
         </p>
         <button
           type="button"
           onClick={onAddPetFirst}
-          className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 cursor-pointer"
+          className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
         >
           <Plus className="w-4 h-4" />
           Add Your First Pet
@@ -463,7 +466,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
   const renderTaskRow = (task: CareTaskItem) => (
     <div
       key={task.id}
-      className="py-3.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAFBF9] transition-colors"
+      className="py-3.5 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5E6D5]/45 dark:hover:bg-[#402B1E]/35 transition-colors"
     >
       <div className="flex items-start gap-3 min-w-0">
         <button
@@ -480,10 +483,10 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           }
           className={`mt-0.5 shrink-0 w-5 h-5 rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
             task.status === 'completed'
-              ? 'bg-emerald-600 border-emerald-600 text-white'
+              ? 'bg-[#788653] dark:bg-[#A1AD75] border-[#788653] dark:border-[#A1AD75] text-white dark:text-[#21150F]'
               : task.isOverdue
-                ? 'border-red-500 hover:bg-red-50'
-                : 'border-slate-300 hover:border-teal-700'
+                ? 'border-red-500 hover:bg-red-50 dark:hover:bg-red-950/30'
+                : 'border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
           }`}
         >
           {task.status === 'completed' && <Check className="w-3.5 h-3.5" />}
@@ -492,17 +495,21 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
         <div className="min-w-0">
           <p
             className={`text-sm font-semibold ${
-              task.status === 'completed' ? 'line-through text-slate-400' : 'text-slate-900'
+              task.status === 'completed'
+                ? 'line-through text-[#876A55] dark:text-[#C5A58C]'
+                : 'text-[#60351F] dark:text-[#FFF1E3]'
             }`}
           >
             {task.title}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-medium text-teal-800">{task.petName}</span>
+          <p className="mt-0.5 text-xs text-[#876A55] dark:text-[#C5A58C] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-semibold text-[#788653] dark:text-[#A1AD75]">
+              {task.petName}
+            </span>
             <span aria-hidden="true">·</span>
             <span>{task.taskType}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono">
+            <span className="font-mono tabular-nums">
               {task.scheduledDate === todayDate ? 'Today' : task.scheduledDate}{' '}
               {task.scheduledTime ? `at ${formatTimeDisplay(task.scheduledTime)}` : ''}
             </span>
@@ -510,11 +517,11 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
             <span
               className={
                 task.isOverdue
-                  ? 'text-red-700 font-semibold'
+                  ? 'text-red-700 dark:text-red-300 font-semibold'
                   : task.priority === 'Urgent'
-                    ? 'text-red-700 font-medium'
+                    ? 'text-red-700 dark:text-red-300 font-semibold'
                     : task.priority === 'High'
-                      ? 'text-amber-700 font-medium'
+                      ? 'text-[#A95025] dark:text-[#E9B78F] font-semibold'
                       : ''
               }
             >
@@ -523,7 +530,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
             {task.scheduleId && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 text-slate-600">
+                <span className="inline-flex items-center gap-1 text-[#A95025] dark:text-[#E9B78F]">
                   <Repeat className="w-3 h-3" /> Recurring
                 </span>
               </>
@@ -531,17 +538,17 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
             {task.reminder?.notificationEnabled && task.reminder.reminderStatus === 'pending' && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 text-teal-700">
+                <span className="inline-flex items-center gap-1 text-[#788653] dark:text-[#A1AD75]">
                   <Bell className="w-3 h-3" /> Reminder set
                 </span>
               </>
             )}
           </p>
           {task.description && (
-            <p className="mt-1 text-xs text-slate-600">{task.description}</p>
+            <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">{task.description}</p>
           )}
           {task.latestCompletion?.notes && task.status === 'completed' && (
-            <p className="mt-1 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200/80 rounded-lg px-2.5 py-1 inline-block">
+            <p className="mt-1.5 text-xs text-[#49542F] dark:text-[#D4DFB4] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/30 dark:border-[#A1AD75]/35 rounded-lg px-2.5 py-1 inline-block">
               Completion note: {task.latestCompletion.notes}
             </p>
           )}
@@ -553,7 +560,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           <button
             type="button"
             onClick={() => setCompletingTask(task)}
-            className="px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-semibold text-[#49542F] dark:text-[#D4DFB4] bg-[#788653]/14 dark:bg-[#A1AD75]/18 border border-[#788653]/35 dark:border-[#A1AD75]/40 rounded-xl hover:bg-[#788653]/22 dark:hover:bg-[#A1AD75]/28 cursor-pointer whitespace-nowrap transition-colors"
           >
             Complete
           </button>
@@ -561,7 +568,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           <button
             type="button"
             onClick={() => handleReopenTask(task)}
-            className="px-2.5 py-1 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer whitespace-nowrap transition-colors"
           >
             Reopen
           </button>
@@ -569,7 +576,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
         <button
           type="button"
           onClick={() => openEditTask(task)}
-          className="p-1.5 text-slate-500 hover:text-teal-800 rounded-md hover:bg-slate-100 cursor-pointer"
+          className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] rounded-lg hover:bg-[#F0DCC8]/65 dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
           aria-label={`Edit ${task.title}`}
         >
           <Pencil className="w-3.5 h-3.5" />
@@ -579,7 +586,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           onClick={() =>
             setDeleteTarget({ kind: 'task', id: task.id, label: task.title })
           }
-          className="p-1.5 text-slate-500 hover:text-red-700 rounded-md hover:bg-red-50 cursor-pointer"
+          className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-red-700 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/35 cursor-pointer transition-colors"
           aria-label={`Delete ${task.title}`}
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -593,13 +600,13 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       {/* Header & Primary CTAs */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-teal-800">
+          <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
             Smart Care Planner · {timezone}
           </p>
-          <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
             Daily Routines &amp; Care Schedules
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             Coordinate feeding, habitat cleaning, exercise, medications, and reminders across every
             companion animal.
           </p>
@@ -609,15 +616,15 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           <button
             type="button"
             onClick={() => openCreateSchedule()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-teal-800 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] earthy-card rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Repeat className="w-4 h-4" />
+            <Repeat className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F]" />
             New Recurring Schedule
           </button>
           <button
             type="button"
             onClick={() => openCreateTask()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-xl hover:bg-teal-800 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
           >
             <Plus className="w-4 h-4" />
             Add Care Task
@@ -626,14 +633,14 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       </div>
 
       {/* Pet Switcher Strip */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-2 overflow-x-auto">
+      <div className="earthy-card rounded-2xl p-3 flex items-center gap-2 overflow-x-auto">
         <button
           type="button"
           onClick={() => setSelectedPetId('all')}
-          className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
             selectedPetId === 'all'
-              ? 'bg-teal-700 text-white border-teal-700'
-              : 'bg-[#FAFBF9] text-slate-700 border-slate-200 hover:border-teal-600'
+              ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] border-[#A95025] dark:border-[#D77A42]'
+              : 'bg-[#F5E6D5]/65 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
           }`}
         >
           All Pets ({pets.length})
@@ -648,15 +655,15 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               onClick={() => setSelectedPetId(pet.id)}
               className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 active
-                  ? 'bg-teal-700 text-white border-teal-700'
-                  : 'bg-[#FAFBF9] text-slate-700 border-slate-200 hover:border-teal-600'
+                  ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] border-[#A95025] dark:border-[#D77A42]'
+                  : 'bg-[#F5E6D5]/65 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
               }`}
             >
               <PetAvatar
                 photoUrl={pet.primaryPhotoUrl}
                 name={pet.name}
                 category={pet.category}
-                className="w-5 h-5 rounded-md border border-slate-200/70 shrink-0"
+                className="w-5 h-5 rounded-md border border-[#E8D3BF]/70 dark:border-[#57402F] shrink-0"
               />
               <span>{pet.name}</span>
               <span className="opacity-75 font-normal">· {pet.species}</span>
@@ -667,31 +674,31 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
       {/* Due In-App Reminder Alert Strip */}
       {dueReminders.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E9B78F] dark:border-[#7B5434] rounded-2xl p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-amber-950">
-              <Bell className="w-4 h-4 text-amber-700 shrink-0" />
-              <h3 className="text-sm font-semibold">
+            <div className="flex items-center gap-2 text-[#60351F] dark:text-[#FFF1E3]">
+              <Bell className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] shrink-0" />
+              <h3 className="text-sm font-semibold tabular-nums">
                 {dueReminders.length} In-App {dueReminders.length === 1 ? 'Reminder' : 'Reminders'} Due
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setActiveSubTab('reminders')}
-              className="text-xs font-semibold text-amber-900 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer whitespace-nowrap"
             >
               Manage All Reminders &rarr;
             </button>
           </div>
-          <div className="divide-y divide-amber-200/70">
+          <div className="divide-y divide-[#E9B78F]/50 dark:divide-[#7B5434]/60">
             {dueReminders.slice(0, 3).map((rem) => (
               <div
                 key={rem.id}
-                className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
                 <div>
-                  <span className="font-semibold text-amber-950">{rem.taskTitle}</span>{' '}
-                  <span className="text-amber-800">
+                  <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">{rem.taskTitle}</span>{' '}
+                  <span className="text-[#7D441E] dark:text-[#F2CBA8] font-mono tabular-nums">
                     ({rem.petName} · {new Date(rem.reminderTime).toLocaleString()})
                   </span>
                 </div>
@@ -702,7 +709,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                       const task = tasks.find((t) => t.id === rem.taskId);
                       if (task) setCompletingTask(task);
                     }}
-                    className="px-2.5 py-1 font-semibold text-emerald-900 bg-white border border-emerald-200 rounded-md hover:bg-emerald-50 cursor-pointer"
+                    className="px-2.5 py-1 font-semibold text-[#49542F] dark:text-[#D4DFB4] bg-[#FFF9F2] dark:bg-[#21150F] border border-[#788653]/40 dark:border-[#A1AD75]/40 rounded-lg hover:bg-[#788653]/10 cursor-pointer whitespace-nowrap"
                   >
                     Complete Task
                   </button>
@@ -715,7 +722,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                         'Reminder dismissed.',
                       )
                     }
-                    className="px-2.5 py-1 font-medium text-amber-900 bg-white/80 border border-amber-300 rounded-md hover:bg-white cursor-pointer"
+                    className="px-2.5 py-1 font-semibold text-[#7D441E] dark:text-[#F2CBA8] bg-[#FFF9F2]/80 dark:bg-[#21150F]/80 border border-[#E9B78F] dark:border-[#7B5434] rounded-lg hover:bg-[#FFF9F2] dark:hover:bg-[#302016] cursor-pointer whitespace-nowrap"
                   >
                     Dismiss
                   </button>
@@ -727,85 +734,102 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       )}
 
       {error && (
-        <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+        <div
+          role="alert"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+        >
           {error}
         </div>
       )}
 
       {feedback && (
-        <div className="flex items-center justify-between gap-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+        <div className="flex items-center justify-between gap-3 text-sm text-[#49542F] dark:text-[#D4DFB4] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/35 dark:border-[#A1AD75]/40 rounded-xl px-4 py-3">
           <span className="inline-flex items-center gap-2">
-            <Check className="w-4 h-4 shrink-0" />
+            <Check className="w-4 h-4 shrink-0 text-[#788653] dark:text-[#A1AD75]" />
             {feedback}
           </span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="Dismiss notification"
-            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+            className="text-[#49542F] dark:text-[#D4DFB4] hover:opacity-75 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Summary Metrics Strip */}
+      {/* Summary Metrics Strip (Bento Stats) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <span className="text-xs text-slate-500 block">Today’s Tasks</span>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+        <div className="earthy-card rounded-2xl p-4">
+          <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C] block">
+            Today’s Tasks
+          </span>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
             {loading ? '—' : `${summary?.todayCompletedCount ?? 0}/${summary?.todayCount ?? 0}`}
           </p>
-          <span className="text-[11px] text-slate-400">completed today</span>
+          <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">completed today</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <span className="text-xs text-slate-500 block">Overdue</span>
+        <div className="earthy-card rounded-2xl p-4">
+          <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C] block">
+            Overdue
+          </span>
           <p
             className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-              (summary?.overdueCount ?? 0) > 0 ? 'text-red-700' : 'text-slate-900'
+              (summary?.overdueCount ?? 0) > 0
+                ? 'text-red-700 dark:text-red-300'
+                : 'text-[#60351F] dark:text-[#FFF1E3]'
             }`}
           >
             {loading ? '—' : summary?.overdueCount ?? 0}
           </p>
-          <span className="text-[11px] text-slate-400">require attention</span>
+          <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">require attention</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <span className="text-xs text-slate-500 block">Upcoming</span>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+        <div className="earthy-card rounded-2xl p-4">
+          <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C] block">
+            Upcoming
+          </span>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
             {loading ? '—' : summary?.upcomingCount ?? 0}
           </p>
-          <span className="text-[11px] text-slate-400">scheduled ahead</span>
+          <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">scheduled ahead</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <span className="text-xs text-slate-500 block">Weekly Progress</span>
-          <p className="mt-1 font-mono text-2xl font-bold text-teal-800 tabular-nums">
+        <div className="earthy-card rounded-2xl p-4">
+          <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C] block">
+            Weekly Progress
+          </span>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#788653] dark:text-[#A1AD75] tabular-nums">
             {loading ? '—' : `${weeklyStats.done}/${weeklyStats.total}`}
           </p>
-          <span className="text-[11px] text-slate-400">7-day window</span>
+          <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">7-day window</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <span className="text-xs text-slate-500 block">Monthly Progress</span>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+        <div className="earthy-card rounded-2xl p-4">
+          <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C] block">
+            Monthly Progress
+          </span>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
             {loading ? '—' : `${monthlyStats.done}/${monthlyStats.total}`}
           </p>
-          <span className="text-[11px] text-slate-400">this month</span>
+          <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">this month</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <span className="text-xs text-slate-500 block">Active Routines</span>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+        <div className="earthy-card rounded-2xl p-4">
+          <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C] block">
+            Active Routines
+          </span>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
             {loading ? '—' : summary?.activeSchedulesCount ?? 0}
           </p>
-          <span className="text-[11px] text-slate-400">recurring schedules</span>
+          <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">recurring schedules</span>
         </div>
       </div>
 
       {/* Sub-Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#E8D3BF] dark:border-[#57402F]">
         {(
           [
             { id: 'overview', label: 'Today & Queues', icon: CheckCircle2 },
@@ -830,10 +854,10 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               key={tab.id}
               type="button"
               onClick={() => setActiveSubTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 active
-                  ? 'border-teal-700 text-teal-800 bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
+                  ? 'border-[#A95025] dark:border-[#D77A42] text-[#A95025] dark:text-[#FFF1E3] bg-[#FFF9F2] dark:bg-[#302016]'
+                  : 'border-transparent text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -847,7 +871,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       {activeSubTab === 'overview' && (
         <div className="space-y-6">
           {/* Queue Filter Strip */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl w-fit">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F0DCC8]/75 dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl w-fit">
             {(
               [
                 { id: 'all', label: 'All Queues' },
@@ -862,10 +886,10 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 key={btn.id}
                 type="button"
                 onClick={() => setQueueFilter(btn.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                   queueFilter === btn.id
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-xs'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
                 {btn.label}
@@ -874,16 +898,18 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           </div>
 
           {loading ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
+            <div className="earthy-card rounded-2xl p-8 text-center text-sm font-mono text-[#876A55] dark:text-[#C5A58C]">
               Syncing care schedule and tasks...
             </div>
           ) : tasks.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center max-w-xl mx-auto">
-              <Layers className="w-8 h-8 text-teal-700 mx-auto" />
-              <h3 className="mt-3 font-display text-lg font-bold text-slate-900">
+            <div className="earthy-card rounded-3xl p-10 text-center max-w-xl mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] text-[#A95025] dark:text-[#E9B78F] flex items-center justify-center mx-auto">
+                <Layers className="w-6 h-6" />
+              </div>
+              <h3 className="mt-3 font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
                 No care tasks scheduled yet
               </h3>
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-[#876A55] dark:text-[#C5A58C]">
                 Create a one-off care task, activate a recurring routine, or start quickly with
                 species-tailored suggestions in Species Templates.
               </p>
@@ -891,7 +917,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 <button
                   type="button"
                   onClick={() => openCreateTask()}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Create First Task
@@ -899,9 +925,9 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 <button
                   type="button"
                   onClick={() => setActiveSubTab('templates')}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
                   Browse Species Templates
                 </button>
               </div>
@@ -910,16 +936,16 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
             <div className="space-y-5">
               {/* Overdue Section */}
               {(queueFilter === 'all' || queueFilter === 'overdue') && overdueTasks.length > 0 && (
-                <section className="bg-white border border-red-200 rounded-2xl overflow-hidden">
-                  <div className="px-5 py-3.5 bg-red-50/70 border-b border-red-200 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-red-900">
-                      <AlertCircle className="w-4 h-4 text-red-600" />
-                      <h3 className="font-display text-sm font-bold">
+                <section className="earthy-card rounded-2xl overflow-hidden border-red-300 dark:border-red-900/60">
+                  <div className="px-5 py-3.5 bg-red-50/75 dark:bg-red-950/35 border-b border-red-200 dark:border-red-900/60 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-red-900 dark:text-red-200">
+                      <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
+                      <h3 className="font-display text-sm font-bold tabular-nums">
                         Overdue Tasks ({overdueTasks.length})
                       </h3>
                     </div>
                   </div>
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                     {overdueTasks.map(renderTaskRow)}
                   </div>
                 </section>
@@ -927,31 +953,31 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
               {/* Today's Tasks */}
               {(queueFilter === 'all' || queueFilter === 'today') && (
-                <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-slate-900">
-                      <Clock className="w-4 h-4 text-teal-700" />
-                      <h3 className="font-display text-sm font-bold">
+                <section className="earthy-card rounded-2xl overflow-hidden">
+                  <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-[#60351F] dark:text-[#FFF1E3]">
+                      <Clock className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F]" />
+                      <h3 className="font-display text-sm font-bold tabular-nums">
                         Today’s Tasks ({todayTasks.length})
                       </h3>
-                      <span className="text-xs text-slate-500 hidden sm:inline">
+                      <span className="text-xs text-[#876A55] dark:text-[#C5A58C] hidden sm:inline">
                         · {formatReadableDate(todayDate)}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => openCreateTask(todayDate)}
-                      className="text-xs font-semibold text-teal-800 hover:text-teal-900 inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Today
                     </button>
                   </div>
                   {todayTasks.length === 0 ? (
-                    <p className="p-5 text-sm text-slate-500">
+                    <p className="p-5 text-sm text-[#876A55] dark:text-[#C5A58C]">
                       No tasks scheduled specifically for today.
                     </p>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                       {todayTasks.map(renderTaskRow)}
                     </div>
                   )}
@@ -960,19 +986,19 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
               {/* Upcoming Tasks */}
               {(queueFilter === 'all' || queueFilter === 'upcoming') && (
-                <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200 flex items-center justify-between">
-                    <h3 className="font-display text-sm font-bold text-slate-900">
+                <section className="earthy-card rounded-2xl overflow-hidden">
+                  <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between">
+                    <h3 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                       Upcoming Tasks ({upcomingTasks.length})
                     </h3>
-                    <span className="text-xs text-slate-500">Next 45 days</span>
+                    <span className="text-xs text-[#876A55] dark:text-[#C5A58C]">Next 45 days</span>
                   </div>
                   {upcomingTasks.length === 0 ? (
-                    <p className="p-5 text-sm text-slate-500">
+                    <p className="p-5 text-sm text-[#876A55] dark:text-[#C5A58C]">
                       No upcoming tasks scheduled after today.
                     </p>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                       {upcomingTasks.slice(0, queueFilter === 'upcoming' ? 50 : 10).map(renderTaskRow)}
                     </div>
                   )}
@@ -981,16 +1007,18 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
               {/* Pending Queue */}
               {queueFilter === 'pending' && (
-                <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200">
-                    <h3 className="font-display text-sm font-bold text-slate-900">
+                <section className="earthy-card rounded-2xl overflow-hidden">
+                  <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F]">
+                    <h3 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                       All Pending Tasks ({pendingTasks.length})
                     </h3>
                   </div>
                   {pendingTasks.length === 0 ? (
-                    <p className="p-5 text-sm text-slate-500">All caught up! No pending tasks.</p>
+                    <p className="p-5 text-sm text-[#876A55] dark:text-[#C5A58C]">
+                      All caught up! No pending tasks.
+                    </p>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                       {pendingTasks.map(renderTaskRow)}
                     </div>
                   )}
@@ -1000,20 +1028,20 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               {/* Completed Tasks */}
               {(queueFilter === 'all' || queueFilter === 'completed') &&
                 completedTasks.length > 0 && (
-                  <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-                    <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200 flex items-center justify-between">
-                      <h3 className="font-display text-sm font-bold text-slate-900">
+                  <section className="earthy-card rounded-2xl overflow-hidden">
+                    <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between">
+                      <h3 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                         Completed Tasks ({completedTasks.length})
                       </h3>
                       <button
                         type="button"
                         onClick={() => setActiveSubTab('history')}
-                        className="text-xs font-semibold text-teal-800 hover:text-teal-900 cursor-pointer"
+                        className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline cursor-pointer whitespace-nowrap"
                       >
                         Full History &rarr;
                       </button>
                     </div>
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                       {completedTasks
                         .slice(0, queueFilter === 'completed' ? 50 : 6)
                         .map(renderTaskRow)}
@@ -1046,10 +1074,10 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg font-bold text-slate-900">
+              <h3 className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                 Pet-Wise Recurring Schedules ({schedules.length})
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                 Recurring rules generate upcoming calendar instances automatically without
                 duplicating existing entries.
               </p>
@@ -1057,7 +1085,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
             <button
               type="button"
               onClick={() => openCreateSchedule()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 self-start sm:self-auto cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               New Schedule
@@ -1065,8 +1093,8 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           </div>
 
           {schedules.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
-              <p className="text-sm text-slate-600">
+            <div className="earthy-card rounded-2xl p-8 text-center">
+              <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
                 No recurring care schedules created yet. Add daily meals, weekly aquarium changes,
                 or custom-interval routines.
               </p>
@@ -1076,21 +1104,23 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               {schedules.map((sched) => (
                 <div
                   key={sched.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                  className="earthy-card rounded-2xl p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-medium text-teal-800">
+                        <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
                           {sched.petName} · {sched.taskType}
                         </p>
-                        <h4 className="mt-0.5 font-display text-base font-bold text-slate-900">
+                        <h4 className="mt-0.5 font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
                           {sched.title}
                         </h4>
                       </div>
                       <span
-                        className={`text-xs font-semibold ${
-                          sched.isActive ? 'text-emerald-700' : 'text-slate-500'
+                        className={`text-xs font-semibold shrink-0 ${
+                          sched.isActive
+                            ? 'text-[#788653] dark:text-[#A1AD75]'
+                            : 'text-[#876A55] dark:text-[#C5A58C]'
                         }`}
                       >
                         {sched.isActive ? 'Active' : 'Paused'}
@@ -1098,33 +1128,40 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                     </div>
 
                     {sched.description && (
-                      <p className="mt-2 text-xs text-slate-600">{sched.description}</p>
+                      <p className="mt-2 text-xs text-[#876A55] dark:text-[#C5A58C]">
+                        {sched.description}
+                      </p>
                     )}
 
-                    <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+                    <div className="mt-3 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F] text-xs text-[#876A55] dark:text-[#C5A58C] space-y-1">
                       <p>
                         Pattern:{' '}
-                        <strong className="text-slate-800">{formatRepeatSummary(sched)}</strong> ·{' '}
-                        {formatTimeDisplay(sched.scheduledTime)} ({sched.timezone})
+                        <strong className="text-[#60351F] dark:text-[#FFF1E3]">
+                          {formatRepeatSummary(sched)}
+                        </strong>{' '}
+                        ·{' '}
+                        <span className="font-mono tabular-nums">
+                          {formatTimeDisplay(sched.scheduledTime)} ({sched.timezone})
+                        </span>
                       </p>
-                      <p>
+                      <p className="font-mono tabular-nums">
                         Dates: {sched.startDate}
                         {sched.endDate ? ` to ${sched.endDate}` : ' (Ongoing)'} · {sched.priority}{' '}
                         priority
                       </p>
                       {sched.reminderEnabled && (
-                        <p className="text-teal-800">
+                        <p className="text-[#A95025] dark:text-[#E9B78F] font-medium">
                           In-app reminder enabled ({sched.reminderMinutesBefore} min before)
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F]">
                     <button
                       type="button"
                       onClick={() => handleToggleScheduleActive(sched)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-[#FAFBF9] hover:bg-slate-100 text-slate-700 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/65 dark:bg-[#21150F] hover:border-[#A95025] dark:hover:border-[#D77A42] text-[#60351F] dark:text-[#FFF1E3] cursor-pointer transition-colors"
                     >
                       {sched.isActive ? (
                         <>
@@ -1132,7 +1169,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                         </>
                       ) : (
                         <>
-                          <Play className="w-3.5 h-3.5 text-emerald-700" /> Resume
+                          <Play className="w-3.5 h-3.5 text-[#788653] dark:text-[#A1AD75]" /> Resume
                         </>
                       )}
                     </button>
@@ -1141,7 +1178,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                       <button
                         type="button"
                         onClick={() => openEditSchedule(sched)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-teal-800 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" /> Edit
                       </button>
@@ -1154,7 +1191,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                             label: sched.title,
                           })
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:text-red-800 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 hover:underline cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Delete
                       </button>
@@ -1170,12 +1207,12 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       {/* TAB 4: SPECIES-SPECIFIC CONFIGURABLE TEMPLATES */}
       {activeSubTab === 'templates' && (
         <div className="space-y-5">
-          <div className="bg-[#FAFBF9] border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="earthy-surface-secondary rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">
+              <h3 className="font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
                 Configurable Species Care Templates
               </h3>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
                 Suggestions are customizable starting points—not fixed medical prescriptions.
                 Always tailor feeding portions, medications, and schedules to your veterinarian’s
                 guidance.
@@ -1190,7 +1227,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 }
                 setShowTemplateCreator((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shrink-0 cursor-pointer whitespace-nowrap transition-colors"
             >
               {showTemplateCreator ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               {showTemplateCreator ? 'Cancel' : 'Create Custom Template'}
@@ -1200,21 +1237,21 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           {showTemplateCreator && (
             <form
               onSubmit={handleCreateTemplate}
-              className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+              className="earthy-card rounded-2xl p-5 space-y-4"
             >
-              <h4 className="font-display text-sm font-bold text-slate-900">
+              <h4 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3]">
                 New Custom Care Template
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="tpl-cat" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="tpl-cat" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Animal Category
                   </label>
                   <select
                     id="tpl-cat"
                     value={tplCategory}
                     onChange={(e) => setTplCategory(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                    className={FIELD_INPUT}
                   >
                     {ANIMAL_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -1225,7 +1262,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 </div>
 
                 <div>
-                  <label htmlFor="tpl-species" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="tpl-species" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Species Name
                   </label>
                   <input
@@ -1235,19 +1272,19 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                     value={tplSpeciesName}
                     onChange={(e) => setTplSpeciesName(e.target.value)}
                     placeholder="e.g. Sun Conure, Axolotl"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                    className={FIELD_INPUT}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="tpl-type" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="tpl-type" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Care Category
                   </label>
                   <select
                     id="tpl-type"
                     value={tplTaskType}
                     onChange={(e) => setTplTaskType(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                    className={FIELD_INPUT}
                   >
                     {CARE_TASK_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -1260,7 +1297,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label htmlFor="tpl-title" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="tpl-title" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Template Title *
                   </label>
                   <input
@@ -1270,20 +1307,20 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                     value={tplTitle}
                     onChange={(e) => setTplTitle(e.target.value)}
                     placeholder="e.g. Chiller Temperature & Ammonia Check"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                    className={FIELD_INPUT}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label htmlFor="tpl-prio" className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="tpl-prio" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                       Priority
                     </label>
                     <select
                       id="tpl-prio"
                       value={tplPriority}
                       onChange={(e) => setTplPriority(e.target.value as CarePriority)}
-                      className="w-full px-2.5 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                      className={FIELD_INPUT}
                     >
                       {CARE_PRIORITIES.map((p) => (
                         <option key={p} value={p}>
@@ -1293,7 +1330,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="tpl-freq" className="block text-xs font-medium text-slate-700 mb-1">
+                    <label htmlFor="tpl-freq" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                       Frequency
                     </label>
                     <select
@@ -1302,7 +1339,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                       onChange={(e) =>
                         setTplFrequency(e.target.value as 'daily' | 'weekly' | 'monthly' | '')
                       }
-                      className="w-full px-2.5 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                      className={FIELD_INPUT}
                     >
                       <option value="">One-time</option>
                       <option value="daily">Daily</option>
@@ -1314,7 +1351,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               </div>
 
               <div>
-                <label htmlFor="tpl-desc" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="tpl-desc" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Description / Care Notes
                 </label>
                 <input
@@ -1323,7 +1360,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                   value={tplDescription}
                   onChange={(e) => setTplDescription(e.target.value)}
                   placeholder="Optional instructions or checklist details"
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                  className={FIELD_INPUT}
                 />
               </div>
 
@@ -1331,7 +1368,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 <button
                   type="submit"
                   disabled={savingTemplate}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 cursor-pointer transition-colors"
                 >
                   {savingTemplate ? 'Saving...' : 'Save Custom Template'}
                 </button>
@@ -1345,7 +1382,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               aria-label="Filter templates by species category"
               value={templateFilterCategory}
               onChange={(e) => setTemplateFilterCategory(e.target.value)}
-              className="px-3.5 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className="px-3.5 py-2 text-xs font-semibold bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
             >
               <option value="auto">
                 {selectedPet
@@ -1365,11 +1402,11 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
             {visibleTemplates.map((tpl) => (
               <div
                 key={tpl.id}
-                className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                className="earthy-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#A95025]/60 dark:hover:border-[#D77A42]/60 transition-colors"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium text-teal-800">
+                    <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
                       {tpl.speciesCategory} · {tpl.taskType}
                     </p>
                     {tpl.isCustom && (
@@ -1383,31 +1420,31 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                           })
                         }
                         aria-label={`Delete custom template ${tpl.title}`}
-                        className="text-slate-400 hover:text-red-700 cursor-pointer"
+                        className="text-[#876A55] dark:text-[#C5A58C] hover:text-red-700 dark:hover:text-red-400 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
-                  <h4 className="mt-1 font-display text-base font-bold text-slate-900">
+                  <h4 className="mt-1 font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3]">
                     {tpl.title}
                   </h4>
                   {tpl.description && (
-                    <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                    <p className="mt-1.5 text-xs text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                       {tpl.description}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-500">
+                <div className="pt-3 border-t border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                     {tpl.suggestedFrequency ? `Suggested: ${tpl.suggestedFrequency}` : 'Flexible'} ·{' '}
                     {tpl.defaultPriority}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleUseTemplate(tpl)}
-                    className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-teal-50 hover:border-teal-600 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer whitespace-nowrap transition-colors"
                   >
                     Use &amp; Customize
                   </button>
@@ -1421,7 +1458,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
       {/* TAB 5: REMINDERS MANAGEMENT */}
       {activeSubTab === 'reminders' && (
         <div className="space-y-6">
-          <div className="bg-[#FAFBF9] border border-slate-200 rounded-2xl p-4 text-xs text-slate-600">
+          <div className="earthy-surface-secondary rounded-2xl p-4 text-xs text-[#876A55] dark:text-[#C5A58C]">
             In-app reminders track upcoming and overdue care tasks directly in your Smart Care
             Planner. Reminder preferences (`in_app`, `push`, `email` channel support) are persisted
             to your account to support future push and email delivery without blocking current
@@ -1429,24 +1466,28 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           </div>
 
           {/* Overdue / Due Reminders */}
-          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-slate-900">
+          <section className="earthy-card rounded-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-between">
+              <h3 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                 Due &amp; Overdue Reminders ({dueReminders.length})
               </h3>
             </div>
             {dueReminders.length === 0 ? (
-              <p className="p-5 text-sm text-slate-500">No overdue reminders right now.</p>
+              <p className="p-5 text-sm text-[#876A55] dark:text-[#C5A58C]">
+                No overdue reminders right now.
+              </p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                 {dueReminders.map((rem) => (
                   <div
                     key={rem.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-red-900">{rem.taskTitle}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-red-800 dark:text-red-300">
+                        {rem.taskTitle}
+                      </p>
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
                         {rem.petName} · Due at {new Date(rem.reminderTime).toLocaleString()}
                       </p>
                     </div>
@@ -1461,7 +1502,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                             `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
                           );
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
                       >
                         Reschedule
                       </button>
@@ -1474,7 +1515,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                             'Reminder dismissed.',
                           )
                         }
-                        className="px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-[#7D441E] dark:text-[#F2CBA8] bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E9B78F] dark:border-[#7B5434] rounded-xl hover:opacity-90 cursor-pointer"
                       >
                         Dismiss
                       </button>
@@ -1486,27 +1527,29 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           </section>
 
           {/* Upcoming Reminders */}
-          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200">
-              <h3 className="font-display text-sm font-bold text-slate-900">
+          <section className="earthy-card rounded-2xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F]">
+              <h3 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                 Upcoming Reminders ({upcomingReminders.length})
               </h3>
             </div>
             {upcomingReminders.length === 0 ? (
-              <p className="p-5 text-sm text-slate-500">
+              <p className="p-5 text-sm text-[#876A55] dark:text-[#C5A58C]">
                 No upcoming reminders enabled. Toggle Enable Reminder when creating or editing a
                 task or recurring schedule.
               </p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                 {upcomingReminders.map((rem) => (
                   <div
                     key={rem.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">{rem.taskTitle}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                        {rem.taskTitle}
+                      </p>
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
                         {rem.petName} · Scheduled reminder:{' '}
                         {new Date(rem.reminderTime).toLocaleString()}
                       </p>
@@ -1522,7 +1565,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                             `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
                           );
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
                       >
                         Edit Time
                       </button>
@@ -1535,7 +1578,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                             'Reminder disabled.',
                           )
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
                       >
                         <BellOff className="w-3.5 h-3.5" /> Disable
                       </button>
@@ -1549,24 +1592,26 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           {/* Disabled / Dismissed Reminders */}
           {reminders.filter((r) => !r.notificationEnabled || r.reminderStatus === 'dismissed')
             .length > 0 && (
-            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#FAFBF9] border-b border-slate-200">
-                <h3 className="font-display text-sm font-bold text-slate-900">
+            <section className="earthy-card rounded-2xl overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F]">
+                <h3 className="font-display text-sm font-bold text-[#60351F] dark:text-[#FFF1E3]">
                   Dismissed &amp; Disabled Reminders
                 </h3>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
                 {reminders
                   .filter((r) => !r.notificationEnabled || r.reminderStatus === 'dismissed')
                   .slice(0, 10)
                   .map((rem) => (
                     <div
                       key={rem.id}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                     >
                       <div>
-                        <p className="font-semibold text-slate-800">{rem.taskTitle}</p>
-                        <p className="text-slate-500">
+                        <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                          {rem.taskTitle}
+                        </p>
+                        <p className="text-[#876A55] dark:text-[#C5A58C]">
                           {rem.petName} · Status: {rem.reminderStatus}
                         </p>
                       </div>
@@ -1579,7 +1624,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                             'Reminder re-enabled.',
                           )
                         }
-                        className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-[#FAFBF9] border border-slate-200 rounded-lg hover:bg-teal-50 self-start sm:self-auto cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] self-start sm:self-auto cursor-pointer"
                       >
                         Re-enable Reminder
                       </button>
@@ -1593,42 +1638,44 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
 
       {/* TAB 6: TASK COMPLETION HISTORY */}
       {activeSubTab === 'history' && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 bg-[#FAFBF9] border-b border-slate-200">
-            <h3 className="font-display text-base font-bold text-slate-900">
+        <div className="earthy-card rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 bg-[#F0DCC8]/50 dark:bg-[#21150F]/70 border-b border-[#E8D3BF] dark:border-[#57402F]">
+            <h3 className="font-display text-base font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
               Completed Care Task History ({completions.length})
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
               Audit trail of completed care activities and owner care notes.
             </p>
           </div>
 
           {completions.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500">
+            <p className="p-6 text-sm text-[#876A55] dark:text-[#C5A58C]">
               No completed tasks logged yet. Mark a care task as completed to record history and
               observations.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#E8D3BF]/70 dark:divide-[#57402F]/80">
               {completions.map((comp) => (
                 <div
                   key={comp.id}
                   className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {comp.taskTitle ?? 'Care Task'}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
                       {comp.petName} · {comp.taskType} · Completed{' '}
                       {new Date(comp.completedAt).toLocaleString()}
                     </p>
                     {comp.notes ? (
-                      <p className="mt-2 text-xs text-slate-700 bg-[#FAFBF9] border border-slate-200/80 rounded-lg px-3 py-2">
+                      <p className="mt-2 text-xs text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl px-3 py-2">
                         {comp.notes}
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs text-slate-400 italic">No completion notes logged.</p>
+                      <p className="mt-1 text-xs text-[#876A55]/80 dark:text-[#C5A58C]/75 italic">
+                        No completion notes logged.
+                      </p>
                     )}
                   </div>
 
@@ -1638,7 +1685,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                       setEditingCompletion(comp);
                       setEditCompletionText(comp.notes ?? '');
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 hover:text-teal-900 shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] hover:underline shrink-0 cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     {comp.notes ? 'Edit Note' : 'Add Note'}
@@ -1675,23 +1722,23 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           role="dialog"
           aria-modal="true"
           aria-labelledby="complete-task-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#21150F]/65 backdrop-blur-sm"
         >
           <form
             onSubmit={handleConfirmCompletion}
-            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4"
+            className="earthy-card rounded-3xl max-w-md w-full p-6 space-y-4"
           >
             <div>
-              <h3 id="complete-task-title" className="font-display text-lg font-bold text-slate-900">
+              <h3 id="complete-task-title" className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
                 Complete "{completingTask.title}"
               </h3>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
                 {completingTask.petName} · {completingTask.taskType}
               </p>
             </div>
 
             <div>
-              <label htmlFor="comp-notes" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="comp-notes" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
                 Care Notes / Observations (optional)
               </label>
               <textarea
@@ -1700,7 +1747,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 value={completionNotes}
                 onChange={(e) => setCompletionNotes(e.target.value)}
                 placeholder="e.g. Ate full meal, water pH 7.2, energetic during walk..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+                className={FIELD_INPUT}
               />
             </div>
 
@@ -1712,14 +1759,14 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                   setCompletingTask(null);
                   setCompletionNotes('');
                 }}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingCompletion}
-                className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#788653] hover:bg-[#667344] dark:bg-[#A1AD75] dark:hover:bg-[#B2BE87] dark:text-[#21150F] rounded-xl disabled:opacity-60 cursor-pointer transition-colors"
               >
                 {savingCompletion ? 'Saving...' : 'Mark Completed'}
               </button>
@@ -1734,13 +1781,13 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-note-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#21150F]/65 backdrop-blur-sm"
         >
           <form
             onSubmit={handleSaveCompletionNoteEdit}
-            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4"
+            className="earthy-card rounded-3xl max-w-md w-full p-6 space-y-4"
           >
-            <h3 id="edit-note-title" className="font-display text-lg font-bold text-slate-900">
+            <h3 id="edit-note-title" className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
               Update Completion Note
             </h3>
             <textarea
@@ -1748,19 +1795,19 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               value={editCompletionText}
               onChange={(e) => setEditCompletionText(e.target.value)}
               placeholder="Add observations about how this care task went..."
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:border-teal-700"
+              className={FIELD_INPUT}
             />
             <div className="flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setEditingCompletion(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 Save Note
               </button>
@@ -1775,21 +1822,21 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-rem-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#21150F]/65 backdrop-blur-sm"
         >
           <form
             onSubmit={handleSaveReminderEdit}
-            className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4"
+            className="earthy-card rounded-3xl max-w-md w-full p-6 space-y-4"
           >
-            <h3 id="edit-rem-title" className="font-display text-lg font-bold text-slate-900">
+            <h3 id="edit-rem-title" className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
               Reschedule Reminder
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
               {editingReminder.taskTitle} ({editingReminder.petName})
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="edit-rem-date" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="edit-rem-date" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Date
                 </label>
                 <input
@@ -1798,11 +1845,11 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                   required
                   value={editReminderDate}
                   onChange={(e) => setEditReminderDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                  className={`${FIELD_INPUT} font-mono tabular-nums`}
                 />
               </div>
               <div>
-                <label htmlFor="edit-rem-time" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="edit-rem-time" className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Time
                 </label>
                 <input
@@ -1811,7 +1858,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                   required
                   value={editReminderTime}
                   onChange={(e) => setEditReminderTime(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg"
+                  className={`${FIELD_INPUT} font-mono tabular-nums`}
                 />
               </div>
             </div>
@@ -1819,13 +1866,13 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
               <button
                 type="button"
                 onClick={() => setEditingReminder(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 Save Reminder
               </button>
@@ -1840,16 +1887,16 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-care-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#21150F]/65 backdrop-blur-sm"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4">
+          <div className="earthy-card rounded-3xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <ShieldAlert className="w-6 h-6 text-red-600 shrink-0 mt-0.5" />
+              <ShieldAlert className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <div>
-                <h3 id="delete-care-title" className="font-display text-lg font-bold text-slate-900">
+                <h3 id="delete-care-title" className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
                   Delete "{deleteTarget.label}"?
                 </h3>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
                   {deleteTarget.kind === 'schedule'
                     ? 'This removes the recurring schedule and any pending future tasks generated by it. Completed task history is preserved.'
                     : 'This permanently deletes the selected item.'}
@@ -1862,7 +1909,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 type="button"
                 disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer"
               >
                 Cancel
               </button>
@@ -1870,7 +1917,7 @@ export function CarePlannerSection({ pets, onAddPetFirst }: CarePlannerSectionPr
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl disabled:opacity-60 cursor-pointer transition-colors"
               >
                 {deleting ? 'Deleting...' : 'Delete'}
               </button>

@@ -55,12 +55,12 @@ const REMINDER_OFFSETS = [
 ];
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/55 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55]/75 dark:placeholder-[#C5A58C]/70 border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
 
 const NESTED_INPUT_CLASS =
-  'w-full px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
 
-const LABEL_CLASS = 'block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1.5';
+const LABEL_CLASS = 'block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5';
 
 export function CareTaskFormModal({
   pets,
@@ -292,12 +292,12 @@ export function CareTaskFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="care-form-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#11101D]/65 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#21150F]/65 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="universe-surface rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white dark:bg-[#201C35] border-b border-[#DDD6FE] dark:border-[#30294B] px-6 py-4 flex items-center justify-between gap-4 z-10">
+      <div className="earthy-card rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="sticky top-0 bg-[#FFF9F2] dark:bg-[#302016] border-b border-[#E8D3BF] dark:border-[#57402F] px-6 py-4 flex items-center justify-between gap-4 z-10">
           <div>
-            <h3 id="care-form-title" className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
+            <h3 id="care-form-title" className="font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
               {editingTask
                 ? 'Edit Care Task'
                 : editingSchedule
@@ -306,7 +306,7 @@ export function CareTaskFormModal({
                     ? 'Create Recurring Care Schedule'
                     : 'Create Care Task'}
             </h3>
-            <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
               {selectedPet
                 ? `${selectedPet.name} (${selectedPet.category} · ${selectedPet.species})`
                 : 'Assign task to one of your pets'}
@@ -316,7 +316,7 @@ export function CareTaskFormModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF] rounded-lg hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+            className="p-2 text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] rounded-xl hover:bg-[#F0DCC8]/65 dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -324,14 +324,14 @@ export function CareTaskFormModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {!isEditing && (
-            <div className="grid grid-cols-2 gap-2 p-1 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-[#F0DCC8]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl">
               <button
                 type="button"
                 onClick={() => setEntryKind('task')}
-                className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   entryKind === 'task'
-                    ? 'bg-[#7151D9] text-white shadow-sm'
-                    : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-xs'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
@@ -340,10 +340,10 @@ export function CareTaskFormModal({
               <button
                 type="button"
                 onClick={() => setEntryKind('schedule')}
-                className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   entryKind === 'schedule'
-                    ? 'bg-[#7151D9] text-white shadow-sm'
-                    : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-xs'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
                 <Repeat className="w-3.5 h-3.5" />
@@ -474,7 +474,7 @@ export function CareTaskFormModal({
                 type="time"
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}
-                className={`${INPUT_CLASS} font-mono`}
+                className={`${INPUT_CLASS} font-mono tabular-nums`}
               />
             </div>
 
@@ -508,11 +508,11 @@ export function CareTaskFormModal({
                 required
                 value={scheduledDate}
                 onChange={(e) => setScheduledDate(e.target.value)}
-                className={`w-full sm:w-64 px-3.5 py-2.5 text-sm font-mono bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]`}
+                className="w-full sm:w-64 px-3.5 py-2.5 text-sm font-mono tabular-nums bg-[#F5E6D5]/55 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
               />
             </div>
           ) : (
-            <div className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-4">
+            <div className="p-4 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label htmlFor="sched-freq" className={LABEL_CLASS}>
@@ -542,7 +542,7 @@ export function CareTaskFormModal({
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className={`${NESTED_INPUT_CLASS} font-mono`}
+                    className={`${NESTED_INPUT_CLASS} font-mono tabular-nums`}
                   />
                 </div>
 
@@ -556,7 +556,7 @@ export function CareTaskFormModal({
                     value={endDate}
                     min={startDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className={`${NESTED_INPUT_CLASS} font-mono`}
+                    className={`${NESTED_INPUT_CLASS} font-mono tabular-nums`}
                   />
                 </div>
               </div>
@@ -573,14 +573,14 @@ export function CareTaskFormModal({
                     max={365}
                     value={intervalDays}
                     onChange={(e) => setIntervalDays(e.target.value)}
-                    className="w-36 px-3 py-2 text-sm font-mono bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
+                    className="w-36 px-3 py-2 text-sm font-mono tabular-nums bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                   />
                 </div>
               )}
 
               {(repeatFrequency === 'weekdays' || repeatFrequency === 'weekly') && (
                 <div>
-                  <span className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-2">
+                  <span className="block text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-2">
                     Select Weekdays
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -591,10 +591,10 @@ export function CareTaskFormModal({
                           key={day.value}
                           type="button"
                           onClick={() => toggleWeekday(day.value)}
-                          className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                          className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                              : 'bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                              ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] border-[#A95025] dark:border-[#D77A42]'
+                              : 'bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                           }`}
                         >
                           {day.label}
@@ -617,7 +617,7 @@ export function CareTaskFormModal({
                     max={31}
                     value={dayOfMonth}
                     onChange={(e) => setDayOfMonth(e.target.value)}
-                    className="w-32 px-3 py-2 text-sm font-mono bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
+                    className="w-32 px-3 py-2 text-sm font-mono tabular-nums bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                   />
                 </div>
               )}
@@ -625,39 +625,41 @@ export function CareTaskFormModal({
           )}
 
           {/* Reminder Configuration */}
-          <div className="p-4 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl space-y-3">
+          <div className="p-4 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
+              <div className="flex items-center gap-2.5">
+                <Bell className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] shrink-0" />
                 <div>
-                  <p className="text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF]">In-App Reminder</p>
-                  <p className="text-[11px] text-[#77718B] dark:text-[#AAA5C1]">
+                  <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                    In-App Reminder
+                  </p>
+                  <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                     Surface upcoming and overdue alerts inside your Smart Care Planner.
                   </p>
                 </div>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] cursor-pointer shrink-0">
                 <input
                   type="checkbox"
                   checked={reminderEnabled}
                   onChange={(e) => setReminderEnabled(e.target.checked)}
-                  className="w-4 h-4 accent-[#7151D9] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#A95025] dark:accent-[#D77A42] rounded cursor-pointer"
                 />
                 Enable Reminder
               </label>
             </div>
 
             {reminderEnabled && (
-              <div className="pt-2 border-t border-[#DDD6FE]/70 dark:border-[#30294B] space-y-3">
+              <div className="pt-2.5 border-t border-[#E8D3BF]/75 dark:border-[#57402F] space-y-3">
                 {entryKind === 'task' && (
-                  <div className="flex flex-wrap gap-3 text-xs text-[#29243D] dark:text-[#F6F3FF]">
+                  <div className="flex flex-wrap gap-4 text-xs text-[#60351F] dark:text-[#FFF1E3]">
                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                       <input
                         type="radio"
                         name="reminder-mode"
                         checked={reminderMode === 'offset'}
                         onChange={() => setReminderMode('offset')}
-                        className="accent-[#7151D9]"
+                        className="accent-[#A95025] dark:accent-[#D77A42]"
                       />
                       Relative to task time
                     </label>
@@ -667,7 +669,7 @@ export function CareTaskFormModal({
                         name="reminder-mode"
                         checked={reminderMode === 'custom'}
                         onChange={() => setReminderMode('custom')}
-                        className="accent-[#7151D9]"
+                        className="accent-[#A95025] dark:accent-[#D77A42]"
                       />
                       Custom date &amp; time
                     </label>
@@ -676,14 +678,14 @@ export function CareTaskFormModal({
 
                 {entryKind === 'schedule' || reminderMode === 'offset' ? (
                   <div>
-                    <label htmlFor="rem-offset" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                    <label htmlFor="rem-offset" className={LABEL_CLASS}>
                       Remind Me
                     </label>
                     <select
                       id="rem-offset"
                       value={reminderMinutesBefore}
                       onChange={(e) => setReminderMinutesBefore(Number(e.target.value))}
-                      className="w-full sm:w-64 px-3 py-2 text-sm bg-white dark:bg-[#201C35] text-[#29243D] dark:text-[#F6F3FF] border border-[#DDD6FE] dark:border-[#30294B] rounded-lg focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]"
+                      className="w-full sm:w-64 px-3 py-2 text-sm bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                     >
                       {REMINDER_OFFSETS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -695,7 +697,7 @@ export function CareTaskFormModal({
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="rem-date" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                      <label htmlFor="rem-date" className={LABEL_CLASS}>
                         Reminder Date
                       </label>
                       <input
@@ -703,11 +705,11 @@ export function CareTaskFormModal({
                         type="date"
                         value={reminderDate}
                         onChange={(e) => setReminderDate(e.target.value)}
-                        className={`${NESTED_INPUT_CLASS} font-mono`}
+                        className={`${NESTED_INPUT_CLASS} font-mono tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label htmlFor="rem-time" className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                      <label htmlFor="rem-time" className={LABEL_CLASS}>
                         Reminder Time
                       </label>
                       <input
@@ -715,7 +717,7 @@ export function CareTaskFormModal({
                         type="time"
                         value={reminderTimeOfDay}
                         onChange={(e) => setReminderTimeOfDay(e.target.value)}
-                        className={`${NESTED_INPUT_CLASS} font-mono`}
+                        className={`${NESTED_INPUT_CLASS} font-mono tabular-nums`}
                       />
                     </div>
                   </div>
@@ -737,14 +739,14 @@ export function CareTaskFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] universe-surface rounded-lg hover:border-[#7151D9] cursor-pointer"
+              className="px-4 py-2 text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:border-[#A95025] dark:hover:border-[#D77A42] cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-lg disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 cursor-pointer transition-colors"
             >
               <CheckCircle2 className="w-4 h-4" />
               {submitting

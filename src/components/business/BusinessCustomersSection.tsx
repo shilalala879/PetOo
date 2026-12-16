@@ -87,24 +87,25 @@ export function BusinessCustomersSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Customer CRM
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Only pet owners who have booked with your business appear here, along with booking-relevant pet allergies and care notes.
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+            Only pet owners who have booked with your business appear here, along with
+            booking-relevant pet allergies and care notes.
           </p>
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search customers..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
           />
         </div>
       </div>
@@ -112,7 +113,7 @@ export function BusinessCustomersSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -120,7 +121,7 @@ export function BusinessCustomersSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#788653] dark:text-[#A1AD75] bg-[#F5E6D5]/80 dark:bg-[#402B1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-2xl px-4 py-3 flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
@@ -128,14 +129,15 @@ export function BusinessCustomersSection({
       )}
 
       {loading ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+        <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
           Loading customers...
         </div>
       ) : customers.length === 0 ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
-          <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            No customer records yet. Customers are added automatically once a pet owner books one of your services.
+        <div className="earthy-card rounded-3xl p-8 text-center space-y-2">
+          <Users className="w-8 h-8 text-[#876A55]/70 dark:text-[#C5A58C]/70 mx-auto" />
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
+            No customer records yet. Customers are added automatically once a pet owner books one
+            of your services.
           </p>
         </div>
       ) : (
@@ -145,18 +147,18 @@ export function BusinessCustomersSection({
             return (
               <div
                 key={cust.customerFirebaseUid}
-                className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4"
+                className="earthy-card rounded-3xl p-5 sm:p-6 space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {cust.fullName}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                       {cust.email}
                       {cust.phone ? ` · ${cust.phone}` : ''}
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 tabular-nums">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-1 tabular-nums">
                       Bookings: {cust.totalBookings} · Completed: {cust.completedBookings} · Pets:{' '}
                       {cust.pets.map((p) => p.name).join(', ') || 'None listed'}
                       {cust.tags.length > 0 ? ` · Tags: ${cust.tags.join(', ')}` : ''}
@@ -167,7 +169,7 @@ export function BusinessCustomersSection({
                     <button
                       type="button"
                       onClick={() => handleMessageCustomer(cust)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-800 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] cursor-pointer transition-colors"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       Message
@@ -177,37 +179,41 @@ export function BusinessCustomersSection({
                       onClick={() =>
                         setExpandedUid(expanded ? null : cust.customerFirebaseUid)
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                     >
                       <span>CRM &amp; History</span>
-                      {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      {expanded ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
 
                 {expanded && (
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="pt-4 border-t border-[#E8D3BF] dark:border-[#57402F] grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <div className="space-y-4">
                       <div>
-                        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">
+                        <h4 className="text-xs font-semibold uppercase tracking-wide text-[#876A55] dark:text-[#C5A58C] mb-2">
                           Pets Linked via Bookings
                         </h4>
                         <div className="space-y-2">
                           {cust.pets.map((p) => (
                             <div
                               key={p.id}
-                              className="p-3 bg-[#FAF8FF] dark:bg-[#17132B] border border-violet-200/60 dark:border-violet-900/50 rounded-xl text-xs space-y-0.5"
+                              className="p-3 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-xs space-y-0.5"
                             >
-                              <p className="font-semibold text-slate-900 dark:text-slate-100">
+                              <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                                 {p.name} · {p.category} ({p.species})
                               </p>
                               {p.allergies && (
-                                <p className="text-amber-800 dark:text-amber-300">
+                                <p className="text-[#A95025] dark:text-[#E9B78F]">
                                   Allergies: {p.allergies}
                                 </p>
                               )}
                               {p.specialCareRequirements && (
-                                <p className="text-slate-600 dark:text-slate-300">
+                                <p className="text-[#60351F]/90 dark:text-[#FFF1E3]/90">
                                   Care notes: {p.specialCareRequirements}
                                 </p>
                               )}
@@ -217,16 +223,19 @@ export function BusinessCustomersSection({
                       </div>
 
                       <div>
-                        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">
+                        <h4 className="text-xs font-semibold uppercase tracking-wide text-[#876A55] dark:text-[#C5A58C] mb-2">
                           Booking History
                         </h4>
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl px-3">
+                        <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F] bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl px-3.5">
                           {cust.bookingHistory.map((h) => (
-                            <div key={h.id} className="py-2 flex items-center justify-between gap-2 text-xs">
-                              <span className="text-slate-800 dark:text-slate-200 font-medium">
+                            <div
+                              key={h.id}
+                              className="py-2 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <span className="text-[#60351F] dark:text-[#FFF1E3] font-medium">
                                 {h.serviceName} ({h.petName || 'Pet'})
                               </span>
-                              <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                              <span className="font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                                 {h.bookingDate || h.scheduledAt.slice(0, 10)} · {h.status} ·{' '}
                                 {formatMoneyFromCents(h.totalPriceCents, h.currency)}
                               </span>
@@ -237,18 +246,16 @@ export function BusinessCustomersSection({
                     </div>
 
                     <div className="space-y-3">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[#876A55] dark:text-[#C5A58C]">
                         Internal CRM Notes &amp; Tags
                       </h4>
                       <div>
-                        <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
+                        <label className="block text-xs text-[#60351F] dark:text-[#FFF1E3] mb-1">
                           Tags (comma separated)
                         </label>
                         <input
                           type="text"
-                          value={
-                            tagsDraft[cust.customerFirebaseUid] ?? cust.tags.join(', ')
-                          }
+                          value={tagsDraft[cust.customerFirebaseUid] ?? cust.tags.join(', ')}
                           onChange={(e) =>
                             setTagsDraft((prev) => ({
                               ...prev,
@@ -256,11 +263,11 @@ export function BusinessCustomersSection({
                             }))
                           }
                           placeholder="VIP, Gentle Handling, Morning Slot"
-                          className="w-full px-3 py-2 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                          className="w-full px-3 py-2 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
+                        <label className="block text-xs text-[#60351F] dark:text-[#FFF1E3] mb-1">
                           Care &amp; Preference Notes
                         </label>
                         <textarea
@@ -273,14 +280,14 @@ export function BusinessCustomersSection({
                             }))
                           }
                           placeholder="Preferred groomer, sensitivity notes, pickup preferences..."
-                          className="w-full px-3 py-2 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                          className="w-full px-3 py-2 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                         />
                       </div>
                       <button
                         type="button"
                         disabled={savingUid === cust.customerFirebaseUid}
                         onClick={() => handleSaveNotes(cust)}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl disabled:opacity-60 cursor-pointer"
+                        className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 cursor-pointer transition-colors"
                       >
                         {savingUid === cust.customerFirebaseUid ? 'Saving...' : 'Save CRM Notes'}
                       </button>

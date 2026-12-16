@@ -94,18 +94,18 @@ export function BusinessReviewsSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Verified Customer Reviews
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             Reviews are submitted exclusively by pet owners after completed bookings.
           </p>
         </div>
         <div className="text-left sm:text-right">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Average Rating</p>
-          <p className="font-mono text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">Average Rating</p>
+          <p className="font-mono text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
             {avg ? `${avg} / 5` : 'No ratings yet'}
           </p>
         </div>
@@ -114,7 +114,7 @@ export function BusinessReviewsSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -122,7 +122,7 @@ export function BusinessReviewsSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#788653] dark:text-[#A1AD75] bg-[#F5E6D5]/80 dark:bg-[#402B1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-2xl px-4 py-3 flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
@@ -130,55 +130,53 @@ export function BusinessReviewsSection({
       )}
 
       {loading ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500">
+        <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
           Loading reviews...
         </div>
       ) : reviews.length === 0 ? (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          No customer reviews yet. Once a booking is marked completed, the pet parent can rate your service.
+        <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
+          No customer reviews yet. Once a booking is marked completed, the pet parent can rate your
+          service.
         </div>
       ) : (
         <div className="space-y-4">
           {reviews.map((rev) => (
-            <div
-              key={rev.id}
-              className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3"
-            >
+            <div key={rev.id} className="earthy-card rounded-3xl p-5 sm:p-6 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                  <span className="inline-flex items-center gap-1 font-mono text-sm font-bold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                     <Star className="w-4 h-4 fill-current" />
                     {rev.rating}.0
                   </span>
-                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                     {rev.authorName}
                   </span>
                   {rev.serviceName && (
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                       · {rev.serviceName}
                     </span>
                   )}
                   {rev.moderationStatus !== 'published' && (
-                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 capitalize">
+                    <span className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F] capitalize">
                       · {rev.moderationStatus}
                     </span>
                   )}
                 </div>
-                <span className="text-xs font-mono text-slate-400 tabular-nums">
+                <span className="text-xs font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                   {new Date(rev.createdAt).toLocaleDateString()}
                 </span>
               </div>
 
               {rev.comment && (
-                <p className="text-sm text-slate-700 dark:text-slate-300">{rev.comment}</p>
+                <p className="text-sm text-[#60351F]/90 dark:text-[#FFF1E3]/90">{rev.comment}</p>
               )}
 
               {rev.businessResponse && (
-                <div className="p-3.5 bg-[#FAF8FF] dark:bg-[#17132B] border border-violet-200/60 dark:border-violet-900/50 rounded-xl text-xs">
-                  <p className="font-semibold text-violet-900 dark:text-violet-200">
-                    Your Response
+                <div className="p-3.5 bg-[#F0DCC8]/65 dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-xs">
+                  <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">Your Response</p>
+                  <p className="mt-1 text-[#60351F]/90 dark:text-[#FFF1E3]/90">
+                    {rev.businessResponse}
                   </p>
-                  <p className="mt-1 text-slate-700 dark:text-slate-300">{rev.businessResponse}</p>
                 </div>
               )}
 
@@ -191,14 +189,18 @@ export function BusinessReviewsSection({
                       onChange={(e) =>
                         setReplyDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))
                       }
-                      placeholder={rev.businessResponse ? 'Update your reply...' : 'Write a polite public response...'}
-                      className="flex-1 px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                      placeholder={
+                        rev.businessResponse
+                          ? 'Update your reply...'
+                          : 'Write a polite public response...'
+                      }
+                      className="flex-1 px-3.5 py-2 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                     />
                     <button
                       type="button"
                       disabled={busyId === rev.id}
                       onClick={() => handleReply(rev.id)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-lg cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                     >
                       <MessageSquareReply className="w-3.5 h-3.5" />
                       <span>{rev.businessResponse ? 'Update Reply' : 'Post Reply'}</span>
@@ -212,7 +214,7 @@ export function BusinessReviewsSection({
                       setReportingId(reportingId === rev.id ? null : rev.id);
                       setReportReason('');
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                   >
                     <Flag className="w-3.5 h-3.5" />
                     <span>Report</span>
@@ -221,18 +223,18 @@ export function BusinessReviewsSection({
               </div>
 
               {reportingId === rev.id && (
-                <div className="p-3 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl flex flex-col sm:flex-row gap-2">
+                <div className="p-3 bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     value={reportReason}
                     onChange={(e) => setReportReason(e.target.value)}
                     placeholder="Explain why this review violates PetOo community guidelines..."
-                    className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#0B1120] border border-amber-200 dark:border-amber-800 rounded-lg text-slate-900 dark:text-slate-100"
+                    className="flex-1 px-3 py-1.5 text-xs bg-[#FFF9F2] dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3]"
                   />
                   <button
                     type="button"
                     onClick={() => handleReport(rev.id)}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                   >
                     Submit Report
                   </button>

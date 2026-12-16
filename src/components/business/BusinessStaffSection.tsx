@@ -29,6 +29,9 @@ const ROLE_LABELS: Record<BusinessStaffRole, string> = {
   service_staff: 'Service Staff',
 };
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
+
 export function BusinessStaffSection({
   memberRole,
   onRefreshDashboard,
@@ -165,12 +168,12 @@ export function BusinessStaffSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="earthy-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Staff &amp; Specialist Directory
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             Manage groomers, trainers, sitters, and managers strictly scoped to your business.
             {!canManageStaff && ' Directory is read-only for Service Staff.'}
           </p>
@@ -179,7 +182,7 @@ export function BusinessStaffSection({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl shrink-0 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Add Staff Member</span>
@@ -190,7 +193,7 @@ export function BusinessStaffSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -198,7 +201,7 @@ export function BusinessStaffSection({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#788653] dark:text-[#A1AD75] bg-[#F5E6D5]/80 dark:bg-[#402B1E] border border-[#788653]/35 dark:border-[#A1AD75]/35 rounded-2xl px-4 py-3 flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
@@ -208,16 +211,16 @@ export function BusinessStaffSection({
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white dark:bg-[#111827] border-2 border-violet-200 dark:border-violet-900 rounded-2xl p-6 space-y-4"
+          className="earthy-card border-[#A95025]/45 dark:border-[#D77A42]/45 rounded-3xl p-6 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
               {editingMember ? `Edit ${editingMember.fullName}` : 'Add Team Member'}
             </h3>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="p-1.5 rounded-xl text-[#876A55] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -225,7 +228,7 @@ export function BusinessStaffSection({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Full Name *
               </label>
               <input
@@ -233,11 +236,11 @@ export function BusinessStaffSection({
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Work Email *
               </label>
               <input
@@ -245,17 +248,17 @@ export function BusinessStaffSection({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Role *
               </label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as BusinessStaffRole)}
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               >
                 <option value="service_staff">Service Staff</option>
                 <option value="business_manager">Business Manager</option>
@@ -266,18 +269,18 @@ export function BusinessStaffSection({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Phone
               </label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Specialization
               </label>
               <input
@@ -285,11 +288,11 @@ export function BusinessStaffSection({
                 value={specialization}
                 onChange={(e) => setSpecialization(e.target.value)}
                 placeholder="e.g. Feline Grooming & Avian Trim"
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Availability Notes
               </label>
               <input
@@ -297,7 +300,7 @@ export function BusinessStaffSection({
                 value={availabilitySummary}
                 onChange={(e) => setAvailabilitySummary(e.target.value)}
                 placeholder="Mon–Sat 9am–6pm"
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
@@ -306,14 +309,14 @@ export function BusinessStaffSection({
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 text-sm font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl cursor-pointer disabled:opacity-60"
+              className="px-5 py-2 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
             >
               {saving ? 'Saving...' : editingMember ? 'Save Changes' : 'Add Member'}
             </button>
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] rounded-xl cursor-pointer transition-colors"
             >
               Cancel
             </button>
@@ -321,12 +324,15 @@ export function BusinessStaffSection({
         </form>
       )}
 
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="earthy-card rounded-3xl divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
         {loading ? (
-          <p className="p-8 text-center text-sm text-slate-500">Loading staff...</p>
+          <p className="p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
+            Loading staff...
+          </p>
         ) : staff.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            No additional team members added yet. Add groomers, trainers, or managers to assign bookings.
+          <p className="p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
+            No additional team members added yet. Add groomers, trainers, or managers to assign
+            bookings.
           </p>
         ) : (
           staff.map((m) => {
@@ -337,28 +343,28 @@ export function BusinessStaffSection({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                      <p className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                         {m.fullName}
                       </p>
-                      <span className="text-xs font-medium text-violet-700 dark:text-violet-400">
+                      <span className="text-xs font-medium text-[#A95025] dark:text-[#E9B78F]">
                         · {ROLE_LABELS[m.role]}
                       </span>
                       <span
                         className={`text-xs font-semibold ${
                           m.isActive
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-slate-400 dark:text-slate-500'
+                            ? 'text-[#788653] dark:text-[#A1AD75]'
+                            : 'text-[#876A55]/70 dark:text-[#C5A58C]/70'
                         }`}
                       >
                         · {m.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                       {m.email}
                       {m.phone ? ` · ${m.phone}` : ''}
                       {m.specialization ? ` · ${m.specialization}` : ''}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                       {m.availabilitySummary || 'Standard business hours'} · Assigned:{' '}
                       {m.totalAssignedBookings ?? 0} · Completed: {m.completedAssignedBookings ?? 0}
                     </p>
@@ -368,17 +374,21 @@ export function BusinessStaffSection({
                     <button
                       type="button"
                       onClick={() => toggleHistory(m.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                     >
                       <span>Bookings</span>
-                      {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      {isOpen ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
                     </button>
                     {canManageStaff && (
                       <>
                         <button
                           type="button"
                           onClick={() => openEdit(m)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           Edit
@@ -386,9 +396,13 @@ export function BusinessStaffSection({
                         <button
                           type="button"
                           onClick={() => handleToggleActive(m)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                         >
-                          {m.isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                          {m.isActive ? (
+                            <UserX className="w-3.5 h-3.5" />
+                          ) : (
+                            <UserCheck className="w-3.5 h-3.5" />
+                          )}
                           {m.isActive ? 'Deactivate' : 'Activate'}
                         </button>
                       </>
@@ -397,23 +411,25 @@ export function BusinessStaffSection({
                 </div>
 
                 {isOpen && (
-                  <div className="p-3.5 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+                  <div className="p-3.5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-2">
                     {loadingHistoryId === m.id ? (
-                      <p className="text-xs text-slate-500">Loading assigned bookings...</p>
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                        Loading assigned bookings...
+                      </p>
                     ) : history.length === 0 ? (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                         No bookings assigned to {m.fullName} yet.
                       </p>
                     ) : (
                       history.map((bk) => (
                         <div
                           key={bk.id}
-                          className="flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-200/70 dark:border-slate-800 last:border-b-0"
+                          className="flex flex-wrap items-center justify-between gap-2 text-xs py-1.5 border-b border-[#E8D3BF] dark:border-[#57402F] last:border-b-0"
                         >
-                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                          <span className="font-medium text-[#60351F] dark:text-[#FFF1E3]">
                             {bk.serviceName} · {bk.customerName} ({bk.petName || 'Pet'})
                           </span>
-                          <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                          <span className="font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                             {bk.bookingDate} {bk.startTime} · {bk.status} ·{' '}
                             {formatMoneyFromCents(bk.totalPriceCents, bk.currency)}
                           </span>

@@ -73,13 +73,37 @@ export function ServiceCategoryVisual({
   className?: string;
 }) {
   if (imageUrl) {
-    return <img src={imageUrl} alt={alt} className={className} loading="lazy" />;
+    return (
+      <img
+        src={imageUrl}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        className={className}
+        loading="lazy"
+      />
+    );
   }
 
   const photo = getCategoryImageSrc(category);
   if (photo) {
-    return <img src={photo} alt={alt} className={className} loading="lazy" />;
+    return (
+      <img
+        src={photo}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        className={className}
+        loading="lazy"
+      />
+    );
   }
 
-  return <img src={catOtherImg} alt={alt} className={className} loading="lazy" />;
+  return (
+    <img
+      src={catOtherImg}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      className={className}
+      loading="lazy"
+    />
+  );
 }

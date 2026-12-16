@@ -42,7 +42,7 @@ const DAY_ORDER = [
 ] as const;
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] text-[#29243D] dark:text-[#F6F3FF] placeholder-[#77718B] dark:placeholder-[#AAA5C1] rounded-xl focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8]';
+  'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
 
 interface BusinessPublicProfileViewProps {
   businessId: string;
@@ -234,7 +234,7 @@ export function BusinessPublicProfileView({
 
   if (loading) {
     return (
-      <div className="universe-surface rounded-2xl p-8 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
+      <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
         Loading business storefront...
       </div>
     );
@@ -242,14 +242,14 @@ export function BusinessPublicProfileView({
 
   if (!detail) {
     return (
-      <div className="universe-surface rounded-2xl p-8 space-y-4">
+      <div className="earthy-card rounded-3xl p-8 space-y-4">
         <p className="text-sm text-red-700 dark:text-red-300">
           {error || 'Business profile is unavailable.'}
         </p>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#DDD6FE] dark:border-[#30294B] rounded-xl cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl cursor-pointer hover:border-[#A95025]"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Marketplace
@@ -265,7 +265,7 @@ export function BusinessPublicProfileView({
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] cursor-pointer transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Marketplace
@@ -274,7 +274,7 @@ export function BusinessPublicProfileView({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3"
+          className="text-sm text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -282,23 +282,24 @@ export function BusinessPublicProfileView({
       {success && (
         <p
           role="status"
-          className="text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl px-4 py-3 flex items-center gap-2"
+          className="text-sm text-[#5B683E] dark:text-[#DDE5C1] bg-[#EEF2E4] dark:bg-[#272D1F] border border-[#D4DEC1] dark:border-[#495438] rounded-2xl px-4 py-3 flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#788653] dark:text-[#A1AD75]" />
           <span>{success}</span>
         </p>
       )}
 
       {/* Business Hero Card */}
-      <div className="universe-surface rounded-2xl overflow-hidden">
+      <div className="earthy-card rounded-3xl overflow-hidden">
         {business.coverPhotoUrl ? (
           <img
             src={business.coverPhotoUrl}
             alt={`${business.name} banner`}
-            className="w-full h-48 sm:h-60 object-cover"
+            referrerPolicy="no-referrer"
+            className="w-full h-48 sm:h-64 object-cover"
           />
         ) : (
-          <div className="w-full h-36 bg-gradient-to-r from-[#E7DEFF] via-[#B9E9EC]/45 to-[#FFF2E8] dark:from-[#30294B] dark:via-[#201C35] dark:to-[#11101D]" />
+          <div className="w-full h-36 bg-gradient-to-r from-[#F0DCC8] via-[#E9B78F]/55 to-[#F5E6D5] dark:from-[#402B1E] dark:via-[#302016] dark:to-[#21150F]" />
         )}
 
         <div className="p-6 sm:p-8 space-y-5">
@@ -308,38 +309,43 @@ export function BusinessPublicProfileView({
                 <img
                   src={business.logoUrl}
                   alt={business.name}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-[#DDD6FE] dark:border-[#30294B] shrink-0"
+                  referrerPolicy="no-referrer"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-[#E8D3BF] dark:border-[#57402F] shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#E7DEFF] dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8] flex items-center justify-center font-display font-bold text-2xl shrink-0">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center font-display font-bold text-2xl shrink-0">
                   {business.name.slice(0, 2).toUpperCase()}
                 </div>
               )}
 
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-                  <span className="font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                  <span className="font-semibold text-[#A95025] dark:text-[#E9B78F]">
                     {business.businessType}
                   </span>
-                  <span className="text-[#DDD6FE] dark:text-[#30294B]">·</span>
-                  <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold">
+                  <span className="text-[#E8D3BF] dark:text-[#57402F]" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#788653] dark:text-[#A1AD75] font-semibold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Verified Business
                   </span>
                   {ratingSummary.averageRating !== null && (
                     <>
-                      <span className="text-[#DDD6FE] dark:text-[#30294B]">·</span>
-                      <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-mono font-semibold tabular-nums">
+                      <span className="text-[#E8D3BF] dark:text-[#57402F]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[#A95025] dark:text-[#E9B78F] font-mono font-semibold tabular-nums">
                         <Star className="w-3.5 h-3.5 fill-current" />
                         {ratingSummary.averageRating.toFixed(1)} ({ratingSummary.reviewCount})
                       </span>
                     </>
                   )}
                 </div>
-                <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
                   {business.name}
                 </h1>
-                <p className="mt-1.5 text-xs text-[#77718B] dark:text-[#AAA5C1] flex flex-wrap items-center gap-3">
+                <p className="mt-1.5 text-xs text-[#876A55] dark:text-[#C5A58C] flex flex-wrap items-center gap-3">
                   {(business.city || business.location || business.address) && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" />
@@ -359,7 +365,7 @@ export function BusinessPublicProfileView({
                       href={business.website}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#7151D9] dark:text-[#66D9E8] hover:underline"
+                      className="inline-flex items-center gap-1 text-[#A95025] dark:text-[#E9B78F] hover:underline"
                     >
                       <Globe className="w-3.5 h-3.5" />
                       Website
@@ -372,7 +378,7 @@ export function BusinessPublicProfileView({
             <button
               type="button"
               onClick={handleMessageBusiness}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shrink-0 cursor-pointer transition-colors"
             >
               <MessageSquare className="w-4 h-4" />
               <span>{isAuthenticatedOwner ? 'Message Business' : 'Sign In to Book or Message'}</span>
@@ -380,28 +386,28 @@ export function BusinessPublicProfileView({
           </div>
 
           {business.description && (
-            <p className="text-sm text-[#29243D] dark:text-[#F6F3FF] max-w-3xl leading-relaxed">
+            <p className="text-sm text-[#60351F] dark:text-[#FFF1E3] max-w-3xl leading-relaxed">
               {business.description}
             </p>
           )}
 
-          <div className="pt-4 border-t border-[#DDD6FE]/60 dark:border-[#30294B] grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+          <div className="pt-5 border-t border-[#E8D3BF] dark:border-[#57402F] grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             <div>
-              <p className="font-semibold text-[#29243D] dark:text-[#F6F3FF] mb-1.5">
+              <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
                 Supported Companion Animals
               </p>
-              <p className="text-[#77718B] dark:text-[#AAA5C1]">
+              <p className="text-[#876A55] dark:text-[#C5A58C]">
                 {business.supportedSpecies.join(' · ')}
               </p>
               {staff.length > 0 && (
                 <div className="mt-4">
-                  <p className="font-semibold text-[#29243D] dark:text-[#F6F3FF] mb-1.5">
+                  <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
                     Care Specialists
                   </p>
-                  <div className="space-y-1 text-[#77718B] dark:text-[#AAA5C1]">
+                  <div className="space-y-1 text-[#876A55] dark:text-[#C5A58C]">
                     {staff.map((m) => (
                       <p key={m.id}>
-                        <strong className="text-[#29243D] dark:text-[#F6F3FF]">{m.fullName}</strong>
+                        <strong className="text-[#60351F] dark:text-[#FFF1E3]">{m.fullName}</strong>
                         {m.specialization ? ` · ${m.specialization}` : ''}
                       </p>
                     ))}
@@ -411,10 +417,10 @@ export function BusinessPublicProfileView({
             </div>
 
             <div>
-              <p className="font-semibold text-[#29243D] dark:text-[#F6F3FF] mb-1.5">
+              <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-1.5">
                 Operating Hours ({business.timezone})
               </p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
                 {DAY_ORDER.map((day) => {
                   const h = business.operatingHours?.[day];
                   return (
@@ -435,7 +441,8 @@ export function BusinessPublicProfileView({
                   key={url}
                   src={url}
                   alt={`${business.name} facility ${idx + 1}`}
-                  className="w-full aspect-[4/3] object-cover rounded-xl border border-[#DDD6FE] dark:border-[#30294B]"
+                  referrerPolicy="no-referrer"
+                  className="w-full aspect-[4/3] object-cover rounded-2xl border border-[#E8D3BF] dark:border-[#57402F]"
                 />
               ))}
             </div>
@@ -445,11 +452,11 @@ export function BusinessPublicProfileView({
 
       {/* Services List */}
       <div className="space-y-4">
-        <h2 className="font-display text-xl font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+        <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
           Available Services (<span className="font-mono tabular-nums">{services.length}</span>)
         </h2>
         {services.length === 0 ? (
-          <div className="universe-surface rounded-2xl p-6 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+          <div className="earthy-card rounded-3xl p-6 text-sm text-[#876A55] dark:text-[#C5A58C]">
             This business has not published services yet.
           </div>
         ) : (
@@ -457,9 +464,9 @@ export function BusinessPublicProfileView({
             {services.map((svc) => (
               <div
                 key={svc.id}
-                className="universe-surface rounded-2xl overflow-hidden flex flex-col hover:border-[#7151D9]/70 dark:hover:border-[#66D9E8]/70 transition-colors"
+                className="earthy-card rounded-3xl overflow-hidden flex flex-col hover:border-[#A95025]/60 dark:hover:border-[#D77A42]/60 transition-colors"
               >
-                <div className="aspect-[16/9] bg-[#E7DEFF]/30 dark:bg-[#11101D] overflow-hidden">
+                <div className="aspect-[16/9] bg-[#F0DCC8] dark:bg-[#402B1E] overflow-hidden">
                   <ServiceCategoryVisual
                     category={svc.category}
                     imageUrl={svc.primaryImageUrl}
@@ -471,38 +478,39 @@ export function BusinessPublicProfileView({
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                        <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
                           {svc.category} · {svc.serviceLocation}
                         </p>
-                        <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+                        <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           {svc.name}
                         </h3>
                       </div>
-                      <span className="font-mono text-base font-bold text-[#29243D] dark:text-[#F6F3FF] tabular-nums shrink-0">
+                      <span className="font-mono text-base font-bold text-[#60351F] dark:text-[#FFF1E3] tabular-nums shrink-0">
                         {formatMoneyFromCents(svc.priceCents, svc.currency)}
                       </span>
                     </div>
                     {svc.description && (
-                      <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
                         {svc.description}
                       </p>
                     )}
-                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums">
                       <Clock className="w-3.5 h-3.5 inline mr-1" />
-                      {svc.durationMinutes} mins · <span className="font-sans">{svc.supportedSpeciesSlugs.join(', ')}</span>
+                      {svc.durationMinutes} mins ·{' '}
+                      <span className="font-sans">{svc.supportedSpeciesSlugs.join(', ')}</span>
                     </p>
                     {svc.bookingPolicy && (
-                      <p className="text-[11px] text-[#77718B] dark:text-[#AAA5C1]">
+                      <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">
                         Policy: {svc.bookingPolicy}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DDD6FE]/60 dark:border-[#30294B]">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E8D3BF] dark:border-[#57402F]">
                     <button
                       type="button"
                       onClick={() => openBookModal(svc)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
                     >
                       <Calendar className="w-3.5 h-3.5" />
                       <span>Book Service</span>
@@ -517,7 +525,7 @@ export function BusinessPublicProfileView({
                             label: svc.name,
                           })
                         }
-                        className="inline-flex items-center gap-1 text-xs text-[#77718B] dark:text-[#AAA5C1] hover:text-amber-700 dark:hover:text-amber-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] cursor-pointer"
                       >
                         <Flag className="w-3.5 h-3.5" />
                         <span>Report</span>
@@ -532,42 +540,43 @@ export function BusinessPublicProfileView({
       </div>
 
       {/* Reviews */}
-      <div className="universe-surface rounded-2xl p-6 space-y-4">
+      <div className="earthy-card rounded-3xl p-6 sm:p-7 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-[#29243D] dark:text-[#F6F3FF]">
-            Verified Pet Parent Reviews (<span className="font-mono tabular-nums">{ratingSummary.reviewCount}</span>)
+          <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+            Verified Pet Parent Reviews (
+            <span className="font-mono tabular-nums">{ratingSummary.reviewCount}</span>)
           </h2>
           {ratingSummary.averageRating !== null && (
-            <span className="font-mono text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            <span className="font-mono text-base font-bold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
               {ratingSummary.averageRating.toFixed(1)} / 5.0
             </span>
           )}
         </div>
 
         {reviews.length === 0 ? (
-          <p className="text-sm text-[#77718B] dark:text-[#AAA5C1]">
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">
             No customer reviews yet. Completed bookings allow pet owners to leave verified feedback.
           </p>
         ) : (
-          <div className="divide-y divide-[#DDD6FE]/60 dark:divide-[#30294B]">
+          <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
             {reviews.map((rev) => (
               <div key={rev.id} className="py-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                    <span className="font-mono font-bold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                       {rev.rating}.0★
                     </span>
-                    <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+                    <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {rev.authorName}
                     </span>
                     {rev.serviceName && (
-                      <span className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                      <span className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                         · {rev.serviceName}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                    <span className="text-xs font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                       {new Date(rev.createdAt).toLocaleDateString()}
                     </span>
                     {isAuthenticatedOwner && (
@@ -580,7 +589,7 @@ export function BusinessPublicProfileView({
                             label: `Review by ${rev.authorName}`,
                           })
                         }
-                        className="text-xs text-[#77718B] dark:text-[#AAA5C1] hover:text-amber-700 cursor-pointer"
+                        className="text-xs text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] cursor-pointer"
                         title="Report review"
                       >
                         <Flag className="w-3.5 h-3.5" />
@@ -589,14 +598,16 @@ export function BusinessPublicProfileView({
                   </div>
                 </div>
                 {rev.comment && (
-                  <p className="text-sm text-[#29243D] dark:text-[#F6F3FF]">{rev.comment}</p>
+                  <p className="text-sm text-[#60351F] dark:text-[#FFF1E3] leading-relaxed">
+                    {rev.comment}
+                  </p>
                 )}
                 {rev.businessResponse && (
-                  <div className="p-3 bg-[#E7DEFF]/50 dark:bg-[#30294B]/70 border border-[#DDD6FE] dark:border-[#30294B] rounded-xl text-xs">
-                    <p className="font-semibold text-[#7151D9] dark:text-[#A78BFA]">
+                  <div className="p-3.5 bg-[#F0DCC8]/65 dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-xs">
+                    <p className="font-semibold text-[#A95025] dark:text-[#E9B78F]">
                       Response from {business.name}
                     </p>
-                    <p className="mt-0.5 text-[#29243D] dark:text-[#F6F3FF]">
+                    <p className="mt-0.5 text-[#60351F] dark:text-[#FFF1E3]">
                       {rev.businessResponse}
                     </p>
                   </div>
@@ -609,19 +620,20 @@ export function BusinessPublicProfileView({
 
       {/* Report Modal */}
       {reportingTarget && (
-        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleReportSubmit}
-            className="universe-surface rounded-2xl p-6 max-w-md w-full space-y-4"
+            className="earthy-card rounded-3xl p-6 max-w-md w-full space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                 Report {reportingTarget.label}
               </h3>
               <button
                 type="button"
                 onClick={() => setReportingTarget(null)}
-                className="p-1 text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="p-1.5 text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
+                aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -639,13 +651,13 @@ export function BusinessPublicProfileView({
               <button
                 type="button"
                 onClick={() => setReportingTarget(null)}
-                className="px-4 py-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl cursor-pointer transition-colors"
               >
                 Submit Report
               </button>
@@ -656,20 +668,20 @@ export function BusinessPublicProfileView({
 
       {/* Booking Modal */}
       {bookingService && (
-        <div className="fixed inset-0 z-50 bg-[#11101D]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleCreateBooking}
-            className="universe-surface rounded-2xl p-6 max-w-lg w-full space-y-4 my-8"
+            className="earthy-card rounded-3xl p-6 max-w-lg w-full space-y-4 my-8"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                <p className="text-xs font-semibold text-[#788653] dark:text-[#A1AD75]">
                   {business.name}
                 </p>
-                <h3 className="font-display text-xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                <h3 className="font-display text-xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
                   Book {bookingService.name}
                 </h3>
-                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1] font-mono tabular-nums mt-0.5">
+                <p className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono tabular-nums mt-0.5">
                   {formatMoneyFromCents(bookingService.priceCents, bookingService.currency)} ·{' '}
                   {bookingService.durationMinutes} mins
                 </p>
@@ -677,14 +689,15 @@ export function BusinessPublicProfileView({
               <button
                 type="button"
                 onClick={() => setBookingService(null)}
-                className="p-1.5 rounded-lg text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+                className="p-1.5 rounded-xl text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
+                aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Select Pet *
               </label>
               <select
@@ -703,7 +716,7 @@ export function BusinessPublicProfileView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Preferred Date *
                 </label>
                 <input
@@ -712,12 +725,12 @@ export function BusinessPublicProfileView({
                   min={new Date().toISOString().slice(0, 10)}
                   value={bookingDate}
                   onChange={(e) => setBookingDate(e.target.value)}
-                  className={`${INPUT_CLASS} font-mono`}
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Specialist (optional)
                 </label>
                 <select
@@ -736,18 +749,23 @@ export function BusinessPublicProfileView({
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-2">
+              <span className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-2">
                 Available Time Slots ({business.timezone}) *
               </span>
               {slotsLoading ? (
-                <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">Checking live availability...</p>
+                <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                  Checking live availability...
+                </p>
               ) : blockedReason ? (
                 <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 rounded-xl px-3 py-2">
-                  Unavailable on <span className="font-mono tabular-nums">{bookingDate}</span>: {blockedReason}
+                  Unavailable on <span className="font-mono tabular-nums">{bookingDate}</span>:{' '}
+                  {blockedReason}
                 </p>
               ) : slots.filter((s) => s.available).length === 0 ? (
-                <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl px-3 py-2">
-                  No open slots remain on <span className="font-mono tabular-nums">{bookingDate}</span>. Please choose another day.
+                <p className="text-xs text-[#A95025] dark:text-[#E9B78F] bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl px-3 py-2">
+                  No open slots remain on{' '}
+                  <span className="font-mono tabular-nums">{bookingDate}</span>. Please choose
+                  another day.
                 </p>
               ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-40 overflow-y-auto">
@@ -758,10 +776,10 @@ export function BusinessPublicProfileView({
                         key={slot.startTime}
                         type="button"
                         onClick={() => setSelectedStartTime(slot.startTime)}
-                        className={`px-2.5 py-2 text-xs font-mono font-semibold rounded-xl border tabular-nums cursor-pointer ${
+                        className={`px-2.5 py-2 text-xs font-mono font-semibold rounded-xl border tabular-nums cursor-pointer transition-colors ${
                           selectedStartTime === slot.startTime
-                            ? 'bg-[#7151D9] text-white border-[#7151D9]'
-                            : 'bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] border-[#DDD6FE] dark:border-[#30294B] hover:border-[#7151D9] dark:hover:border-[#66D9E8]'
+                            ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42]'
+                            : 'bg-[#F5E6D5]/65 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                         }`}
                       >
                         {slot.startTime}
@@ -772,7 +790,7 @@ export function BusinessPublicProfileView({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Notes for Provider (temperament, allergies, pickup notes)
               </label>
               <textarea
@@ -784,7 +802,7 @@ export function BusinessPublicProfileView({
             </div>
 
             <div>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#7151D9] dark:text-[#66D9E8] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] cursor-pointer hover:underline">
                 <Upload className="w-3.5 h-3.5" />
                 <span>
                   {attachmentFile
@@ -804,14 +822,14 @@ export function BusinessPublicProfileView({
               <button
                 type="button"
                 onClick={() => setBookingService(null)}
-                className="px-4 py-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submittingBooking || !selectedStartTime || !selectedPetId}
-                className="px-5 py-2.5 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {submittingBooking ? 'Booking...' : 'Confirm Booking Request'}
               </button>

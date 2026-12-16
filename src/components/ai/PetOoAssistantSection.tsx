@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -27,8 +27,6 @@ import type {
 import { getCategoryIcon, PetAvatar } from '../SpeciesIllustration';
 import { AiMarkdownText } from './AiMarkdownText';
 import { getSuggestedQuestions } from './aiSuggestions';
-
-const HolographicAiOrb3D = lazy(() => import('../three/HolographicAiOrb3D'));
 
 interface PetOoAssistantSectionProps {
   pets: PetRecord[];
@@ -467,21 +465,19 @@ export function PetOoAssistantSection({
     selectedPet?.category ?? 'Other Companion Animals',
   );
 
-  const orbState = sending ? 'thinking' : messages.length > 0 ? 'active' : 'idle';
-
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15 flex items-center justify-between gap-2">
+    <div className="flex flex-col h-full bg-[#302016] text-[#FFF1E3]">
+      <div className="p-4 border-b border-[#57402F] flex items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+          <h3 className="font-display text-sm font-semibold text-[#FFF1E3]">
             Conversation History
           </h3>
-          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">Saved chats across your pets</p>
+          <p className="text-xs text-[#C5A58C]">Saved chats across your pets</p>
         </div>
         <button
           type="button"
           onClick={handleStartNewChat}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FFF9F2] bg-[#D77A42] hover:bg-[#E28B56] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <MessageSquarePlus className="w-3.5 h-3.5" />
           New Chat
@@ -489,7 +485,7 @@ export function PetOoAssistantSection({
       </div>
 
       {historyError && (
-        <div className="m-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-start justify-between gap-2">
+        <div className="m-3 p-3 rounded-xl bg-red-950/55 border border-red-800/80 text-xs text-red-200 flex items-start justify-between gap-2">
           <span>{historyError}</span>
           <button
             type="button"
@@ -504,16 +500,16 @@ export function PetOoAssistantSection({
       <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
         {loadingConversations ? (
           <div className="p-4 space-y-2.5">
-            <div className="h-12 rounded-xl bg-[#E7DEFF]/50 dark:bg-[#30294B]/60" />
-            <div className="h-12 rounded-xl bg-[#E7DEFF]/40 dark:bg-[#30294B]/45" />
-            <div className="h-12 rounded-xl bg-[#E7DEFF]/30 dark:bg-[#30294B]/30" />
+            <div className="h-12 rounded-xl bg-[#402B1E]/75" />
+            <div className="h-12 rounded-xl bg-[#402B1E]/55" />
+            <div className="h-12 rounded-xl bg-[#402B1E]/40" />
           </div>
         ) : conversations.length === 0 ? (
           <div className="p-4 text-center">
-            <p className="text-xs font-medium text-[#29243D] dark:text-[#F6F3FF]">
+            <p className="text-xs font-semibold text-[#FFF1E3]">
               No saved conversations yet
             </p>
-            <p className="mt-1 text-xs text-[#77718B] dark:text-[#AAA5C1]">
+            <p className="mt-1 text-xs text-[#C5A58C]">
               Select a pet or use General Chat to ask your first question.
             </p>
           </div>
@@ -528,8 +524,8 @@ export function PetOoAssistantSection({
                 key={conv.id}
                 className={`rounded-xl border transition-colors ${
                   isActive
-                    ? 'bg-[#E7DEFF]/70 dark:bg-[#30294B] border-[#7151D9]/35 dark:border-[#A78BFA]/45'
-                    : 'bg-[#F5F2FF]/60 dark:bg-[#11101D]/60 border-[#7151D9]/12 dark:border-[#A78BFA]/15 hover:border-[#7151D9]/35'
+                    ? 'bg-[#402B1E] border-[#D77A42]/65'
+                    : 'bg-[#21150F]/80 border-[#57402F] hover:border-[#E9B78F]/55'
                 }`}
               >
                 {isRenaming ? (
@@ -548,14 +544,14 @@ export function PetOoAssistantSection({
                           setRenamingId(null);
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#201C35] border border-[#7151D9]/30 dark:border-[#A78BFA]/30 rounded-lg text-[#29243D] dark:text-[#F6F3FF] focus:outline-none focus:border-[#7151D9]"
+                      className="w-full px-2.5 py-1.5 text-xs bg-[#21150F] border border-[#57402F] rounded-lg text-[#FFF1E3] focus:outline-none focus:border-[#D77A42]"
                       aria-label="Rename conversation title"
                     />
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setRenamingId(null)}
-                        className="px-2 py-1 text-xs text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] rounded-md cursor-pointer"
+                        className="px-2 py-1 text-xs text-[#C5A58C] hover:bg-[#402B1E] rounded-md cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -563,7 +559,7 @@ export function PetOoAssistantSection({
                         type="button"
                         onClick={() => void handleSaveRename(conv.id)}
                         disabled={savingRename || !renameDraft.trim()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-md disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#FFF9F2] bg-[#D77A42] hover:bg-[#E28B56] rounded-md disabled:opacity-50 cursor-pointer"
                       >
                         <Check className="w-3 h-3" />
                         Save
@@ -572,14 +568,14 @@ export function PetOoAssistantSection({
                   </div>
                 ) : isConfirmingDelete ? (
                   <div className="p-2.5 space-y-2">
-                    <p className="text-xs font-medium text-[#29243D] dark:text-[#F6F3FF]">
+                    <p className="text-xs font-medium text-[#FFF1E3]">
                       Delete this conversation permanently?
                     </p>
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2 py-1 text-xs text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] rounded-md cursor-pointer"
+                        className="px-2 py-1 text-xs text-[#C5A58C] hover:bg-[#402B1E] rounded-md cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -600,17 +596,17 @@ export function PetOoAssistantSection({
                       onClick={() => void handleOpenConversation(conv)}
                       className="flex-1 min-w-0 text-left cursor-pointer"
                     >
-                      <p className="text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] truncate">
+                      <p className="text-xs font-semibold text-[#FFF1E3] truncate">
                         {conv.conversationTitle}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#77718B] dark:text-[#AAA5C1] truncate">
+                      <p className="mt-0.5 text-[11px] text-[#C5A58C] truncate">
                         {conv.petName ? `${conv.petName} · ${conv.petSpecies}` : 'General Chat'} ·{' '}
                         <span className="font-mono tabular-nums">
                           {formatConversationDate(conv.updatedAt)}
                         </span>
                       </p>
                       {conv.lastMessagePreview && (
-                        <p className="mt-1 text-[11px] text-[#77718B] dark:text-[#AAA5C1] line-clamp-1">
+                        <p className="mt-1 text-[11px] text-[#C5A58C]/85 line-clamp-1">
                           {conv.lastMessagePreview}
                         </p>
                       )}
@@ -622,7 +618,7 @@ export function PetOoAssistantSection({
                         onClick={() => handleStartRename(conv)}
                         title="Rename conversation"
                         aria-label={`Rename ${conv.conversationTitle}`}
-                        className="p-1.5 rounded-md text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] dark:hover:text-[#66D9E8] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+                        className="p-1.5 rounded-md text-[#C5A58C] hover:text-[#E9B78F] hover:bg-[#402B1E] cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -634,7 +630,7 @@ export function PetOoAssistantSection({
                         }}
                         title="Delete conversation"
                         aria-label={`Delete ${conv.conversationTitle}`}
-                        className="p-1.5 rounded-md text-[#77718B] dark:text-[#AAA5C1] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                        className="p-1.5 rounded-md text-[#C5A58C] hover:text-red-400 hover:bg-red-950/45 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -650,39 +646,34 @@ export function PetOoAssistantSection({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Top Holographic AI Workspace Header */}
-      <div className="universe-surface rounded-3xl p-4 sm:p-6">
+    /* Dedicated Dark Espresso AI Assistant Studio */
+    <div className="rounded-3xl bg-[#21150F] border border-[#57402F] p-3 sm:p-4 space-y-4 shadow-[0_24px_56px_-24px_rgba(33,21,15,0.72)] text-[#FFF1E3]">
+      {/* Top Dark Espresso Studio Header */}
+      <div className="bg-[#302016] border border-[#57402F] rounded-2xl p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Suspense
-              fallback={
-                <div className="w-[72px] h-[72px] rounded-full bg-gradient-to-br from-[#7151D9] via-[#A78BFA] to-[#66D9E8] flex items-center justify-center text-white shrink-0">
-                  <Sparkles className="w-6 h-6" />
-                </div>
-              }
-            >
-              <HolographicAiOrb3D state={orbState} size={72} />
-            </Suspense>
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#D77A42] via-[#A95025] to-[#402B1E] border border-[#E9B78F]/35 flex items-center justify-center text-[#FFF9F2] shrink-0 shadow-sm">
+              <Sparkles className="w-6 h-6" />
+            </div>
 
             <div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={onBackToDashboard}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#7151D9] dark:text-[#C4B5FD] bg-[#F5F2FF] dark:bg-[#30294B] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-lg hover:bg-[#E7DEFF] dark:hover:bg-[#3B335C] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#E9B78F] bg-[#402B1E] border border-[#57402F] rounded-lg hover:border-[#D77A42] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Dashboard
                 </button>
-                <span className="text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                <span className="text-xs font-semibold text-[#A1AD75]">
                   {sending ? 'Thinking...' : messages.length > 0 ? 'Session Active' : 'Ready'}
                 </span>
               </div>
-              <h2 className="mt-1.5 font-display text-lg sm:text-xl font-bold text-[#29243D] dark:text-[#F6F3FF]">
+              <h2 className="mt-1.5 font-display text-lg sm:text-xl font-bold text-[#FFF1E3]">
                 PetOo AI Assistant
               </h2>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#77718B] dark:text-[#AAA5C1]">
+              <p className="mt-0.5 text-xs sm:text-sm text-[#C5A58C]">
                 Species-aware guidance for dogs, cats, birds, fish, rabbits, small mammals, and
                 reptiles.
               </p>
@@ -693,7 +684,7 @@ export function PetOoAssistantSection({
             <button
               type="button"
               onClick={() => setMobileHistoryOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#30294B] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF] dark:hover:bg-[#3B335C] whitespace-nowrap cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#FFF1E3] bg-[#402B1E] border border-[#57402F] rounded-xl hover:border-[#D77A42] whitespace-nowrap cursor-pointer"
             >
               <History className="w-3.5 h-3.5" />
               History ({conversations.length})
@@ -701,7 +692,7 @@ export function PetOoAssistantSection({
             <button
               type="button"
               onClick={handleStartNewChat}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] bg-[#D77A42] hover:bg-[#E28B56] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
             >
               <MessageSquarePlus className="w-3.5 h-3.5" />
               New Chat
@@ -710,28 +701,28 @@ export function PetOoAssistantSection({
         </div>
       </div>
 
-      {/* Main Split Workspace */}
+      {/* Main Split Espresso Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-4 items-start">
-        <aside className="hidden lg:block universe-surface rounded-3xl h-[calc(100vh-15.5rem)] min-h-[540px] max-h-[760px] overflow-hidden">
+        <aside className="hidden lg:block bg-[#302016] border border-[#57402F] rounded-2xl h-[calc(100vh-16rem)] min-h-[540px] max-h-[760px] overflow-hidden">
           {renderSidebarContent()}
         </aside>
 
         {mobileHistoryOpen && (
           <div className="lg:hidden fixed inset-0 z-50 flex">
             <div
-              className="fixed inset-0 bg-[#11101D]/60"
+              className="fixed inset-0 bg-[#21150F]/75 backdrop-blur-xs"
               onClick={() => setMobileHistoryOpen(false)}
             />
-            <div className="relative w-80 max-w-[88vw] bg-white dark:bg-[#201C35] h-full border-r border-[#7151D9]/18 dark:border-[#A78BFA]/20 z-10 flex flex-col">
-              <div className="px-4 py-3 border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15 flex items-center justify-between">
-                <span className="font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+            <div className="relative w-80 max-w-[88vw] bg-[#302016] h-full border-r border-[#57402F] z-10 flex flex-col">
+              <div className="px-4 py-3 border-b border-[#57402F] flex items-center justify-between">
+                <span className="font-display text-sm font-semibold text-[#FFF1E3]">
                   Saved Conversations
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileHistoryOpen(false)}
                   aria-label="Close conversation history"
-                  className="p-1.5 rounded-lg text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#C5A58C] hover:bg-[#402B1E] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -741,9 +732,9 @@ export function PetOoAssistantSection({
           </div>
         )}
 
-        {/* Active Chat Workspace */}
-        <section className="universe-surface rounded-3xl flex flex-col h-[calc(100vh-15.5rem)] min-h-[540px] max-h-[760px] overflow-hidden">
-          <div className="p-4 border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15 bg-[#F5F2FF]/70 dark:bg-[#11101D]/55 space-y-3">
+        {/* Active Espresso Chat Workspace */}
+        <section className="bg-[#302016] border border-[#57402F] rounded-2xl flex flex-col h-[calc(100vh-16rem)] min-h-[540px] max-h-[760px] overflow-hidden">
+          <div className="p-4 border-b border-[#57402F] bg-[#21150F]/55 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 {selectedPet ? (
@@ -751,18 +742,18 @@ export function PetOoAssistantSection({
                     photoUrl={selectedPet.primaryPhotoUrl}
                     name={selectedPet.name}
                     category={selectedPet.category}
-                    className="w-10 h-10 rounded-xl border border-[#7151D9]/20 dark:border-[#A78BFA]/25 shrink-0"
+                    className="w-10 h-10 rounded-xl border border-[#57402F] shrink-0"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-xl border border-[#7151D9]/20 dark:border-[#A78BFA]/25 bg-white dark:bg-[#201C35] flex items-center justify-center shrink-0">
-                    <SelectedCategoryIcon className="w-5 h-5 text-[#7151D9] dark:text-[#66D9E8]" />
+                  <div className="w-10 h-10 rounded-xl border border-[#57402F] bg-[#402B1E] flex items-center justify-center shrink-0">
+                    <SelectedCategoryIcon className="w-5 h-5 text-[#E9B78F]" />
                   </div>
                 )}
 
                 <div className="min-w-0 flex-1 max-w-md">
                   <label
                     htmlFor="assistant-pet-selector"
-                    className="block text-[11px] font-medium text-[#77718B] dark:text-[#AAA5C1]"
+                    className="block text-[11px] font-medium text-[#C5A58C]"
                   >
                     Active Pet Context
                   </label>
@@ -773,7 +764,7 @@ export function PetOoAssistantSection({
                       const val = e.target.value;
                       handleSelectPetMode(val === 'general' ? null : val);
                     }}
-                    className="mt-0.5 w-full px-3 py-1.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8] cursor-pointer"
+                    className="mt-0.5 w-full px-3 py-1.5 text-sm font-semibold text-[#FFF1E3] bg-[#402B1E] border border-[#57402F] rounded-xl focus:outline-none focus:border-[#D77A42] cursor-pointer"
                   >
                     <option value="general">General Pet Care Chat (No specific pet)</option>
                     {pets.map((pet) => (
@@ -790,9 +781,9 @@ export function PetOoAssistantSection({
                   <button
                     type="button"
                     onClick={() => handleStartRename(activeConversation)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/18 dark:border-[#A78BFA]/22 rounded-xl hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FFF1E3] bg-[#402B1E] border border-[#57402F] rounded-xl hover:border-[#D77A42] whitespace-nowrap cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5 text-[#77718B] dark:text-[#AAA5C1]" />
+                    <Pencil className="w-3.5 h-3.5 text-[#E9B78F]" />
                     Rename
                   </button>
                 )}
@@ -802,22 +793,22 @@ export function PetOoAssistantSection({
                     type="button"
                     onClick={() => setConfirmClear(true)}
                     disabled={sending || messages.length === 0}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/18 dark:border-[#A78BFA]/22 rounded-xl hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FFF1E3] bg-[#402B1E] border border-[#57402F] rounded-xl hover:border-[#D77A42] disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
-                    <Eraser className="w-3.5 h-3.5 text-[#77718B] dark:text-[#AAA5C1]" />
+                    <Eraser className="w-3.5 h-3.5 text-[#E9B78F]" />
                     Clear Chat
                   </button>
                 )}
 
                 {confirmClear && (
-                  <div className="inline-flex items-center gap-1.5 bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl px-2.5 py-1">
-                    <span className="text-xs text-[#29243D] dark:text-[#F6F3FF] whitespace-nowrap">
+                  <div className="inline-flex items-center gap-1.5 bg-[#402B1E] border border-[#57402F] rounded-xl px-2.5 py-1">
+                    <span className="text-xs text-[#FFF1E3] whitespace-nowrap">
                       Clear messages?
                     </span>
                     <button
                       type="button"
                       onClick={() => setConfirmClear(false)}
-                      className="px-2 py-0.5 text-xs text-[#77718B] dark:text-[#AAA5C1] hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] rounded cursor-pointer"
+                      className="px-2 py-0.5 text-xs text-[#C5A58C] hover:bg-[#302016] rounded cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -836,7 +827,7 @@ export function PetOoAssistantSection({
                   <button
                     type="button"
                     onClick={onAddPet}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] bg-[#E7DEFF]/70 dark:bg-[#30294B] border border-[#7151D9]/25 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF] dark:hover:bg-[#3B335C] whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#E9B78F] bg-[#402B1E] border border-[#D77A42]/50 rounded-xl hover:border-[#D77A42] whitespace-nowrap cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Pet Profile
@@ -845,12 +836,12 @@ export function PetOoAssistantSection({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#77718B] dark:text-[#AAA5C1]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#C5A58C]">
               <p className="truncate">
                 {selectedPet ? (
                   <>
                     Using{' '}
-                    <span className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+                    <span className="font-semibold text-[#FFF1E3]">
                       {selectedPet.name}
                     </span>
                     ’s profile{selectedPet.allergies ? ' · Allergies noted' : ''} · Care Planner
@@ -865,7 +856,7 @@ export function PetOoAssistantSection({
                 <button
                   type="button"
                   onClick={() => setShowSuggestionsInThread((v) => !v)}
-                  className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline whitespace-nowrap cursor-pointer"
+                  className="text-xs font-semibold text-[#E9B78F] hover:underline whitespace-nowrap cursor-pointer"
                 >
                   {showSuggestionsInThread ? 'Hide quick prompts' : 'Suggested questions'}
                 </button>
@@ -876,19 +867,19 @@ export function PetOoAssistantSection({
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
             {loadingMessages ? (
               <div className="py-12 text-center space-y-2">
-                <p className="text-sm font-medium text-[#77718B] dark:text-[#AAA5C1]">
+                <p className="text-sm font-medium text-[#C5A58C]">
                   Loading conversation history...
                 </p>
               </div>
             ) : messages.length === 0 ? (
               <div className="max-w-2xl mx-auto py-4 space-y-6">
                 <div className="space-y-2">
-                  <h3 className="font-display text-lg font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                  <h3 className="font-display text-lg font-bold text-[#FFF1E3]">
                     {selectedPet
                       ? `Ask about ${selectedPet.name}`
                       : 'Ask a General Pet Care Question'}
                   </h3>
-                  <p className="text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                  <p className="text-sm text-[#C5A58C] leading-relaxed">
                     {selectedPet
                       ? `PetOo AI Assistant checks ${selectedPet.name}’s profile (${selectedPet.species}), allergies, Care Planner routines, and logged health records relevant to your question — without inventing missing details.`
                       : 'Get reliable general care, nutrition safety, behavior, and habitat information across dogs, cats, birds, fish, rabbits, small mammals, reptiles, and other companions.'}
@@ -896,7 +887,7 @@ export function PetOoAssistantSection({
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="text-xs font-semibold text-[#77718B] dark:text-[#AAA5C1] uppercase tracking-wider">
+                  <p className="text-xs font-semibold text-[#E9B78F]">
                     Suggested Questions
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -906,7 +897,7 @@ export function PetOoAssistantSection({
                         type="button"
                         disabled={sending}
                         onClick={() => void submitPrompt(prompt)}
-                        className="p-3.5 text-left text-xs sm:text-sm font-medium text-[#29243D] dark:text-[#F6F3FF] bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-2xl hover:border-[#7151D9] dark:hover:border-[#66D9E8] hover:bg-[#E7DEFF]/45 dark:hover:bg-[#30294B] transition-colors disabled:opacity-50 cursor-pointer"
+                        className="p-3.5 text-left text-xs sm:text-sm font-medium text-[#FFF1E3] bg-[#402B1E] border border-[#57402F] rounded-2xl hover:border-[#D77A42] hover:bg-[#4B3325] transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {prompt}
                       </button>
@@ -917,8 +908,8 @@ export function PetOoAssistantSection({
             ) : (
               <>
                 {showSuggestionsInThread && (
-                  <div className="p-3.5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/22 rounded-2xl space-y-2">
-                    <p className="text-xs font-semibold text-[#77718B] dark:text-[#AAA5C1]">
+                  <div className="p-3.5 bg-[#402B1E] border border-[#57402F] rounded-2xl space-y-2">
+                    <p className="text-xs font-semibold text-[#E9B78F]">
                       Quick Follow-Up Ideas
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -928,7 +919,7 @@ export function PetOoAssistantSection({
                           type="button"
                           disabled={sending}
                           onClick={() => void submitPrompt(prompt)}
-                          className="p-2.5 text-left text-xs font-medium text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/18 dark:border-[#A78BFA]/22 rounded-xl hover:border-[#7151D9] dark:hover:border-[#66D9E8] disabled:opacity-50 cursor-pointer"
+                          className="p-2.5 text-left text-xs font-medium text-[#FFF1E3] bg-[#302016] border border-[#57402F] rounded-xl hover:border-[#D77A42] disabled:opacity-50 cursor-pointer"
                         >
                           {prompt}
                         </button>
@@ -948,16 +939,14 @@ export function PetOoAssistantSection({
                       <div
                         className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3.5 ${
                           isUser
-                            ? 'bg-gradient-to-br from-[#7151D9] to-[#5E41C4] text-white rounded-br-sm shadow-sm'
-                            : 'bg-[#F5F2FF]/85 dark:bg-[#11101D]/85 border border-[#7151D9]/16 dark:border-[#A78BFA]/20 text-[#29243D] dark:text-[#F6F3FF] rounded-bl-sm'
+                            ? 'bg-gradient-to-br from-[#D77A42] to-[#A95025] text-[#FFF9F2] rounded-br-sm shadow-sm'
+                            : 'bg-[#402B1E] border border-[#57402F] text-[#FFF1E3] rounded-bl-sm'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-4 mb-1.5">
                           <span
                             className={`text-[11px] font-semibold ${
-                              isUser
-                                ? 'text-[#E7DEFF]'
-                                : 'text-[#0E9AA7] dark:text-[#66D9E8]'
+                              isUser ? 'text-[#FFF1E3]/90' : 'text-[#E9B78F]'
                             }`}
                           >
                             {isUser
@@ -968,9 +957,7 @@ export function PetOoAssistantSection({
                           </span>
                           <span
                             className={`text-[11px] font-mono tabular-nums ${
-                              isUser
-                                ? 'text-[#E7DEFF]/90'
-                                : 'text-[#77718B] dark:text-[#AAA5C1]'
+                              isUser ? 'text-[#FFF1E3]/80' : 'text-[#C5A58C]'
                             }`}
                           >
                             {formatRelativeTime(msg.createdAt)}
@@ -978,14 +965,14 @@ export function PetOoAssistantSection({
                         </div>
 
                         {isUser ? (
-                          <p className="text-sm whitespace-pre-wrap leading-relaxed text-white">
+                          <p className="text-sm whitespace-pre-wrap leading-relaxed text-[#FFF9F2]">
                             {msg.messageContent}
                           </p>
                         ) : (
                           <>
-                            <AiMarkdownText content={msg.messageContent} />
+                            <AiMarkdownText content={msg.messageContent} tone="espresso" />
                             {sources.length > 0 && (
-                              <p className="mt-3 pt-2.5 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/18 text-[11px] text-[#77718B] dark:text-[#AAA5C1]">
+                              <p className="mt-3 pt-2.5 border-t border-[#57402F] text-[11px] text-[#A1AD75]">
                                 Sources referenced: {sources.join(' · ')}
                               </p>
                             )}
@@ -1000,12 +987,12 @@ export function PetOoAssistantSection({
 
             {sending && (
               <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-sm px-4 py-3.5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#0E9AA7]/30 dark:border-[#66D9E8]/30">
-                  <p className="text-xs font-semibold text-[#0E9AA7] dark:text-[#66D9E8]">
+                <div className="max-w-[85%] rounded-2xl rounded-bl-sm px-4 py-3.5 bg-[#402B1E] border border-[#D77A42]/50">
+                  <p className="text-xs font-semibold text-[#E9B78F]">
                     PetOo AI Assistant
                   </p>
-                  <div className="mt-1.5 flex items-center gap-2 text-sm text-[#77718B] dark:text-[#AAA5C1]">
-                    <RefreshCw className="w-3.5 h-3.5 text-[#7151D9] dark:text-[#66D9E8] animate-spin shrink-0" />
+                  <div className="mt-1.5 flex items-center gap-2 text-sm text-[#FFF1E3]">
+                    <RefreshCw className="w-3.5 h-3.5 text-[#D77A42] animate-spin shrink-0" />
                     <span>
                       {selectedPet
                         ? `Reviewing ${selectedPet.name}’s profile and preparing a careful response...`
@@ -1017,14 +1004,14 @@ export function PetOoAssistantSection({
             )}
 
             {chatError && (
-              <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-red-950/55 border border-red-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-red-700 dark:text-red-400 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs font-semibold text-red-900 dark:text-red-200">
+                    <p className="text-xs font-semibold text-red-200">
                       Could not complete response
                     </p>
-                    <p className="mt-0.5 text-xs text-red-700 dark:text-red-300">
+                    <p className="mt-0.5 text-xs text-red-300">
                       {chatError.message}
                     </p>
                   </div>
@@ -1046,7 +1033,7 @@ export function PetOoAssistantSection({
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-4 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 bg-white dark:bg-[#201C35] space-y-2.5">
+          <div className="p-4 border-t border-[#57402F] bg-[#21150F]/65 space-y-2.5">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1077,20 +1064,20 @@ export function PetOoAssistantSection({
                       ? `Ask about ${selectedPet.name}'s care, nutrition, behavior, or upcoming vet questions...`
                       : 'Ask about general pet care, safe foods, habitat upkeep, or species habits...'
                   }
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/20 dark:border-[#A78BFA]/22 text-[#29243D] dark:text-[#F6F3FF] placeholder:text-[#77718B]/70 dark:placeholder:text-[#AAA5C1]/60 rounded-xl focus:outline-none focus:border-[#7151D9] dark:focus:border-[#66D9E8] resize-none disabled:opacity-60"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#402B1E] border border-[#57402F] text-[#FFF1E3] placeholder:text-[#C5A58C]/70 rounded-xl focus:outline-none focus:border-[#D77A42] resize-none disabled:opacity-60"
                 />
               </div>
               <button
                 type="submit"
                 disabled={sending || !inputText.trim()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 h-[44px] text-sm font-semibold text-white bg-[#7151D9] hover:bg-[#5E41C4] rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 h-[44px] text-sm font-semibold text-[#FFF9F2] bg-[#D77A42] hover:bg-[#E28B56] rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>{sending ? 'Sending...' : 'Send'}</span>
               </button>
             </form>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#77718B] dark:text-[#AAA5C1]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#C5A58C]">
               <p>
                 Educational guidance only — does not diagnose conditions, prescribe medications, or
                 replace veterinary care. Owner notes and veterinarian-verified records are

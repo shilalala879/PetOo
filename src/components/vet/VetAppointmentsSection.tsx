@@ -32,19 +32,22 @@ const STATUS_FILTERS: Array<{ id: string; label: string }> = [
   { id: 'rejected', label: 'Rejected' },
 ];
 
-function statusStyle(status: AppointmentStatus): string {
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
+
+function statusTextStyle(status: AppointmentStatus): string {
   switch (status) {
     case 'confirmed':
-      return 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800';
+      return 'text-[#788653] dark:text-[#A1AD75]';
     case 'pending':
-      return 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800';
+      return 'text-[#A95025] dark:text-[#E9B78F]';
     case 'rescheduled':
-      return 'text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800';
+      return 'text-[#A95025] dark:text-[#D77A42]';
     case 'completed':
-      return 'text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700';
+      return 'text-[#876A55] dark:text-[#C5A58C]';
     case 'rejected':
     case 'cancelled':
-      return 'text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800';
+      return 'text-red-700 dark:text-red-300';
   }
 }
 
@@ -229,13 +232,13 @@ export function VetAppointmentsSection({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+      <div className="earthy-card rounded-3xl p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
               Clinic Appointments &amp; Schedule
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
               Review appointment requests, resolve schedule conflicts, and manage consultations
               across list, day, week, and month views.
             </p>
@@ -257,10 +260,10 @@ export function VetAppointmentsSection({
                   key={item.id}
                   type="button"
                   onClick={() => setViewMode(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border cursor-pointer whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] border-[#A95025] dark:border-[#D77A42]'
+                      : 'bg-[#F5E6D5]/70 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -271,17 +274,17 @@ export function VetAppointmentsSection({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E8D3BF] dark:border-[#57402F]">
           <div className="flex flex-wrap gap-1.5">
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setStatusFilter(f.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-xl border cursor-pointer whitespace-nowrap transition-colors ${
                   statusFilter === f.id
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-                    : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-[#60351F] dark:bg-[#FFF1E3] text-[#FFF9F2] dark:text-[#21150F] border-[#60351F] dark:border-[#FFF1E3]'
+                    : 'bg-[#F5E6D5]/70 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E]'
                 }`}
               >
                 {f.label}
@@ -296,26 +299,26 @@ export function VetAppointmentsSection({
                 onClick={() =>
                   stepAnchorDate(viewMode === 'day' ? -1 : viewMode === 'week' ? -7 : -30)
                 }
-                className="p-1.5 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-2 bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                 aria-label="Previous period"
               >
-                <ChevronLeft className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                <ChevronLeft className="w-4 h-4 text-[#60351F] dark:text-[#FFF1E3]" />
               </button>
               <input
                 type="date"
                 value={anchorDate}
                 onChange={(e) => setAnchorDate(e.target.value)}
-                className="px-2.5 py-1 text-xs font-mono bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                className="px-3 py-1.5 text-xs font-mono bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] rounded-xl tabular-nums focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
               />
               <button
                 type="button"
                 onClick={() =>
                   stepAnchorDate(viewMode === 'day' ? 1 : viewMode === 'week' ? 7 : 30)
                 }
-                className="p-1.5 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-2 bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer transition-colors"
                 aria-label="Next period"
               >
-                <ChevronRight className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                <ChevronRight className="w-4 h-4 text-[#60351F] dark:text-[#FFF1E3]" />
               </button>
             </div>
           )}
@@ -325,18 +328,18 @@ export function VetAppointmentsSection({
       {error && (
         <p
           role="alert"
-          className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
       )}
 
       {viewMode === 'month' && !loading && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-3 font-mono">
+        <div className="earthy-card rounded-3xl p-5">
+          <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-3 font-mono tabular-nums">
             Month View · {anchorDate.slice(0, 7)}
           </p>
-          <div className="grid grid-cols-7 gap-2 text-center text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
+          <div className="grid grid-cols-7 gap-2 text-center text-xs font-medium text-[#876A55] dark:text-[#C5A58C] mb-2">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div key={d}>{d}</div>
             ))}
@@ -347,7 +350,7 @@ export function VetAppointmentsSection({
                 return (
                   <div
                     key={`empty-${idx}`}
-                    className="min-h-[76px] bg-slate-50/50 dark:bg-slate-900/40 rounded-lg"
+                    className="min-h-[76px] bg-[#F5E6D5]/35 dark:bg-[#21150F]/45 rounded-xl"
                   />
                 );
               }
@@ -360,26 +363,26 @@ export function VetAppointmentsSection({
                     setAnchorDate(cellDate);
                     setViewMode('day');
                   }}
-                  className={`min-h-[76px] p-2 text-left border rounded-lg transition-colors cursor-pointer ${
+                  className={`min-h-[76px] p-2 text-left border rounded-xl transition-colors cursor-pointer ${
                     cellDate === anchorDate
-                      ? 'border-teal-700 bg-teal-50/50 dark:bg-teal-950/30'
-                      : 'border-slate-200 dark:border-slate-800 bg-[#FAFBF9] dark:bg-[#0B1120] hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'border-[#A95025] dark:border-[#D77A42] bg-[#F0DCC8]/75 dark:bg-[#402B1E]'
+                      : 'border-[#E8D3BF] dark:border-[#57402F] bg-[#F5E6D5]/55 dark:bg-[#21150F] hover:border-[#A95025]/55 dark:hover:border-[#D77A42]/55'
                   }`}
                 >
-                  <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                     {Number(cellDate.slice(-2))}
                   </span>
                   <div className="mt-1 space-y-1">
                     {dayAppts.slice(0, 2).map((a) => (
                       <div
                         key={a.id}
-                        className="text-[10px] truncate px-1.5 py-0.5 rounded bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                        className="text-[10px] truncate px-1.5 py-0.5 rounded-md bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] tabular-nums"
                       >
                         {a.startTime.slice(0, 5)} {a.petName}
                       </div>
                     ))}
                     {dayAppts.length > 2 && (
-                      <div className="text-[10px] font-mono text-teal-800 dark:text-teal-400">
+                      <div className="text-[10px] font-mono text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                         +{dayAppts.length - 2} more
                       </div>
                     )}
@@ -392,16 +395,16 @@ export function VetAppointmentsSection({
       )}
 
       {viewMode === 'week' && !loading && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+        <div className="earthy-card rounded-3xl p-5">
           <div className="grid grid-cols-1 sm:grid-cols-7 gap-3">
             {weekDates.map((d) => {
               const dayAppts = appointments.filter((a) => a.appointmentDate === d);
               return (
                 <div
                   key={d}
-                  className="bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl p-3 min-h-[140px]"
+                  className="bg-[#F5E6D5]/60 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl p-3 min-h-[140px]"
                 >
-                  <p className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200 pb-2 border-b border-slate-200 dark:border-slate-800 tabular-nums">
+                  <p className="font-mono text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] pb-2 border-b border-[#E8D3BF] dark:border-[#57402F] tabular-nums">
                     {new Date(`${d}T00:00:00`).toLocaleDateString(undefined, {
                       weekday: 'short',
                       month: 'short',
@@ -410,20 +413,20 @@ export function VetAppointmentsSection({
                   </p>
                   <div className="mt-2 space-y-2">
                     {dayAppts.length === 0 ? (
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500">Open</p>
+                      <p className="text-[11px] text-[#876A55] dark:text-[#C5A58C]">Open</p>
                     ) : (
                       dayAppts.map((a) => (
                         <div
                           key={a.id}
-                          className="p-2 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+                          className="p-2 bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl"
                         >
-                          <p className="font-mono text-[11px] font-semibold text-teal-800 dark:text-teal-400 tabular-nums">
+                          <p className="font-mono text-[11px] font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
                             {a.startTime.slice(0, 5)}
                           </p>
-                          <p className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
+                          <p className="text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] truncate">
                             {a.petName}
                           </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">
+                          <p className={`text-[11px] font-medium capitalize ${statusTextStyle(a.status)}`}>
                             {formatStatusLabel(a.status)}
                           </p>
                         </div>
@@ -438,66 +441,64 @@ export function VetAppointmentsSection({
       )}
 
       {/* Detailed Appointment Cards */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
+      <div className="earthy-card rounded-3xl p-6">
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Loading appointments...</p>
+          <p className="text-sm text-[#876A55] dark:text-[#C5A58C]">Loading appointments...</p>
         ) : visibleAppointments.length === 0 ? (
-          <div className="p-8 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl text-center">
-            <CalendarDays className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-            <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
+          <div className="p-8 bg-[#F5E6D5]/55 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl text-center">
+            <CalendarDays className="w-8 h-8 text-[#876A55]/70 dark:text-[#C5A58C]/70 mx-auto" />
+            <p className="mt-2 text-sm font-medium text-[#60351F] dark:text-[#FFF1E3]">
               No appointments in this view
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
               Try switching filters or date windows. Incoming owner requests appear here
               immediately.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
             {visibleAppointments.map((appt) => (
               <div
                 key={appt.id}
                 className="py-5 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-mono text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                       {appt.appointmentDate} · {appt.startTime.slice(0, 5)}–
                       {appt.endTime.slice(0, 5)}
                     </span>
-                    <span
-                      className={`px-2 py-0.5 text-[11px] font-semibold border rounded-md capitalize ${statusStyle(
-                        appt.status,
-                      )}`}
-                    >
+                    <span className="text-[#876A55] dark:text-[#C5A58C]">·</span>
+                    <span className={`font-semibold capitalize ${statusTextStyle(appt.status)}`}>
                       {formatStatusLabel(appt.status)}
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="text-[#876A55] dark:text-[#C5A58C]">·</span>
+                    <span className="text-xs text-[#876A55] dark:text-[#C5A58C] font-mono">
                       {appt.timezone}
                     </span>
                   </div>
 
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                     {appt.petName}{' '}
-                    <span className="font-normal text-slate-600 dark:text-slate-400">
+                    <span className="font-normal text-[#876A55] dark:text-[#C5A58C]">
                       ({appt.petCategory} · {appt.petSpecies}) · Owner: {appt.ownerName}
                     </span>
                   </p>
-                  <p className="text-sm text-slate-700 dark:text-slate-300">
+                  <p className="text-sm text-[#60351F]/90 dark:text-[#FFF1E3]/90">
                     Reason: {appt.reason}
                   </p>
                   {appt.ownerNotes && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                       Owner notes: {appt.ownerNotes}
                     </p>
                   )}
                   {appt.rescheduleReason && (
-                    <p className="text-xs text-teal-800 dark:text-teal-300">
+                    <p className="text-xs text-[#A95025] dark:text-[#E9B78F]">
                       Reschedule note: {appt.rescheduleReason}
                     </p>
                   )}
                   {appt.vetNotes && (
-                    <p className="text-xs text-teal-800 dark:text-teal-300">
+                    <p className="text-xs text-[#788653] dark:text-[#A1AD75]">
                       Clinical note: {appt.vetNotes}
                     </p>
                   )}
@@ -507,7 +508,7 @@ export function VetAppointmentsSection({
                     </p>
                   )}
                   {appt.followUpRecommendedDate && (
-                    <p className="text-xs text-teal-800 dark:text-teal-400 font-mono tabular-nums">
+                    <p className="text-xs text-[#788653] dark:text-[#A1AD75] font-mono tabular-nums">
                       Follow-up recommended: {appt.followUpRecommendedDate}
                     </p>
                   )}
@@ -520,7 +521,7 @@ export function VetAppointmentsSection({
                         type="button"
                         disabled={submittingId === appt.id}
                         onClick={() => handleQuickConfirm(appt)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <Check className="w-3.5 h-3.5" />
                         Accept
@@ -528,7 +529,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => openActionModal(appt, 'reschedule')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Reschedule
@@ -536,7 +537,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => openActionModal(appt, 'reject')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <X className="w-3.5 h-3.5" />
                         Reject
@@ -549,7 +550,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => openActionModal(appt, 'complete')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <Check className="w-3.5 h-3.5" />
                         Mark Completed
@@ -557,7 +558,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => openActionModal(appt, 'reschedule')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         Reschedule
@@ -565,7 +566,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => openActionModal(appt, 'cancel')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer transition-colors"
                       >
                         Cancel
                       </button>
@@ -579,7 +580,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => onOpenPatientChart(appt.petId)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <UserRound className="w-3.5 h-3.5" />
                         Patient Chart
@@ -587,7 +588,7 @@ export function VetAppointmentsSection({
                       <button
                         type="button"
                         onClick={() => onStartConsultation(appt.petId, appt.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] whitespace-nowrap cursor-pointer transition-colors"
                       >
                         <FilePlus2 className="w-3.5 h-3.5" />
                         Log Consultation
@@ -598,7 +599,7 @@ export function VetAppointmentsSection({
                   <button
                     type="button"
                     onClick={() => handleMessageOwner(appt)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] whitespace-nowrap cursor-pointer transition-colors"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     Message
@@ -612,9 +613,9 @@ export function VetAppointmentsSection({
 
       {/* Appointment Action Dialog */}
       {modalAppt && modalAction && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100 capitalize">
+        <div className="fixed inset-0 z-50 bg-[#21150F]/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="earthy-card rounded-3xl max-w-md w-full p-6 space-y-4">
+            <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3] capitalize">
               {modalAction} Appointment — {modalAppt.petName}
             </h3>
 
@@ -622,41 +623,41 @@ export function VetAppointmentsSection({
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-3">
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                       New Date
                     </label>
                     <input
                       type="date"
                       value={rescheduleDate}
                       onChange={(e) => setRescheduleDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg font-mono"
+                      className={`${INPUT_CLASS} font-mono tabular-nums`}
                     />
                   </div>
                   <div className="sm:col-span-1">
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                       Start
                     </label>
                     <input
                       type="time"
                       value={rescheduleStart}
                       onChange={(e) => setRescheduleStart(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg font-mono"
+                      className={`${INPUT_CLASS} font-mono tabular-nums`}
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                       End
                     </label>
                     <input
                       type="time"
                       value={rescheduleEnd}
                       onChange={(e) => setRescheduleEnd(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg font-mono"
+                      className={`${INPUT_CLASS} font-mono tabular-nums`}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                     Reschedule Reason (optional)
                   </label>
                   <input
@@ -664,7 +665,7 @@ export function VetAppointmentsSection({
                     value={rescheduleReason}
                     onChange={(e) => setRescheduleReason(e.target.value)}
                     placeholder="e.g. Clinic emergency surgery conflict"
-                    className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                    className={INPUT_CLASS}
                   />
                 </div>
               </div>
@@ -672,7 +673,7 @@ export function VetAppointmentsSection({
 
             {(modalAction === 'reject' || modalAction === 'cancel') && (
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   {modalAction === 'reject' ? 'Rejection Reason *' : 'Cancellation Reason'}
                 </label>
                 <textarea
@@ -680,27 +681,27 @@ export function VetAppointmentsSection({
                   value={reasonText}
                   onChange={(e) => setReasonText(e.target.value)}
                   placeholder="Provide a clear explanation for the pet owner..."
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                  className={INPUT_CLASS}
                 />
               </div>
             )}
 
             {modalAction === 'complete' && (
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                   Recommended Follow-Up Date (optional)
                 </label>
                 <input
                   type="date"
                   value={followUpDate}
                   onChange={(e) => setFollowUpDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg font-mono"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] mb-1">
                 Notes for Owner (optional)
               </label>
               <textarea
@@ -708,7 +709,7 @@ export function VetAppointmentsSection({
                 value={vetNotes}
                 onChange={(e) => setVetNotes(e.target.value)}
                 placeholder="Preparation or follow-up guidance..."
-                className="w-full px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+                className={INPUT_CLASS}
               />
             </div>
 
@@ -719,7 +720,7 @@ export function VetAppointmentsSection({
                   setModalAppt(null);
                   setModalAction(null);
                 }}
-                className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl cursor-pointer hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors"
               >
                 Close
               </button>
@@ -730,7 +731,7 @@ export function VetAppointmentsSection({
                   (modalAction === 'reject' && reasonText.trim().length < 2)
                 }
                 onClick={handleModalSubmit}
-                className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
               >
                 {submittingId === modalAppt.id ? 'Saving...' : 'Confirm Update'}
               </button>

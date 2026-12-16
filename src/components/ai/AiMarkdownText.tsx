@@ -1,12 +1,27 @@
 import type { ReactNode } from 'react';
 
-function renderInlineFormatting(text: string): ReactNode[] {
+type MarkdownTone = 'adaptive' | 'espresso';
+
+function renderInlineFormatting(text: string, tone: MarkdownTone): ReactNode[] {
   // Parse **bold**, *italic*, and `code` safely into React nodes (never raw HTML)
   const nodes: ReactNode[] = [];
   const tokenRegex = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIdx = 0;
+
+  const strongClass =
+    tone === 'espresso'
+      ? 'font-semibold text-[#FFF1E3]'
+      : 'font-semibold text-[#60351F] dark:text-[#FFF1E3]';
+  const emClass =
+    tone === 'espresso'
+      ? 'italic text-[#FFF1E3]'
+      : 'italic text-[#60351F] dark:text-[#FFF1E3]';
+  const codeClass =
+    tone === 'espresso'
+      ? 'font-mono text-[12px] bg-[#21150F] text-[#E9B78F] border border-[#57402F] px-1.5 py-0.5 rounded'
+      : 'font-mono text-[12px] bg-[#F0DCC8]/80 dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] px-1.5 py-0.5 rounded';
 
   while ((match = tokenRegex.exec(text)) !== null) {
     if (match.index > lastIndex) {
@@ -15,22 +30,19 @@ function renderInlineFormatting(text: string): ReactNode[] {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
-        <strong key={`b-${keyIdx++}`} className="font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+        <strong key={`b-${keyIdx++}`} className={strongClass}>
           {token.slice(2, -2)}
         </strong>,
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       nodes.push(
-        <em key={`i-${keyIdx++}`} className="italic text-[#29243D] dark:text-[#F6F3FF]">
+        <em key={`i-${keyIdx++}`} className={emClass}>
           {token.slice(1, -1)}
         </em>,
       );
     } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(
-        <code
-          key={`c-${keyIdx++}`}
-          className="font-mono text-[12px] bg-[#E7DEFF]/75 dark:bg-[#30294B] text-[#7151D9] dark:text-[#66D9E8] px-1.5 py-0.5 rounded"
-        >
+        <code key={`c-${keyIdx++}`} className={codeClass}>
           {token.slice(1, -1)}
         </code>,
       );
@@ -47,11 +59,30 @@ function renderInlineFormatting(text: string): ReactNode[] {
   return nodes;
 }
 
-export function AiMarkdownText({ content }: { content: string }) {
+export function AiMarkdownText({
+  content,
+  tone = 'adaptive',
+}: {
+  content: string;
+  tone?: MarkdownTone;
+}) {
   const lines = content.replace(/\r\n/g, '\n').split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
   let blockKey = 0;
+
+  const headingPrimary =
+    tone === 'espresso'
+      ? 'font-display text-sm sm:text-base font-bold text-[#FFF1E3] mt-3 first:mt-0'
+      : 'font-display text-sm sm:text-base font-bold text-[#60351F] dark:text-[#FFF1E3] mt-3 first:mt-0';
+  const headingSecondary =
+    tone === 'espresso'
+      ? 'font-display text-sm font-semibold text-[#E9B78F] mt-2.5 first:mt-0'
+      : 'font-display text-sm font-semibold text-[#60351F] dark:text-[#E9B78F] mt-2.5 first:mt-0';
+  const bodyClass =
+    tone === 'espresso'
+      ? 'text-sm text-[#FFF1E3]/92 leading-relaxed'
+      : 'text-sm text-[#60351F]/92 dark:text-[#FFF1E3]/92 leading-relaxed';
 
   while (i < lines.length) {
     const rawLine = lines[i];
@@ -66,13 +97,9 @@ export function AiMarkdownText({ content }: { content: string }) {
     if (headingMatch) {
       const level = headingMatch[1].length;
       const headingText = headingMatch[2].trim();
-      const cls =
-        level <= 2
-          ? 'font-display text-sm sm:text-base font-bold text-[#29243D] dark:text-[#F6F3FF] mt-3 first:mt-0'
-          : 'font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] mt-2.5 first:mt-0';
       blocks.push(
-        <h4 key={`h-${blockKey++}`} className={cls}>
-          {renderInlineFormatting(headingText)}
+        <h4 key={`h-${blockKey++}`} className={level <= 2 ? headingPrimary : headingSecondary}>
+          {renderInlineFormatting(headingText, tone)}
         </h4>,
       );
       i += 1;
@@ -86,12 +113,9 @@ export function AiMarkdownText({ content }: { content: string }) {
         i += 1;
       }
       blocks.push(
-        <ul
-          key={`ul-${blockKey++}`}
-          className="list-disc pl-5 space-y-1.5 text-sm text-[#29243D]/90 dark:text-[#F6F3FF]/90 leading-relaxed"
-        >
+        <ul key={`ul-${blockKey++}`} className={`list-disc pl-5 space-y-1.5 ${bodyClass}`}>
           {items.map((item, idx) => (
-            <li key={idx}>{renderInlineFormatting(item)}</li>
+            <li key={idx}>{renderInlineFormatting(item, tone)}</li>
           ))}
         </ul>,
       );
@@ -105,12 +129,9 @@ export function AiMarkdownText({ content }: { content: string }) {
         i += 1;
       }
       blocks.push(
-        <ol
-          key={`ol-${blockKey++}`}
-          className="list-decimal pl-5 space-y-1.5 text-sm text-[#29243D]/90 dark:text-[#F6F3FF]/90 leading-relaxed"
-        >
+        <ol key={`ol-${blockKey++}`} className={`list-decimal pl-5 space-y-1.5 ${bodyClass}`}>
           {items.map((item, idx) => (
-            <li key={idx}>{renderInlineFormatting(item)}</li>
+            <li key={idx}>{renderInlineFormatting(item, tone)}</li>
           ))}
         </ol>,
       );
@@ -129,11 +150,8 @@ export function AiMarkdownText({ content }: { content: string }) {
       i += 1;
     }
     blocks.push(
-      <p
-        key={`p-${blockKey++}`}
-        className="text-sm text-[#29243D]/90 dark:text-[#F6F3FF]/90 leading-relaxed"
-      >
-        {renderInlineFormatting(paraLines.join(' '))}
+      <p key={`p-${blockKey++}`} className={bodyClass}>
+        {renderInlineFormatting(paraLines.join(' '), tone)}
       </p>,
     );
   }
