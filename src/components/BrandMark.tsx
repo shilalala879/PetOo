@@ -5,24 +5,32 @@ export function PetOoWordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
       <svg
-        width="28"
-        height="28"
-        viewBox="0 0 32 32"
+        width="30"
+        height="30"
+        viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 drop-shadow-[0_6px_14px_rgba(113,81,217,0.35)]"
       >
-        <rect width="32" height="32" rx="9" fill="#0F766E" />
-        <circle cx="11" cy="12" r="2.2" fill="#ECFDF5" />
-        <circle cx="21" cy="12" r="2.2" fill="#ECFDF5" />
-        <circle cx="16" cy="9.5" r="2" fill="#A7F3D0" />
+        <defs>
+          <linearGradient id="petooBrandGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#7151D9" />
+            <stop offset="62%" stopColor="#A78BFA" />
+            <stop offset="100%" stopColor="#66D9E8" />
+          </linearGradient>
+        </defs>
+        <rect width="36" height="36" rx="11" fill="url(#petooBrandGrad)" />
+        <circle cx="18" cy="18" r="14.5" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="1" />
+        <circle cx="12.2" cy="13.5" r="2.3" fill="#FFFFFF" />
+        <circle cx="23.8" cy="13.5" r="2.3" fill="#FFFFFF" />
+        <circle cx="18" cy="10.4" r="2.1" fill="#B9E9EC" />
         <path
-          d="M16 14.5C12.8 14.5 10.5 16.9 10.5 19.6C10.5 21.8 12.2 23 14.3 23C15.1 23 15.6 22.8 16 22.8C16.4 22.8 16.9 23 17.7 23C19.8 23 21.5 21.8 21.5 19.6C21.5 16.9 19.2 14.5 16 14.5Z"
-          fill="#ECFDF5"
+          d="M18 16.2C14.3 16.2 11.7 19 11.7 22C11.7 24.5 13.7 25.9 16.1 25.9C17 25.9 17.5 25.7 18 25.7C18.5 25.7 19 25.9 19.9 25.9C22.3 25.9 24.3 24.5 24.3 22C24.3 19 21.7 16.2 18 16.2Z"
+          fill="#FFFFFF"
         />
       </svg>
-      <span className="font-display text-xl font-bold tracking-tight text-[#0F172A]">
+      <span className="font-display text-xl font-bold tracking-tight text-[#29243D] dark:text-[#F6F3FF]">
         PetOo
       </span>
     </span>
@@ -44,15 +52,17 @@ export function ImageWithFallback({
 }: ImageWithFallbackProps) {
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
+  if (failed || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-emerald-50 via-teal-50 to-stone-100 text-teal-900 p-6 ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#E7DEFF] via-[#F5F2FF] to-[#B9E9EC]/50 dark:from-[#30294B] dark:via-[#201C35] dark:to-[#11101D] text-[#7151D9] dark:text-[#A78BFA] p-6 ${className}`}
         role="img"
         aria-label={alt}
       >
-        <PawPrint className="w-10 h-10 text-teal-700 mb-3" />
-        <span className="font-display text-sm font-semibold">{fallbackTitle}</span>
+        <PawPrint className="w-10 h-10 mb-3" />
+        <span className="font-display text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF]">
+          {fallbackTitle}
+        </span>
       </div>
     );
   }

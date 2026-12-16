@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { PetOoWordmark } from '../components/BrandMark';
 import { CompleteRoleSetupCard } from '../components/CompleteRoleSetupCard';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { getRoleDashboardPath, useAuth } from '../context/AuthContext';
 import { loginWithEmail, mapFirebaseAuthError, signInWithGoogle } from '../lib/firebase';
 
@@ -74,18 +75,19 @@ export function LoginPage() {
 
   if (firebaseUser && !profile && needsRoleSelection) {
     return (
-      <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
-        <div className="max-w-lg w-full mx-auto pt-4">
+      <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+        <div className="max-w-lg w-full mx-auto pt-4 flex items-center justify-between">
           <Link to="/" className="inline-flex">
             <PetOoWordmark />
           </Link>
+          <ThemeToggleButton compact />
         </div>
         <div className="my-8 mx-auto w-full flex justify-center">
           <CompleteRoleSetupCard
             defaultRole={intent === 'vet-onboarding' ? 'veterinarian' : 'pet_owner'}
           />
         </div>
-        <div className="max-w-lg w-full mx-auto text-center text-xs text-slate-500 pb-4">
+        <div className="max-w-lg w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
           One Platform. Every Pet. Smarter Care.
         </div>
       </div>
@@ -93,16 +95,20 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFBF9] flex flex-col justify-between p-4 sm:p-8">
-      <div className="max-w-md w-full mx-auto pt-4">
+    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg flex flex-col justify-between p-4 sm:p-8 transition-colors">
+      <div className="max-w-md w-full mx-auto pt-4 flex items-center justify-between">
         <Link to="/" className="inline-flex">
           <PetOoWordmark />
         </Link>
+        <ThemeToggleButton compact />
       </div>
 
-      <div className="max-w-md w-full mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-        <h1 className="font-display text-2xl font-bold text-slate-900">Sign in to PetOo</h1>
-        <p className="mt-1.5 text-sm text-slate-600">
+      <div className="max-w-md w-full mx-auto my-8 universe-glass rounded-3xl p-6 sm:p-8 shadow-xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8]">
+          Welcome Back
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-bold">Sign in to PetOo</h1>
+        <p className="mt-1.5 text-sm text-[#77718B] dark:text-[#AAA5C1]">
           {intent === 'vet-onboarding'
             ? 'Sign in with your existing account to submit a Veterinarian onboarding request.'
             : 'Access your pet care, clinic, business, or administration workspace.'}
@@ -112,7 +118,7 @@ export function LoginPage() {
           type="button"
           onClick={handleGoogleLogin}
           disabled={submitting}
-          className="mt-6 w-full flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer"
+          className="mt-6 w-full flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:bg-[#E7DEFF]/50 dark:hover:bg-[#30294B] disabled:opacity-60 transition-colors cursor-pointer"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -137,20 +143,22 @@ export function LoginPage() {
 
         <div className="relative my-6">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200" />
+            <div className="w-full border-t border-[#7151D9]/15 dark:border-[#A78BFA]/15" />
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="bg-white px-3 text-slate-500">or sign in with email</span>
+            <span className="bg-white dark:bg-[#201C35] px-3 rounded-full text-[#77718B] dark:text-[#AAA5C1]">
+              or sign in with email
+            </span>
           </div>
         </div>
 
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="login-email" className="block text-xs font-semibold mb-1.5">
               Email Address
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="login-email"
                 type="email"
@@ -159,25 +167,25 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
               />
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
+              <label htmlFor="login-password" className="block text-xs font-semibold">
                 Password
               </label>
               <Link
                 to="/forgot-password"
-                className="text-xs font-medium text-teal-700 hover:text-teal-800"
+                className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline"
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
@@ -186,13 +194,13 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full pl-10 pr-10 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                className="w-full pl-10 pr-10 py-2.5 text-sm bg-white/90 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#77718B] dark:text-[#AAA5C1] hover:text-[#7151D9] cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -200,7 +208,7 @@ export function LoginPage() {
           </div>
 
           {error && (
-            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-3.5 py-2.5">
               {error}
             </p>
           )}
@@ -208,21 +216,21 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl shadow-[0_12px_24px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
           >
             {submitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-[#77718B] dark:text-[#AAA5C1]">
           New to PetOo?{' '}
-          <Link to="/register" className="font-semibold text-teal-700 hover:text-teal-800">
+          <Link to="/register" className="font-semibold text-[#7151D9] dark:text-[#66D9E8] hover:underline">
             Create an account
           </Link>
         </p>
       </div>
 
-      <div className="max-w-md w-full mx-auto text-center text-xs text-slate-500 pb-4">
+      <div className="max-w-md w-full mx-auto text-center text-xs text-[#77718B] dark:text-[#AAA5C1] pb-4">
         One Platform. Every Pet. Smarter Care.
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -7,10 +7,12 @@ import {
   CalendarCheck,
   Cat,
   CheckCircle2,
+  ChevronDown,
   Dog,
   Fish,
   HeartPulse,
   Menu,
+  MessageSquareHeart,
   Rabbit,
   ShieldCheck,
   Sparkles,
@@ -19,15 +21,18 @@ import {
   X,
 } from 'lucide-react';
 import { ImageWithFallback, PetOoWordmark } from '../components/BrandMark';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
+import { HolographicAiOrb3D } from '../components/three/HolographicAiOrb3D';
+import { LivingPetUniverseHero3D } from '../components/three/LivingPetUniverseHero3D';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../lib/firebase';
 import { listPlatformSpeciesFs, submitContactInquiryFs } from '../lib/firestore-service';
 import type { SpeciesItem } from '../types/petoo';
 
-const HERO_IMG = '/src/assets/images/hero_petoo_care_1796891676850.jpg';
-const EXOTIC_IMG = '/src/assets/images/species_exotic_aquatic_1796891677022.jpg';
-const VET_IMG = '/src/assets/images/vet_clinic_care_1796891677429.jpg';
-const GROOM_IMG = '/src/assets/images/business_pet_grooming_1796891677867.jpg';
+const HERO_IMG = '/src/assets/images/hero_living_universe_1797355918269.jpg';
+const SPECIES_IMG = '/src/assets/images/species_ecosystem_3d_1797355919033.jpg';
+const VET_IMG = '/src/assets/images/vet_hologram_suite_1797355920638.jpg';
+const BUSINESS_IMG = '/src/assets/images/boutique_pet_sanctuary_1797355920830.jpg';
 
 const FALLBACK_SPECIES: SpeciesItem[] = [
   {
@@ -112,6 +117,46 @@ const FALLBACK_SPECIES: SpeciesItem[] = [
   },
 ];
 
+const FAQ_ITEMS = [
+  {
+    q: 'Does PetOo support exotic pets, birds, reptiles, and aquatic habitats?',
+    a: 'Yes. Every animal category has species-native tracking fields—including tank pH and temperature cycles for aquatic life, UVB lighting alerts for reptiles, avian microclimate schedules, and weight curves for small mammals.',
+  },
+  {
+    q: 'How does veterinarian verification protect clinical records?',
+    a: 'Veterinarians register with their professional qualification, clinic affiliation, and registration/license credentials. Clinical tools, prescriptions, and patient record authoring remain locked until an Administrator completes credential review.',
+  },
+  {
+    q: 'Can an existing Pet Owner apply to become a Veterinarian without losing pets?',
+    a: 'Yes. Verified Pet Owners can submit a Veterinarian Onboarding Request from Account Settings. Once approved, both workspaces stay accessible from your role switcher while your pet profiles and care logs remain completely intact.',
+  },
+  {
+    q: 'What does the PetOo AI Assistant do?',
+    a: 'PetOo AI uses your selected pet’s species, breed, age, and recent care history to give tailored daily care, nutrition, enrichment, and safety guidance while clearly indicating when an in-person veterinary visit is recommended.',
+  },
+];
+
+const AI_SHOWCASE_PROMPTS = [
+  {
+    title: 'Golden Retriever · 4 yrs',
+    prompt: 'What preventative routine keeps joints healthy for an active 4-year-old Golden Retriever?',
+    reply:
+      'Focus on low-impact daily swimming or steady-pace walks, omega-rich nutrition, lean body-condition checks every month, and annual orthopedic wellness screening with your clinic.',
+  },
+  {
+    title: 'Planted Freshwater Reef · 75L',
+    prompt: 'How often should I verify water parameters after adding new aquatic plants?',
+    reply:
+      'Log pH, ammonia, nitrite, and nitrate every 48 hours for the first 10 days, keep temperature steady within ±0.5°C, and schedule a 20% conditioned water change weekly in your Smart Care Planner.',
+  },
+  {
+    title: 'Cockatiel · Avian Habitat',
+    prompt: 'Which overnight room conditions help prevent night frights in cockatiels?',
+    reply:
+      'Maintain a quiet, draft-free 20–24°C enclosure with a soft ambient night-light, secure horizontal roosting perches, and consistent 10–12 hour dark rest windows.',
+  },
+];
+
 function getSpeciesIcon(slug: string) {
   switch (slug) {
     case 'dogs':
@@ -132,12 +177,53 @@ function getSpeciesIcon(slug: string) {
   }
 }
 
+function RevealSection({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.08 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function LandingPage() {
   const { firebaseUser } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [speciesList, setSpeciesList] = useState<SpeciesItem[]>(FALLBACK_SPECIES);
   const [speciesFilter, setSpeciesFilter] = useState<'all' | 'mammals' | 'exotic' | 'aquatic'>('all');
-  const [activePartnerTab, setActivePartnerTab] = useState<'owners' | 'vets' | 'businesses'>('owners');
+  const [activeAiPreview, setActiveAiPreview] = useState(0);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [plannerPreviewTasks, setPlannerPreviewTasks] = useState([
+    { id: 't1', pet: 'Luna · Golden Retriever', task: 'Morning omega supplement & joint walk', time: '07:30 AM', done: true },
+    { id: 't2', pet: 'Coral Tank · Freshwater', task: 'Log water pH (7.0) & ammonia test', time: '01:00 PM', done: false },
+    { id: 't3', pet: 'Kiwi · Sun Conure', task: 'Fresh misting & pellet rotation', time: '05:30 PM', done: false },
+  ]);
 
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
@@ -156,7 +242,7 @@ export function LandingPage() {
         }
       })
       .catch(() => {
-        // Keep bundled fallback list cleanly
+        // Keep fallback species list
       });
     return () => {
       active = false;
@@ -212,36 +298,45 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFBF9] text-[#0F172A] flex flex-col">
-      {/* Top Navigation: 3-zone contract */}
-      <header className="sticky top-0 z-40 bg-[#FAFBF9]/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          <Link to="/" className="shrink-0 focus-visible:outline-2 focus-visible:outline-teal-700 rounded-md">
+    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] flex flex-col universe-grid-bg transition-colors">
+      {/* 1. Sticky 3-Zone Header */}
+      <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#11101D]/82 backdrop-blur-xl border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+          <Link to="/" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[#7151D9]">
             <PetOoWordmark />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <a href="#species" className="hover:text-teal-800 transition-colors whitespace-nowrap shrink-0">
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#77718B] dark:text-[#AAA5C1]">
+            <a href="#species" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
               Species
             </a>
-            <a href="#features" className="hover:text-teal-800 transition-colors whitespace-nowrap shrink-0">
+            <a href="#features" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
               Features
             </a>
-            <a href="#how-it-works" className="hover:text-teal-800 transition-colors whitespace-nowrap shrink-0">
-              How It Works
+            <a href="#ai-care" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+              AI &amp; Care
             </a>
-            <a href="#partners" className="hover:text-teal-800 transition-colors whitespace-nowrap shrink-0">
-              Partners
+            <a href="#ecosystem" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+              Ecosystem
             </a>
-            <a href="#contact" className="hover:text-teal-800 transition-colors whitespace-nowrap shrink-0">
-              Contact
+            <a href="#faq" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap">
+              FAQ
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ThemeToggleButton compact />
+            {!firebaseUser && (
+              <Link
+                to="/login"
+                className="hidden sm:inline-flex px-3.5 py-2 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] hover:text-[#7151D9] dark:hover:text-[#66D9E8] transition-colors whitespace-nowrap"
+              >
+                Sign In
+              </Link>
+            )}
             <Link
               to={firebaseUser ? '/dashboard' : '/register'}
-              className="px-4 py-2 text-sm font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl shadow-[0_10px_24px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 transition-all whitespace-nowrap"
             >
               {firebaseUser ? 'Dashboard' : 'Get Started'}
             </Link>
@@ -249,7 +344,7 @@ export function LandingPage() {
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="lg:hidden p-2 rounded-xl text-[#29243D] dark:text-[#F6F3FF] hover:bg-[#E7DEFF]/60 dark:hover:bg-[#30294B] cursor-pointer"
             >
               {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -257,54 +352,34 @@ export function LandingPage() {
         </div>
 
         {mobileNavOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
-            <a
-              href="#species"
-              onClick={() => setMobileNavOpen(false)}
-              className="block py-2 text-sm font-medium text-slate-700 hover:text-teal-800"
-            >
+          <div className="lg:hidden border-t border-[#7151D9]/15 dark:border-[#A78BFA]/15 bg-white dark:bg-[#201C35] px-4 py-4 space-y-2.5">
+            <a href="#species" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
               Supported Species
             </a>
-            <a
-              href="#features"
-              onClick={() => setMobileNavOpen(false)}
-              className="block py-2 text-sm font-medium text-slate-700 hover:text-teal-800"
-            >
-              Platform Features
+            <a href="#features" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
+              Owner Features
             </a>
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileNavOpen(false)}
-              className="block py-2 text-sm font-medium text-slate-700 hover:text-teal-800"
-            >
-              How It Works
+            <a href="#ai-care" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
+              AI &amp; Care Planner
             </a>
-            <a
-              href="#partners"
-              onClick={() => setMobileNavOpen(false)}
-              className="block py-2 text-sm font-medium text-slate-700 hover:text-teal-800"
-            >
-              Ecosystem Roles
+            <a href="#ecosystem" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
+              Vets &amp; Businesses
             </a>
-            <a
-              href="#contact"
-              onClick={() => setMobileNavOpen(false)}
-              className="block py-2 text-sm font-medium text-slate-700 hover:text-teal-800"
-            >
-              Contact
+            <a href="#faq" onClick={() => setMobileNavOpen(false)} className="block py-2 text-sm font-medium">
+              FAQ &amp; Contact
             </a>
-            <div className="pt-2 border-t border-slate-100 flex gap-3">
+            <div className="pt-2 border-t border-[#7151D9]/15 flex gap-3">
               <Link
                 to="/login"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex-1 text-center py-2.5 text-sm font-medium border border-slate-200 rounded-lg text-slate-700"
+                className="flex-1 text-center py-2.5 text-sm font-semibold border border-[#7151D9]/25 rounded-xl"
               >
                 Sign In
               </Link>
               <Link
                 to="/register"
                 onClick={() => setMobileNavOpen(false)}
-                className="flex-1 text-center py-2.5 text-sm font-medium bg-teal-700 text-white rounded-lg"
+                className="flex-1 text-center py-2.5 text-sm font-semibold bg-[#7151D9] text-white rounded-xl"
               >
                 Create Account
               </Link>
@@ -314,139 +389,153 @@ export function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-16 lg:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="text-xs font-medium tracking-wide text-teal-800 mb-4">
-                Multi-Species Care Infrastructure · Owners · Clinics · Pet Businesses
+        {/* 2. Hero Section: Living Pet Universe 3D + Sanctuary Visual */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-16 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7151D9] dark:text-[#66D9E8] mb-3">
+                PETOO · One Platform. Every Pet. Smarter Care.
               </p>
               <h1
-                className="font-display font-bold tracking-tight text-[#0F172A] text-balance"
-                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.65rem)', lineHeight: 1.08 }}
+                className="font-display font-bold tracking-tight text-[#29243D] dark:text-[#F6F3FF] text-balance"
+                style={{ fontSize: 'clamp(2.35rem, 4.3vw, 3.85rem)', lineHeight: 1.06 }}
               >
-                One Platform. Every Pet. Smarter Care.
+                A Happier, Healthier World for Every Pet.
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                PetOo connects pet parents, veterinary clinics, and local pet-care providers in one
-                calm, unified record system—engineered from day one for dogs, cats, birds, aquatic
-                life, rabbits, reptiles, and small mammals.
+              <p className="mt-5 text-base sm:text-lg text-[#77718B] dark:text-[#AAA5C1] leading-relaxed max-w-xl">
+                Discover smarter pet care, connect with veterinarians and give every companion the care
+                they deserve—spanning dogs, cats, birds, aquatic habitats, rabbits, small mammals, and reptiles.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <a
+                  href="#species"
+                  className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-2xl shadow-[0_14px_30px_-10px_rgba(113,81,217,0.75)] hover:opacity-95 transition-all whitespace-nowrap"
+                >
+                  Explore PetOo
+                  <ArrowRight className="w-4 h-4" />
+                </a>
                 <Link
                   to={firebaseUser ? '/dashboard' : '/register'}
-                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center px-6 py-3.5 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-white dark:bg-[#201C35] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-2xl hover:border-[#7151D9]/50 transition-all whitespace-nowrap"
                 >
-                  {firebaseUser ? 'Open My Workspace' : 'Create Free Account'}
-                  <ArrowRight className="w-4 h-4" />
+                  {firebaseUser ? 'Open My Workspace' : 'Get Started Free'}
                 </Link>
-                {!firebaseUser && (
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    Sign In
-                  </Link>
-                )}
               </div>
 
-              <div className="mt-8 pt-6 border-t border-slate-200/80 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+              <div className="mt-8 pt-6 border-t border-[#7151D9]/15 dark:border-[#A78BFA]/15 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#77718B] dark:text-[#AAA5C1]">
                 <span>8+ Companion Species</span>
                 <span aria-hidden="true">·</span>
-                <span>Verified Role Workspaces</span>
+                <span>Verified Veterinary Network</span>
                 <span aria-hidden="true">·</span>
-                <span>Clinical &amp; Daily Care Sync</span>
+                <span>AI Guidance &amp; Care Sync</span>
               </div>
             </div>
 
+            {/* Interactive Hybrid 3D Universe Stage (No backdrop-blur over WebGL) */}
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[300px] lg:min-h-[430px] rounded-2xl overflow-hidden border border-slate-200/90 bg-stone-100">
-                <ImageWithFallback
-                  src={HERO_IMG}
-                  alt="Golden retriever and tabby cat in a bright modern living space with lush greenery"
-                  fallbackTitle="PetOo Companion Care"
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative rounded-3xl border border-[#7151D9]/18 dark:border-[#A78BFA]/22 bg-gradient-to-br from-[#FFFFFF] via-[#E7DEFF]/55 to-[#B9E9EC]/45 dark:from-[#201C35] dark:via-[#30294B]/80 dark:to-[#11101D] p-4 sm:p-5 shadow-[0_28px_60px_-28px_rgba(113,81,217,0.45)] overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                  <div className="sm:col-span-7 h-[300px] sm:h-[380px] relative">
+                    <LivingPetUniverseHero3D />
+                    <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between px-3 py-2 rounded-xl bg-white/92 dark:bg-[#11101D]/92 border border-[#7151D9]/15 dark:border-[#A78BFA]/20 text-[11px] font-medium">
+                      <span className="text-[#7151D9] dark:text-[#66D9E8] font-semibold">Interactive 3D Core</span>
+                      <span className="text-[#77718B] dark:text-[#AAA5C1]">Move pointer to orbit</span>
+                    </div>
+                  </div>
+                  <div className="sm:col-span-5 flex flex-col gap-3">
+                    <div className="rounded-2xl overflow-hidden border border-[#7151D9]/15 dark:border-[#A78BFA]/20 aspect-[4/5]">
+                      <ImageWithFallback
+                        src={HERO_IMG}
+                        alt="Golden retriever puppy and kitten inside the luminous PetOo care sanctuary"
+                        fallbackTitle="Living Pet Universe"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="rounded-2xl bg-[#FFF2E8] dark:bg-[#30294B] border border-[#7151D9]/15 dark:border-[#A78BFA]/20 p-3.5">
+                      <p className="font-display text-xs font-bold text-[#29243D] dark:text-[#F6F3FF]">
+                        Connected Care Passport
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                        Medical logs, feeding routines, vet visits, and AI coaching unified for every species.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* 4-Column Role Strip below Hero */}
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 3. Platform Introduction Role Cards */}
+          <div id="platform" className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link
               to="/register?role=pet_owner"
-              className="group bg-white border border-slate-200 rounded-xl p-5 hover:border-teal-600/50 transition-colors"
+              className="group universe-surface rounded-2xl p-5 hover:border-[#7151D9]/45 dark:hover:border-[#66D9E8]/45 transition-all"
             >
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-semibold text-slate-900">Pet Owners</span>
-                <HeartPulse className="w-4 h-4 text-teal-700" />
+                <span className="font-display text-sm font-bold">Pet Owners</span>
+                <HeartPulse className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
               </div>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Unified profiles, care reminders, vaccination logs, and AI species guidance.
+              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                Unified pet passports, smart care schedules, vaccination timelines, and Gemini AI guidance.
               </p>
             </Link>
 
             <Link
               to="/register?role=veterinarian"
-              className="group bg-white border border-slate-200 rounded-xl p-5 hover:border-teal-600/50 transition-colors"
+              className="group universe-surface rounded-2xl p-5 hover:border-[#7151D9]/45 dark:hover:border-[#66D9E8]/45 transition-all"
             >
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-semibold text-slate-900">Veterinarians</span>
-                <Stethoscope className="w-4 h-4 text-teal-700" />
+                <span className="font-display text-sm font-bold">Veterinarians</span>
+                <Stethoscope className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8]" />
               </div>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Patient history, clinical notes, immunization schedules, and follow-ups.
+              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                Verified clinical suite for patient histories, prescriptions, diagnostics, and follow-up care.
               </p>
             </Link>
 
             <Link
               to="/register?role=business_owner"
-              className="group bg-white border border-slate-200 rounded-xl p-5 hover:border-teal-600/50 transition-colors"
+              className="group universe-surface rounded-2xl p-5 hover:border-[#7151D9]/45 dark:hover:border-[#66D9E8]/45 transition-all"
             >
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-semibold text-slate-900">
-                  Pet-Care Businesses
-                </span>
-                <Building2 className="w-4 h-4 text-teal-700" />
+                <span className="font-display text-sm font-bold">Pet Businesses</span>
+                <Building2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA]" />
               </div>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Service catalogs, grooming &amp; boarding bookings, staff, and client reviews.
+              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                Publish species-specific grooming, boarding, and training services with staff &amp; booking tools.
               </p>
             </Link>
 
-            <div className="bg-[#F2F6F3] border border-slate-200/80 rounded-xl p-5">
+            <div className="rounded-2xl bg-[#FFF2E8] dark:bg-[#30294B]/80 border border-[#7151D9]/15 dark:border-[#A78BFA]/20 p-5">
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-semibold text-slate-900">
-                  Verified Trust Layer
-                </span>
-                <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                <span className="font-display text-sm font-bold">Verified Governance</span>
+                <ShieldCheck className="w-4 h-4 text-[#7151D9] dark:text-[#66D9E8]" />
               </div>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Dedicated platform governance for clinic licensing and business verification.
+              <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                Every clinical license and pet-care storefront is reviewed by administrators before unlocking trust gates.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Supported Animal Categories */}
-        <section id="species" className="bg-white border-y border-slate-200/80 py-16 lg:py-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* 4. Explore Every Pet Species */}
+        <section id="species" className="bg-white/80 dark:bg-[#201C35]/65 border-y border-[#7151D9]/12 dark:border-[#A78BFA]/15 py-16 lg:py-24">
+          <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7">
-                <p className="text-xs font-medium text-teal-800 mb-2">
-                  Beyond Dogs &amp; Cats
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8] mb-2">
+                  Explore Every Pet Species
                 </p>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 text-balance">
-                  Built natively for every companion species in your home
+                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance">
+                  Built natively for every companion species in your sanctuary
                 </h2>
-                <p className="mt-4 text-base text-slate-600 leading-relaxed max-w-2xl">
-                  Most pet software assumes every animal is a dog or cat. PetOo models species as a
-                  first-class extensible schema—tracking aquatic water chemistry, reptile UVB cycles,
-                  avian nutrition, and small mammal weight curves alongside canine and feline care.
+                <p className="mt-4 text-base text-[#77718B] dark:text-[#AAA5C1] leading-relaxed max-w-2xl">
+                  From canine fitness and feline hydration to freshwater reef chemistry, avian microclimates,
+                  and reptile UVB cycles—PetOo stores structured species biology from day one.
                 </p>
 
-                <div className="mt-6 inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                <div className="mt-6 inline-flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F5F2FF] dark:bg-[#11101D] border border-[#7151D9]/15 dark:border-[#A78BFA]/20 rounded-xl">
                   {(
                     [
                       { id: 'all', label: 'All Species' },
@@ -459,10 +548,10 @@ export function LandingPage() {
                       key={tab.id}
                       type="button"
                       onClick={() => setSpeciesFilter(tab.id)}
-                      className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                         speciesFilter === tab.id
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-[#7151D9] text-white shadow-sm'
+                          : 'text-[#77718B] dark:text-[#AAA5C1] hover:text-[#29243D] dark:hover:text-[#F6F3FF]'
                       }`}
                     >
                       {tab.label}
@@ -472,11 +561,11 @@ export function LandingPage() {
               </div>
 
               <div className="lg:col-span-5">
-                <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200">
+                <div className="aspect-[4/3] rounded-3xl overflow-hidden border border-[#7151D9]/18 dark:border-[#A78BFA]/20 shadow-lg">
                   <ImageWithFallback
-                    src={EXOTIC_IMG}
-                    alt="Planted aquarium with tropical fish alongside a gentle lop-eared rabbit"
-                    fallbackTitle="Multi-Species Habitats"
+                    src={SPECIES_IMG}
+                    alt="Multi-species botanical sanctuary with planted aquarium, tropical bird, rabbit, and chameleon"
+                    fallbackTitle="Multi-Species Sanctuary"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -489,473 +578,597 @@ export function LandingPage() {
                 return (
                   <div
                     key={item.slug}
-                    className="bg-[#FAFBF9] border border-slate-200/90 rounded-xl p-5 flex flex-col justify-between"
+                    className="rounded-2xl bg-[#F5F2FF]/85 dark:bg-[#11101D]/80 border border-[#7151D9]/14 dark:border-[#A78BFA]/18 p-5 flex flex-col justify-between hover:border-[#7151D9]/40 transition-all"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-teal-800">{item.category}</span>
-                        <Icon className="w-4 h-4 text-slate-500" />
+                        <span className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">
+                          {item.category}
+                        </span>
+                        <Icon className="w-4 h-4 text-[#77718B] dark:text-[#AAA5C1]" />
                       </div>
-                      <h3 className="mt-2 font-display text-lg font-semibold text-slate-900">
-                        {item.name}
-                      </h3>
-                      <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                      <h3 className="mt-2 font-display text-lg font-bold">{item.name}</h3>
+                      <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
                         {item.description}
                       </p>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-slate-200/70 text-xs text-slate-500">
+                    <div className="mt-4 pt-3 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 text-xs text-[#77718B] dark:text-[#AAA5C1]">
                       {item.careDomain}
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </RevealSection>
         </section>
 
-        {/* Main Platform Features & How It Works */}
-        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-          <div className="max-w-2xl">
-            <p className="text-xs font-medium text-teal-800 mb-2">Core Architecture</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 text-balance">
-              Everything required to coordinate care, clinical records, and local services
-            </h2>
-          </div>
-
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white border border-slate-200 rounded-2xl p-7">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>01. Unified Health Passport</span>
-                <HeartPulse className="w-4 h-4 text-teal-700" />
-              </div>
-              <h3 className="mt-3 font-display text-xl font-semibold text-slate-900">
-                Continuous Medical &amp; Vaccination Records
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Owners and verified veterinarians work from the same structured timeline—eliminating
-                lost paper certificates, missed boosters, and repeated intake forms across clinics.
+        {/* 5. Pet Owner Features + 6. Smart Care Planner + 7. AI Pet Assistant */}
+        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 space-y-20">
+          <RevealSection>
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8] mb-2">
+                Pet Owner Features
               </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance">
+                Everything needed to keep every companion thriving
+              </h2>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-7">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>02. Species-Aware Care Planner</span>
-                <CalendarCheck className="w-4 h-4 text-teal-700" />
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {[
+                {
+                  num: '01',
+                  title: 'Digital Health Passport',
+                  body: 'Structured vaccination records, clinic prescriptions, allergies, and growth curves always ready at every appointment.',
+                  icon: HeartPulse,
+                },
+                {
+                  num: '02',
+                  title: 'Smart Care Planner',
+                  body: 'Species-aware feeding, medication, aquarium testing, and UVB bulb maintenance with streak & compliance tracking.',
+                  icon: CalendarCheck,
+                },
+                {
+                  num: '03',
+                  title: 'PetOo AI Companion',
+                  body: 'Species-context Gemini AI guidance calibrated to your pet’s age, health records, and daily routine logs.',
+                  icon: Sparkles,
+                },
+                {
+                  num: '04',
+                  title: 'Trusted Bookings & Chat',
+                  body: 'Book verified veterinarians or local grooming and boarding studios with direct real-time messaging.',
+                  icon: MessageSquareHeart,
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div key={card.num} className="universe-surface rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between text-xs font-mono text-[#7151D9] dark:text-[#66D9E8]">
+                        <span>{card.num}</span>
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <h3 className="mt-3 font-display text-lg font-bold">{card.title}</h3>
+                      <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                        {card.body}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </RevealSection>
+
+          {/* 6. Interactive Smart Care Planner & 7. AI Pet Assistant Split Showcase */}
+          <RevealSection>
+            <div id="ai-care" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+              {/* Interactive Smart Care Planner Preview */}
+              <div className="lg:col-span-6 universe-surface rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7151D9] dark:text-[#66D9E8]">
+                      Smart Care Planner Preview
+                    </span>
+                    <span className="font-mono text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                      {plannerPreviewTasks.filter((t) => t.done).length}/{plannerPreviewTasks.length} Done
+                    </span>
+                  </div>
+                  <h3 className="mt-2 font-display text-2xl font-bold">
+                    Multi-species routines, orchestrated in one view
+                  </h3>
+                  <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+                    Click any task below to preview PetOo’s instant completion tracking across dogs, aquatics, and birds.
+                  </p>
+
+                  <div className="mt-6 space-y-3">
+                    {plannerPreviewTasks.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() =>
+                          setPlannerPreviewTasks((prev) =>
+                            prev.map((item) => (item.id === t.id ? { ...item, done: !item.done } : item))
+                          )
+                        }
+                        className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 cursor-pointer ${
+                          t.done
+                            ? 'bg-[#E7DEFF]/55 dark:bg-[#30294B]/70 border-[#7151D9]/35 dark:border-[#66D9E8]/40'
+                            : 'bg-[#F5F2FF]/70 dark:bg-[#11101D]/65 border-[#7151D9]/15 dark:border-[#A78BFA]/15 hover:border-[#7151D9]/35'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8]">{t.pet}</p>
+                          <p
+                            className={`mt-0.5 text-sm font-medium ${
+                              t.done ? 'line-through opacity-70' : ''
+                            }`}
+                          >
+                            {t.task}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-mono text-xs text-[#77718B] dark:text-[#AAA5C1] tabular-nums">
+                            {t.time}
+                          </span>
+                          <CheckCircle2
+                            className={`w-5 h-5 ${
+                              t.done ? 'text-[#7151D9] dark:text-[#66D9E8]' : 'text-[#77718B]/40'
+                            }`}
+                          />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-6 pt-5 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 flex items-center justify-between">
+                  <span className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+                    Includes AI schedule suggestions &amp; calendar view
+                  </span>
+                  <Link
+                    to={firebaseUser ? '/dashboard/owner/care' : '/register'}
+                    className="text-xs font-semibold text-[#7151D9] dark:text-[#66D9E8] inline-flex items-center gap-1 hover:underline"
+                  >
+                    Open Care Planner <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
-              <h3 className="mt-3 font-display text-xl font-semibold text-slate-900">
-                Daily Routines Tailored by Animal Type
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Schedule feeding, medication, aquarium water changes, UVB lamp replacements, and
-                grooming sessions in one calendar built around your household’s exact mix of pets.
+
+              {/* AI Pet Assistant Showcase with 3D Holographic Orb */}
+              <div className="lg:col-span-6 rounded-3xl bg-gradient-to-br from-[#29243D] via-[#201C35] to-[#11101D] text-[#F6F3FF] border border-[#A78BFA]/25 p-6 sm:p-8 flex flex-col justify-between shadow-[0_24px_60px_-24px_rgba(17,16,29,0.85)]">
+                <div>
+                  <div className="flex items-center gap-4">
+                    <HolographicAiOrb3D state="active" size={82} />
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#66D9E8]">
+                        PetOo AI Companion
+                      </span>
+                      <h3 className="mt-1 font-display text-2xl font-bold text-white">
+                        Species-aware guidance grounded in real profiles
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {AI_SHOWCASE_PROMPTS.map((item, idx) => (
+                      <button
+                        key={item.title}
+                        type="button"
+                        onClick={() => setActiveAiPreview(idx)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
+                          activeAiPreview === idx
+                            ? 'bg-[#66D9E8] text-[#11101D]'
+                            : 'bg-[#30294B] text-[#AAA5C1] hover:text-white'
+                        }`}
+                      >
+                        {item.title}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 space-y-3">
+                    <div className="rounded-2xl bg-[#30294B]/80 border border-[#A78BFA]/20 p-4">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#AAA5C1]">
+                        Pet Parent Question
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-white">
+                        “{AI_SHOWCASE_PROMPTS[activeAiPreview].prompt}”
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#19283B]/80 border border-[#66D9E8]/25 p-4">
+                      <p className="text-[11px] font-mono uppercase tracking-wider text-[#66D9E8]">
+                        PetOo AI Response
+                      </p>
+                      <p className="mt-1.5 text-sm text-[#E7DEFF] leading-relaxed">
+                        {AI_SHOWCASE_PROMPTS[activeAiPreview].reply}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 pt-5 border-t border-[#A78BFA]/20 flex items-center justify-between text-xs">
+                  <span className="text-[#AAA5C1]">Powered by PetOo Species Intelligence</span>
+                  <Link
+                    to={firebaseUser ? '/dashboard/owner/assistant' : '/register'}
+                    className="font-semibold text-[#66D9E8] inline-flex items-center gap-1 hover:underline"
+                  >
+                    Try AI Assistant <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+        </section>
+
+        {/* 8. Veterinarian Network & 9. Pet Business Marketplace */}
+        <section id="ecosystem" className="bg-white/80 dark:bg-[#201C35]/65 border-y border-[#7151D9]/12 dark:border-[#A78BFA]/15 py-16 lg:py-24">
+          <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+            {/* Veterinarians */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-6">
+                <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-[#7151D9]/18 dark:border-[#A78BFA]/20 shadow-lg">
+                  <ImageWithFallback
+                    src={VET_IMG}
+                    alt="Veterinarian examining a Welsh Corgi inside a luminous holographic wellness suite"
+                    fallbackTitle="Veterinarian Network"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+              <div className="lg:col-span-6">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0E9AA7] dark:text-[#66D9E8] mb-2">
+                  Veterinarian Network
+                </p>
+                <h2 className="font-display text-3xl font-bold tracking-tight">
+                  Clinical workspaces built for verified veterinary professionals
+                </h2>
+                <p className="mt-3 text-base text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                  Review shared patient histories, issue structured prescriptions and vaccination records, manage
+                  appointment availability, and message pet parents directly from one clinical portal.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8] mt-0.5 shrink-0" />
+                    <span>Credential &amp; veterinary license verification audited by platform administrators</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#0E9AA7] dark:text-[#66D9E8] mt-0.5 shrink-0" />
+                    <span>Species-aware consultations across small animals, avian, reptile, and aquatic patients</span>
+                  </li>
+                </ul>
+                <Link
+                  to="/register?role=veterinarian"
+                  className="mt-7 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#7151D9] rounded-xl hover:bg-[#5E40C2] transition-colors"
+                >
+                  Join as Veterinarian <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Businesses */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-6 order-2 lg:order-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#A78BFA] mb-2">
+                  Pet Business Marketplace
+                </p>
+                <h2 className="font-display text-3xl font-bold tracking-tight">
+                  Connect grooming studios, boarding sanctuaries &amp; trainers with local pet families
+                </h2>
+                <p className="mt-3 text-base text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">
+                  Publish services with transparent INR pricing, manage team staff assignments, confirm incoming
+                  bookings, and grow verified customer reviews.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm">
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA] mt-0.5 shrink-0" />
+                    <span>Dedicated storefront profile with species badges, operating hours, and photo gallery</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#7151D9] dark:text-[#A78BFA] mt-0.5 shrink-0" />
+                    <span>Real-time customer messaging and service performance insights</span>
+                  </li>
+                </ul>
+                <Link
+                  to="/register?role=business_owner"
+                  className="mt-7 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#29243D] dark:text-[#F6F3FF] bg-[#FFF2E8] dark:bg-[#30294B] border border-[#7151D9]/20 dark:border-[#A78BFA]/25 rounded-xl hover:border-[#7151D9]/50 transition-colors"
+                >
+                  Register Pet Business <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+              <div className="lg:col-span-6 order-1 lg:order-2">
+                <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-[#7151D9]/18 dark:border-[#A78BFA]/20 shadow-lg">
+                  <ImageWithFallback
+                    src={BUSINESS_IMG}
+                    alt="Luxury modern pet grooming spa studio with Australian Shepherd"
+                    fallbackTitle="Pet Business Marketplace"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+        </section>
+
+        {/* 10. How PetOo Works + Testimonials + FAQ */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 space-y-20">
+          <RevealSection>
+            <div className="text-center max-w-2xl mx-auto">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8]">
+                How PetOo Works
               </p>
+              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight">
+                Three steps into the Living Pet Universe
+              </h2>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-7">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>03. Verified Service Marketplace</span>
-                <Building2 className="w-4 h-4 text-teal-700" />
-              </div>
-              <h3 className="mt-3 font-display text-xl font-semibold text-slate-900">
-                Direct Clinic &amp; Care Provider Bookings
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Discover vetted veterinary clinics, groomers, boarders, and exotic sitters with
-                transparent species support and instant booking confirmations.
-              </p>
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  step: '01',
+                  title: 'Create Your Role Account',
+                  desc: 'Sign up as a Pet Owner, Veterinarian, or Pet-Care Business with email verification or Google sign-in.',
+                },
+                {
+                  step: '02',
+                  title: 'Build Species & Care Profiles',
+                  desc: 'Add every pet’s species biology, habitat setup, care routines, or submit clinic/business credentials.',
+                },
+                {
+                  step: '03',
+                  title: 'Coordinate Smarter Care Daily',
+                  desc: 'Access AI care insights, synchronized clinic medical records, and verified marketplace bookings.',
+                },
+              ].map((s) => (
+                <div key={s.step} className="universe-surface rounded-2xl p-6">
+                  <span className="font-mono text-xs font-bold text-[#7151D9] dark:text-[#66D9E8]">
+                    STEP {s.step}
+                  </span>
+                  <h3 className="mt-2 font-display text-lg font-bold">{s.title}</h3>
+                  <p className="mt-2 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed">{s.desc}</p>
+                </div>
+              ))}
             </div>
+          </RevealSection>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-7">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>04. AI Pet Care Guidance</span>
-                <Sparkles className="w-4 h-4 text-teal-700" />
-              </div>
-              <h3 className="mt-3 font-display text-xl font-semibold text-slate-900">
-                Context-Rich Guidance Grounded in Your Pet’s Profile
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                Coming in Phase 2: server-side Gemini AI assistance that respects species biology,
-                age, and care logs while advising when to escalate to a licensed veterinarian.
-              </p>
-            </div>
-          </div>
-
-          {/* How PetOo Works */}
-          <div id="how-it-works" className="mt-16 pt-14 border-t border-slate-200">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-              <div>
-                <p className="text-xs font-medium text-teal-800 mb-2">How PetOo Works</p>
-                <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-                  From account setup to connected care in three steps
-                </h3>
-              </div>
-              <Link
-                to="/register"
-                className="text-sm font-semibold text-teal-800 hover:text-teal-900 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                Start Phase 1 Onboarding
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-
+          {/* Community Voices */}
+          <RevealSection>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-[#F2F6F3] rounded-xl p-6 border border-slate-200/80">
-                <span className="font-mono text-xs font-semibold text-teal-800">STEP 01</span>
-                <h4 className="mt-2 font-display text-lg font-semibold text-slate-900">
-                  Create &amp; Verify Your Account
-                </h4>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  Register securely as a Pet Owner, Veterinarian, or Pet-Care Business using Firebase
-                  Authentication and email verification.
-                </p>
-              </div>
-              <div className="bg-[#F2F6F3] rounded-xl p-6 border border-slate-200/80">
-                <span className="font-mono text-xs font-semibold text-teal-800">STEP 02</span>
-                <h4 className="mt-2 font-display text-lg font-semibold text-slate-900">
-                  Sync Role Profile &amp; Credentials
-                </h4>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  Your identity syncs automatically to our Cloud Firestore database with
-                  strict role permissions and partner verification queues.
-                </p>
-              </div>
-              <div className="bg-[#F2F6F3] rounded-xl p-6 border border-slate-200/80">
-                <span className="font-mono text-xs font-semibold text-teal-800">STEP 03</span>
-                <h4 className="mt-2 font-display text-lg font-semibold text-slate-900">
-                  Access Your Dedicated Workspace
-                </h4>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  Route directly to your role-specific dashboard ready for pet profiles, clinical
-                  records, service bookings, and AI care guidance.
-                </p>
-              </div>
+              {[
+                {
+                  quote:
+                    'Having my rescue greyhound’s vaccinations and my 90L planted tank water chemistry in one calm planner changed my daily routine.',
+                  author: 'Ananya Deshmukh',
+                  role: 'Pet Owner · Dog & Aquatic Tanks',
+                },
+                {
+                  quote:
+                    'Seeing complete care logs before a patient walks into the exam room saves precious minutes—especially for avian and exotic visits.',
+                  author: 'Dr. Rohan Kulkarni, MVSc',
+                  role: 'Verified Veterinarian · Avian & Companion Care',
+                },
+                {
+                  quote:
+                    'Pet parents book our grooming suites knowing exactly which species and coat types our stylists support.',
+                  author: 'Meera Krishnan',
+                  role: 'Founder · Velvet Paws Sanctuary',
+                },
+              ].map((item) => (
+                <blockquote
+                  key={item.author}
+                  className="rounded-2xl bg-[#FFF2E8]/75 dark:bg-[#201C35] border border-[#7151D9]/14 dark:border-[#A78BFA]/20 p-6 flex flex-col justify-between"
+                >
+                  <p className="text-sm leading-relaxed text-[#29243D] dark:text-[#F6F3FF]">
+                    “{item.quote}”
+                  </p>
+                  <footer className="mt-5 pt-4 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15">
+                    <p className="font-display text-sm font-bold">{item.author}</p>
+                    <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">{item.role}</p>
+                  </footer>
+                </blockquote>
+              ))}
             </div>
-          </div>
-        </section>
+          </RevealSection>
 
-        {/* Role Benefits Section */}
-        <section id="partners" className="bg-white border-y border-slate-200/80 py-16 lg:py-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div>
-                <p className="text-xs font-medium text-teal-800 mb-2">Designed For Every Stakeholder</p>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-                  Tailored workspaces for owners, clinics, and businesses
+          {/* FAQ Accordion */}
+          <RevealSection>
+            <div id="faq" className="max-w-3xl mx-auto">
+              <div className="text-center mb-8">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7151D9] dark:text-[#66D9E8]">
+                  Frequently Asked Questions
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
+                  Answers for pet families, clinics &amp; studios
                 </h2>
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start">
-                <button
-                  type="button"
-                  onClick={() => setActivePartnerTab('owners')}
-                  className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activePartnerTab === 'owners'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Pet Owners
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePartnerTab('vets')}
-                  className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activePartnerTab === 'vets'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Veterinarians
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePartnerTab('businesses')}
-                  className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activePartnerTab === 'businesses'
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Pet-Care Businesses
-                </button>
+              <div className="space-y-3">
+                {FAQ_ITEMS.map((item, idx) => {
+                  const isOpen = openFaqIndex === idx;
+                  return (
+                    <div key={item.q} className="universe-surface rounded-2xl overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                        className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left font-display text-sm sm:text-base font-semibold cursor-pointer"
+                      >
+                        <span>{item.q}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 shrink-0 text-[#7151D9] dark:text-[#66D9E8] transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="px-6 pb-5 text-sm text-[#77718B] dark:text-[#AAA5C1] leading-relaxed border-t border-[#7151D9]/10 dark:border-[#A78BFA]/10 pt-3">
+                          {item.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
+          </RevealSection>
 
-            <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              <div className="lg:col-span-6 bg-[#FAFBF9] border border-slate-200 rounded-2xl p-8 flex flex-col justify-between">
-                {activePartnerTab === 'owners' && (
-                  <div>
-                    <span className="text-xs font-medium text-teal-800">For Pet Parents</span>
-                    <h3 className="mt-2 font-display text-2xl font-bold text-slate-900">
-                      Never miss a vaccine, habitat check, or feeding detail
-                    </h3>
-                    <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Manage dogs, cats, birds, fish, rabbits, and reptiles from one login.</span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Keep verified immunization and clinical visit records ready anywhere.</span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Book vetted local groomers, sitters, and specialist vets smoothly.</span>
-                      </li>
-                    </ul>
-                    <Link
-                      to="/register?role=pet_owner"
-                      className="mt-8 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors"
-                    >
-                      Join as Pet Owner
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                )}
-
-                {activePartnerTab === 'vets' && (
-                  <div>
-                    <span className="text-xs font-medium text-teal-800">For Clinics &amp; Doctors</span>
-                    <h3 className="mt-2 font-display text-2xl font-bold text-slate-900">
-                      Structured clinical continuity across general and exotic patients
-                    </h3>
-                    <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Verified clinician badge backed by administrator credential review.</span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Centralized patient medical history, vaccination batches, and follow-ups.</span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Direct appointment queue and owner communication workspace.</span>
-                      </li>
-                    </ul>
-                    <Link
-                      to="/register?role=veterinarian"
-                      className="mt-8 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors"
-                    >
-                      Register as Veterinarian
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                )}
-
-                {activePartnerTab === 'businesses' && (
-                  <div>
-                    <span className="text-xs font-medium text-teal-800">For Groomers, Boarding &amp; Sitters</span>
-                    <h3 className="mt-2 font-display text-2xl font-bold text-slate-900">
-                      Grow recurring bookings with species-verified service listings
-                    </h3>
-                    <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Specify supported species, service durations, and care requirements clearly.</span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Manage bookings, staff assignments, customer profiles, and verified reviews.</span>
-                      </li>
-                      <li className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-700 mt-0.5 shrink-0" />
-                        <span>Stand out in local discovery after PetOo platform verification.</span>
-                      </li>
-                    </ul>
-                    <Link
-                      to="/register?role=business_owner"
-                      className="mt-8 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors"
-                    >
-                      Register Pet Business
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-2xl overflow-hidden border border-slate-200 min-h-[260px]">
-                  <ImageWithFallback
-                    src={VET_IMG}
-                    alt="Veterinarian examining a Welsh Corgi in a modern sunlit clinic"
-                    fallbackTitle="Veterinary Clinics"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden border border-slate-200 min-h-[260px]">
-                  <ImageWithFallback
-                    src={GROOM_IMG}
-                    alt="Boutique pet grooming and wellness counter with Australian Shepherd"
-                    fallbackTitle="Pet-Care Studios"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* About & Contact Section */}
-        <section id="contact" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div className="lg:col-span-5">
-              <p className="text-xs font-medium text-teal-800 mb-2">About PetOo</p>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900">
-                Built as durable care infrastructure, not another disposable pet app
-              </h2>
-              <p className="mt-4 text-base text-slate-600 leading-relaxed">
-                Whether a family shares their home with a senior Labrador, two rescue parakeets,
-                or a freshwater reef tank, PetOo gives owners, veterinarians, and specialized care
-                providers a trustworthy shared platform.
-              </p>
-
-              <div className="mt-8 space-y-4 border-t border-slate-200 pt-6 text-sm text-slate-600">
-                <div>
-                  <span className="font-semibold text-slate-900 block">Platform Architecture</span>
-                  <span>Firebase Authentication identity + Cloud Firestore real-time persistence</span>
-                </div>
-                <div>
-                  <span className="font-semibold text-slate-900 block">Onboarding Support</span>
-                  <span>Direct verification workflow for veterinary practices &amp; pet-care studios</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-              <h3 className="font-display text-xl font-semibold text-slate-900">
-                Get in touch with the PetOo team
-              </h3>
-              <p className="mt-1 text-sm text-slate-600">
-                Questions about clinic onboarding, multi-species partnerships, or early access? Send us a note.
-              </p>
-
-              <form onSubmit={handleContactSubmit} className="mt-6 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="contact-name" className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Full Name
-                    </label>
-                    <input
-                      id="contact-name"
-                      type="text"
-                      required
-                      value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Dr. Maya Lin"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-email" className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Email Address
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      required
-                      value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="maya@clinic.example"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="contact-role" className="block text-xs font-medium text-slate-700 mb-1.5">
-                    I am inquiring as a
-                  </label>
-                  <select
-                    id="contact-role"
-                    value={contactRole}
-                    onChange={(e) =>
-                      setContactRole(
-                        e.target.value as 'pet_owner' | 'veterinarian' | 'business_owner' | 'partner',
-                      )
-                    }
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+          {/* 11. Final CTA & Contact Inquiry Form */}
+          <RevealSection>
+            <div id="contact" className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-5 rounded-3xl bg-gradient-to-br from-[#7151D9] via-[#5E40C2] to-[#30294B] text-white p-8 shadow-xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B9E9EC]">
+                  Ready to Begin?
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">
+                  Step into PetOo today
+                </h2>
+                <p className="mt-3 text-sm text-[#E7DEFF] leading-relaxed">
+                  Create your Pet Owner, Veterinarian, or Business workspace—or message our team for
+                  clinic partnerships and multi-species onboarding questions.
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Link
+                    to={firebaseUser ? '/dashboard' : '/register'}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-white text-[#29243D] rounded-xl hover:bg-[#F5F2FF] transition-colors"
                   >
-                    <option value="pet_owner">Pet Owner</option>
-                    <option value="veterinarian">Veterinarian / Veterinary Clinic</option>
-                    <option value="business_owner">Pet-Care Business Owner</option>
-                    <option value="partner">Platform Partner</option>
-                  </select>
+                    {firebaseUser ? 'Go to Dashboard' : 'Create Free Account'}
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
+              </div>
 
-                <div>
-                  <label htmlFor="contact-message" className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Message
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    rows={4}
-                    required
-                    value={contactMessage}
-                    onChange={(e) => setContactMessage(e.target.value)}
-                    placeholder="Tell us about your pets, veterinary practice, or pet-care services..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#FAFBF9] border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
-                  />
-                </div>
+              <div className="lg:col-span-7 universe-surface rounded-3xl p-6 sm:p-8">
+                <h3 className="font-display text-xl font-bold">Contact the PetOo team</h3>
+                <p className="mt-1 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+                  Questions about veterinary onboarding, business listings, or species support? Send us a note.
+                </p>
 
-                {contactError && (
-                  <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
-                    {contactError}
-                  </p>
-                )}
+                <form onSubmit={handleContactSubmit} className="mt-6 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="contact-name" className="block text-xs font-semibold mb-1.5">
+                        Full Name
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        required
+                        value={contactName}
+                        onChange={(e) => setContactName(e.target.value)}
+                        placeholder="Dr. Maya Lin"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-email" className="block text-xs font-semibold mb-1.5">
+                        Email Address
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        value={contactEmail}
+                        onChange={(e) => setContactEmail(e.target.value)}
+                        placeholder="maya@clinic.example"
+                        className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                      />
+                    </div>
+                  </div>
 
-                {contactSuccess && (
-                  <p role="status" className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5">
-                    Thank you! Your inquiry has been recorded in our database and our team will respond shortly.
-                  </p>
-                )}
+                  <div>
+                    <label htmlFor="contact-role" className="block text-xs font-semibold mb-1.5">
+                      I am inquiring as a
+                    </label>
+                    <select
+                      id="contact-role"
+                      value={contactRole}
+                      onChange={(e) =>
+                        setContactRole(
+                          e.target.value as 'pet_owner' | 'veterinarian' | 'business_owner' | 'partner'
+                        )
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                    >
+                      <option value="pet_owner">Pet Owner</option>
+                      <option value="veterinarian">Veterinarian / Veterinary Clinic</option>
+                      <option value="business_owner">Pet-Care Business Owner</option>
+                      <option value="partner">Platform Partner</option>
+                    </select>
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={contactSubmitting}
-                  className="px-6 py-2.5 text-sm font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
-                >
-                  {contactSubmitting ? 'Sending Inquiry...' : 'Send Message'}
-                </button>
-              </form>
+                  <div>
+                    <label htmlFor="contact-message" className="block text-xs font-semibold mb-1.5">
+                      Message
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      rows={3}
+                      required
+                      value={contactMessage}
+                      onChange={(e) => setContactMessage(e.target.value)}
+                      placeholder="Tell us about your pets, veterinary practice, or pet-care studio..."
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F5F2FF]/70 dark:bg-[#11101D] border border-[#7151D9]/18 dark:border-[#A78BFA]/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7151D9]/30"
+                    />
+                  </div>
+
+                  {contactError && (
+                    <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-3.5 py-2.5">
+                      {contactError}
+                    </p>
+                  )}
+
+                  {contactSuccess && (
+                    <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5">
+                      Thank you! Your inquiry has been recorded and our team will respond shortly.
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={contactSubmitting}
+                    className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer"
+                  >
+                    {contactSubmitting ? 'Sending Inquiry...' : 'Send Message'}
+                  </button>
+                </form>
+              </div>
             </div>
-          </div>
+          </RevealSection>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-10">
+      {/* 12. Clean Footer */}
+      <footer className="bg-white/80 dark:bg-[#201C35]/80 border-t border-[#7151D9]/12 dark:border-[#A78BFA]/15 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <PetOoWordmark />
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-[#77718B] dark:text-[#AAA5C1]">
               One Platform. Every Pet. Smarter Care.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-600">
-            <a href="#species" className="hover:text-teal-800">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#77718B] dark:text-[#AAA5C1]">
+            <a href="#species" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
               Species
             </a>
-            <a href="#features" className="hover:text-teal-800">
+            <a href="#features" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
               Features
             </a>
-            <a href="#partners" className="hover:text-teal-800">
-              Partners
+            <a href="#ecosystem" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+              Ecosystem
             </a>
-            <Link to="/login" className="hover:text-teal-800">
+            <a href="#faq" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
+              FAQ
+            </a>
+            <Link to="/login" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
               Sign In
             </Link>
-            <Link to="/register" className="hover:text-teal-800">
+            <Link to="/register" className="hover:text-[#7151D9] dark:hover:text-[#66D9E8]">
               Create Account
-            </Link>
-            <Link to="/forgot-password" className="hover:text-teal-800">
-              Reset Password
             </Link>
           </div>
 
-          <p className="text-xs text-slate-500">
-            &copy; {new Date().getFullYear()} PetOo Platform.
+          <p className="text-xs text-[#77718B] dark:text-[#AAA5C1]">
+            &copy; {new Date().getFullYear()} PETOO. All rights reserved.
           </p>
         </div>
       </footer>

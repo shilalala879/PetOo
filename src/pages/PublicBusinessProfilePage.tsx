@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PetOoWordmark } from '../components/BrandMark';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { BusinessPublicProfileView } from '../components/marketplace/BusinessPublicProfileView';
 import { useAuth } from '../context/AuthContext';
 import { listOwnerPetsFs } from '../lib/firestore-service';
@@ -30,23 +31,24 @@ export function PublicBusinessProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFBF9] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100">
-      <header className="h-16 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F5F2FF] dark:bg-[#11101D] text-[#29243D] dark:text-[#F6F3FF] universe-grid-bg transition-colors">
+      <header className="sticky top-0 z-30 h-16 bg-white/85 dark:bg-[#201C35]/85 backdrop-blur-xl border-b border-[#7151D9]/12 dark:border-[#A78BFA]/15 px-4 sm:px-8 flex items-center justify-between">
         <Link to="/" className="inline-flex">
           <PetOoWordmark />
         </Link>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <ThemeToggleButton compact />
           {profile ? (
             <Link
               to="/dashboard/owner/services"
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl"
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95"
             >
               Open Dashboard Marketplace
             </Link>
           ) : (
             <Link
               to="/login"
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-violet-700 hover:bg-violet-800 rounded-xl"
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-[#7151D9] to-[#8C6DF0] rounded-xl hover:opacity-95"
             >
               Sign In
             </Link>
