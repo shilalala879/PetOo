@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ImagePlus, PawPrint, Plus, Save } from 'lucide-react';
+import birdPhoto from '../../assets/images/species_bird_cockatiel_1797430208691.jpg';
+import catPhoto from '../../assets/images/species_cat_tabby_1797430208448.jpg';
+import dogPhoto from '../../assets/images/species_dog_golden_1797430208581.jpg';
+import aquaticPhoto from '../../assets/images/species_exotic_aquatic_1796891677022.jpg';
+import rabbitPhoto from '../../assets/images/species_rabbit_lop_1797430208786.jpg';
+import reptilePhoto from '../../assets/images/species_reptile_aquatic_1797430209263.jpg';
 import { extractErrorMessage } from '../../lib/firebase';
 import {
   fetchAdminSpeciesCatalog,
@@ -13,6 +19,19 @@ import type {
   AdminPlatformSpeciesItem,
   PetSpeciesCareHints,
 } from '../../types/petoo';
+
+function getFallbackSpeciesPhoto(sp: AdminPlatformSpeciesItem): string | null {
+  const key = `${sp.slug} ${sp.name} ${sp.category}`.toLowerCase();
+  if (key.includes('dog') || key.includes('canine')) return dogPhoto;
+  if (key.includes('cat') || key.includes('feline')) return catPhoto;
+  if (key.includes('bird') || key.includes('avian') || key.includes('parrot')) return birdPhoto;
+  if (key.includes('rabbit') || key.includes('bunny') || key.includes('small')) return rabbitPhoto;
+  if (key.includes('reptile') || key.includes('turtle') || key.includes('lizard'))
+    return reptilePhoto;
+  if (key.includes('fish') || key.includes('aquatic') || key.includes('exotic'))
+    return aquaticPhoto;
+  return null;
+}
 
 export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<void> }) {
   const [speciesList, setSpeciesList] = useState<AdminPlatformSpeciesItem[]>([]);
@@ -225,12 +244,15 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
     }
   };
 
+  const inputClass =
+    'px-3 py-2 text-xs bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]';
+
   return (
     <div className="space-y-6">
       {error && (
         <p
           role="alert"
-          className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="text-xs text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl px-4 py-3"
         >
           {error}
         </p>
@@ -238,19 +260,22 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
       {success && (
         <p
           role="status"
-          className="text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3"
+          className="text-xs text-[#5B683B] dark:text-[#A1AD75] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/30 dark:border-[#A1AD75]/30 rounded-2xl px-4 py-3"
         >
           {success}
         </p>
       )}
 
       {/* Platform Species Categories + Supabase Storage Images */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-6">
+      <div className="earthy-card rounded-3xl p-6 sm:p-7 space-y-6">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
+            Multi-Species Taxonomy
+          </p>
+          <h2 className="mt-1 font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Platform Species Registry &amp; Category Media
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             Manage companion species categories across dogs, cats, birds, fish &amp; aquatic pets,
             rabbits, small mammals, reptiles, and custom companion categories with Supabase Storage
             thumbnails.
@@ -259,9 +284,9 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
 
         <form
           onSubmit={handleAddPlatformSpecies}
-          className="p-4 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-3"
+          className="p-4 sm:p-5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
-          <p className="sm:col-span-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <p className="sm:col-span-2 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Add New Platform Species Category
           </p>
           <input
@@ -270,7 +295,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={newSlug}
             onChange={(e) => setNewSlug(e.target.value)}
             placeholder="Slug (e.g. amphibians)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
@@ -278,7 +303,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Display Name (e.g. Amphibians)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
@@ -286,7 +311,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
             placeholder="Category Group (e.g. Exotic)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
@@ -294,7 +319,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={newCareDomain}
             onChange={(e) => setNewCareDomain(e.target.value)}
             placeholder="Care Domain (e.g. Habitat humidity, water quality)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+            className={inputClass}
           />
           <textarea
             required
@@ -302,13 +327,13 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={newDescription}
             onChange={(e) => setNewDescription(e.target.value)}
             placeholder="Species care overview..."
-            className="sm:col-span-2 px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg"
+            className={`sm:col-span-2 ${inputClass}`}
           />
           <div>
             <button
               type="submit"
               disabled={creatingSpecies}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{creatingSpecies ? 'Adding...' : 'Add Species Category'}</span>
@@ -317,55 +342,57 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
         </form>
 
         {loading ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">Loading species registry...</p>
+          <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">Loading species registry...</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {speciesList.map((sp) => {
               const isEditing = editingSpeciesId === sp.id && editSpeciesDraft !== null;
+              const thumbSrc = sp.imageUrl || getFallbackSpeciesPhoto(sp);
               return (
                 <div
                   key={sp.id}
-                  className="p-4 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl space-y-3"
+                  className="p-4 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-3"
                 >
                   <div className="flex items-start gap-3">
-                    {sp.imageUrl ? (
+                    {thumbSrc ? (
                       <img
-                        src={sp.imageUrl}
+                        src={thumbSrc}
                         alt={sp.name}
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        referrerPolicy="no-referrer"
+                        className="w-12 h-12 rounded-2xl object-cover border border-[#E8D3BF] dark:border-[#57402F] shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-xl bg-teal-50 dark:bg-teal-950/50 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-teal-700 dark:text-teal-400 shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center text-[#A95025] dark:text-[#E9B78F] shrink-0">
                         <PawPrint className="w-5 h-5" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-display font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        <p className="font-display font-semibold text-[#60351F] dark:text-[#FFF1E3] truncate">
                           {sp.name}
                         </p>
                         <span
-                          className={`text-[11px] font-medium ${
+                          className={`text-[11px] font-semibold ${
                             sp.isActive
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'text-[#788653] dark:text-[#A1AD75]'
+                              : 'text-[#876A55] dark:text-[#C5A58C]'
                           }`}
                         >
                           {sp.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                         <span className="font-mono">{sp.slug}</span> · {sp.category} ·{' '}
                         <span className="tabular-nums">{sp.registeredPetsCount}</span> synced pets
                       </p>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                      <p className="mt-1 text-xs text-[#60351F] dark:text-[#FFF1E3]/90">
                         {sp.description}
                       </p>
                     </div>
                   </div>
 
                   {isEditing && editSpeciesDraft && (
-                    <div className="pt-2 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 gap-2">
+                    <div className="pt-2 border-t border-[#E8D3BF] dark:border-[#57402F] grid grid-cols-1 gap-2">
                       <input
                         type="text"
                         value={editSpeciesDraft.name}
@@ -373,7 +400,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                           setEditSpeciesDraft({ ...editSpeciesDraft, name: e.target.value })
                         }
                         placeholder="Display name"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+                        className={inputClass}
                       />
                       <input
                         type="text"
@@ -382,7 +409,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                           setEditSpeciesDraft({ ...editSpeciesDraft, category: e.target.value })
                         }
                         placeholder="Category"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+                        className={inputClass}
                       />
                       <input
                         type="text"
@@ -391,7 +418,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                           setEditSpeciesDraft({ ...editSpeciesDraft, careDomain: e.target.value })
                         }
                         placeholder="Care domain"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+                        className={inputClass}
                       />
                       <textarea
                         rows={2}
@@ -402,13 +429,13 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                             description: e.target.value,
                           })
                         }
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+                        className={inputClass}
                       />
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => void handleSaveSpeciesEdit(sp.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] transition-colors cursor-pointer"
                         >
                           <Save className="w-3.5 h-3.5" />
                           <span>Save</span>
@@ -419,7 +446,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                             setEditingSpeciesId(null);
                             setEditSpeciesDraft(null);
                           }}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -427,7 +454,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E8D3BF] dark:border-[#57402F]">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -440,20 +467,20 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                             description: sp.description,
                           });
                         }}
-                        className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleToggleSpeciesActive(sp)}
-                        className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors cursor-pointer"
                       >
                         {sp.isActive ? 'Deactivate' : 'Activate'}
                       </button>
                     </div>
 
-                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-950/40 cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] border border-[#A95025]/35 dark:border-[#E9B78F]/35 rounded-xl hover:bg-[#A95025]/10 dark:hover:bg-[#E9B78F]/10 transition-colors cursor-pointer">
                       <ImagePlus className="w-3.5 h-3.5" />
                       <span>
                         {uploadingSpeciesId === sp.id ? 'Uploading...' : 'Upload Image'}
@@ -479,12 +506,12 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
       </div>
 
       {/* Multi-Species & Breeds Catalog (pet_species) */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+      <div className="earthy-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Pet Species &amp; Default Breeds Catalog
           </h3>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
             Configure species, default breed lists, and species-specific care hints used across Pet
             Management and Care Planning.
           </p>
@@ -492,9 +519,9 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
 
         <form
           onSubmit={handleSaveCatalogEntry}
-          className="p-4 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+          className="p-4 sm:p-5 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
         >
-          <p className="sm:col-span-2 lg:col-span-3 text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <p className="sm:col-span-2 lg:col-span-3 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             {editingCatalogId ? 'Edit Species & Breeds Entry' : 'Add Species & Breeds Entry'}
           </p>
           <input
@@ -503,7 +530,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={catCategory}
             onChange={(e) => setCatCategory(e.target.value)}
             placeholder="Animal Category (e.g. Birds)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
@@ -511,42 +538,43 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             value={catSpeciesName}
             onChange={(e) => setCatSpeciesName(e.target.value)}
             placeholder="Species Name (e.g. Macaw)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
             value={catWeightUnit}
             onChange={(e) => setCatWeightUnit(e.target.value)}
             placeholder="Weight unit (kg, g, lb)"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
             value={catBreedsCsv}
             onChange={(e) => setCatBreedsCsv(e.target.value)}
             placeholder="Default breeds (comma-separated)"
-            className="sm:col-span-2 px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+            className={`sm:col-span-2 ${inputClass}`}
           />
           <input
             type="text"
             value={catActivityLabel}
             onChange={(e) => setCatActivityLabel(e.target.value)}
             placeholder="Activity field label"
-            className="px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+            className={inputClass}
           />
           <input
             type="text"
             value={catHabitatHint}
             onChange={(e) => setCatHabitatHint(e.target.value)}
             placeholder="Habitat or care hint (optional)"
-            className="sm:col-span-2 lg:col-span-3 px-3 py-2 text-xs bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-lg"
+            className={`sm:col-span-2 lg:col-span-3 ${inputClass}`}
           />
-          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-4 text-xs text-slate-700 dark:text-slate-300">
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-4 text-xs text-[#60351F] dark:text-[#FFF1E3]">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={catMicrochip}
                 onChange={(e) => setCatMicrochip(e.target.checked)}
+                className="accent-[#A95025] dark:accent-[#D77A42]"
               />
               <span>Supports Microchip</span>
             </label>
@@ -555,6 +583,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                 type="checkbox"
                 checked={catSterilization}
                 onChange={(e) => setCatSterilization(e.target.checked)}
+                className="accent-[#A95025] dark:accent-[#D77A42]"
               />
               <span>Supports Sterilization Tracking</span>
             </label>
@@ -563,7 +592,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
             <button
               type="submit"
               disabled={savingCatalog}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] transition-colors cursor-pointer disabled:opacity-50"
             >
               {savingCatalog
                 ? 'Saving...'
@@ -575,7 +604,7 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
               <button
                 type="button"
                 onClick={resetCatalogForm}
-                className="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer"
+                className="px-3 py-2 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl cursor-pointer"
               >
                 Cancel Edit
               </button>
@@ -583,9 +612,9 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
           </div>
         </form>
 
-        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+        <div className="overflow-x-auto border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-[#F0DCC8]/65 dark:bg-[#402B1E]/65 text-[#876A55] dark:text-[#C5A58C] border-b border-[#E8D3BF] dark:border-[#57402F]">
               <tr>
                 <th className="py-2.5 px-3.5 font-medium">Category / Species</th>
                 <th className="py-2.5 px-3.5 font-medium">Default Breeds</th>
@@ -594,23 +623,23 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                 <th className="py-2.5 px-3.5 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
               {catalogList.map((entry) => (
                 <tr key={entry.id}>
                   <td className="py-2.5 px-3.5">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {entry.speciesName}
                     </p>
-                    <p className="text-slate-500 dark:text-slate-400">
+                    <p className="text-[#876A55] dark:text-[#C5A58C]">
                       {entry.category} ·{' '}
                       <span className="tabular-nums">{entry.registeredPetsCount}</span> pets
                       {entry.isCustom ? ' · Custom' : ''}
                     </p>
                   </td>
-                  <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-300 max-w-xs">
+                  <td className="py-2.5 px-3.5 text-[#876A55] dark:text-[#C5A58C] max-w-xs">
                     {entry.defaultBreeds.length > 0 ? entry.defaultBreeds.join(', ') : '—'}
                   </td>
-                  <td className="py-2.5 px-3.5 text-slate-500 dark:text-slate-400">
+                  <td className="py-2.5 px-3.5 text-[#876A55] dark:text-[#C5A58C]">
                     Unit: {entry.careHints?.weightUnit || 'kg'} ·{' '}
                     {entry.careHints?.activityLabel || 'Activity'}
                   </td>
@@ -618,8 +647,8 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                     <span
                       className={
                         entry.isActive
-                          ? 'text-emerald-700 dark:text-emerald-400 font-medium'
-                          : 'text-slate-400 dark:text-slate-500'
+                          ? 'text-[#788653] dark:text-[#A1AD75] font-semibold'
+                          : 'text-[#876A55] dark:text-[#C5A58C]'
                       }
                     >
                       {entry.isActive ? 'Active' : 'Disabled'}
@@ -630,14 +659,14 @@ export function AdminSpeciesPanel({ onUpdated }: { onUpdated?: () => Promise<voi
                       <button
                         type="button"
                         onClick={() => startEditCatalog(entry)}
-                        className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="px-2.5 py-1 text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-lg hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] transition-colors cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleToggleCatalogActive(entry)}
-                        className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="px-2.5 py-1 text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-lg hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors cursor-pointer"
                       >
                         {entry.isActive ? 'Disable' : 'Enable'}
                       </button>

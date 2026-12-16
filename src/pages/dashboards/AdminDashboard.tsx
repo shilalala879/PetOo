@@ -220,7 +220,7 @@ export function AdminDashboard() {
       {actionError && (
         <p
           role="alert"
-          className="mb-6 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3"
+          className="mb-6 text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl px-4 py-3"
         >
           {actionError}
         </p>
@@ -228,7 +228,7 @@ export function AdminDashboard() {
       {actionSuccess && (
         <p
           role="status"
-          className="mb-6 text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-3"
+          className="mb-6 text-sm text-[#5B683B] dark:text-[#A1AD75] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/30 dark:border-[#A1AD75]/30 rounded-2xl px-4 py-3"
         >
           {actionSuccess}
         </p>
@@ -249,43 +249,55 @@ export function AdminDashboard() {
       {activeTab === 'vet-verification' && (
         <div className="space-y-6">
           {vetRoleRequests.length > 0 && (
-            <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-              <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <div className="earthy-card rounded-3xl p-6 sm:p-7">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
+                Role Transition Queue
+              </p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                 Existing User Role-Change Requests (to Veterinarian)
               </h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Existing Pet Owners or Business accounts applying for Veterinarian Portal access. Approving preserves all existing pet records.
+              <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+                Existing Pet Owners or Business accounts applying for Veterinarian Portal access.
+                Approving preserves all existing pet records.
               </p>
-              <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="mt-4 divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
                 {vetRoleRequests.map((reqItem) => (
-                  <div key={reqItem.id} className="py-4 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div
+                    key={reqItem.id}
+                    className="py-4 first:pt-0 last:pb-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                        <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                           {reqItem.fullName}
                         </p>
-                        <span className="text-xs font-medium text-slate-500">
+                        <span className="text-xs font-medium text-[#876A55] dark:text-[#C5A58C]">
                           ({reqItem.email}) · Current: {reqItem.currentRole.replace('_', ' ')}
                         </span>
                         <span
                           className={`text-xs font-semibold ${
                             reqItem.status === 'approved'
-                              ? 'text-emerald-700'
+                              ? 'text-[#788653] dark:text-[#A1AD75]'
                               : reqItem.status === 'rejected'
-                                ? 'text-red-700'
-                                : 'text-amber-700'
+                                ? 'text-red-700 dark:text-red-400'
+                                : 'text-[#A95025] dark:text-[#E9B78F]'
                           }`}
                         >
                           · {reqItem.status.toUpperCase()}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                         {reqItem.qualification || 'Qualification N/A'} · {reqItem.specialization} ·{' '}
-                        {reqItem.yearsExperience} yrs · Clinic: {reqItem.clinicName} · License:{' '}
-                        <span className="font-mono">{reqItem.licenseNumber}</span>
+                        <span className="tabular-nums">{reqItem.yearsExperience}</span> yrs ·
+                        Clinic: {reqItem.clinicName} · License:{' '}
+                        <span className="font-mono text-[#60351F] dark:text-[#FFF1E3]">
+                          {reqItem.licenseNumber}
+                        </span>
                       </p>
                       {reqItem.reviewNotes && (
-                        <p className="text-xs text-slate-500">Review note: {reqItem.reviewNotes}</p>
+                        <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                          Review note: {reqItem.reviewNotes}
+                        </p>
                       )}
                     </div>
 
@@ -301,26 +313,28 @@ export function AdminDashboard() {
                             }))
                           }
                           placeholder="Review note (optional)"
-                          className="px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg min-w-40"
+                          className="px-3 py-1.5 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl min-w-40 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                         />
                         <button
                           type="button"
                           onClick={() => void handleReviewRoleRequest(reqItem, 'approve_verified')}
-                          className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 cursor-pointer"
+                          className="px-3.5 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] transition-colors cursor-pointer"
                         >
                           Approve &amp; Verify
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleReviewRoleRequest(reqItem, 'approve_pending_docs')}
-                          className="px-3 py-1.5 text-xs font-semibold text-sky-800 border border-sky-200 rounded-lg hover:bg-sky-50 cursor-pointer"
+                          onClick={() =>
+                            void handleReviewRoleRequest(reqItem, 'approve_pending_docs')
+                          }
+                          className="px-3.5 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] transition-colors cursor-pointer"
                         >
                           Approve (Pending Docs)
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleReviewRoleRequest(reqItem, 'reject')}
-                          className="px-3 py-1.5 text-xs font-semibold text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
+                          className="px-3.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 rounded-xl hover:bg-red-100/70 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
                         >
                           Reject
                         </button>
@@ -332,228 +346,232 @@ export function AdminDashboard() {
             </div>
           )}
 
-          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-            <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <div className="earthy-card rounded-3xl p-6 sm:p-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
+              Clinical Governance
+            </p>
+            <h2 className="mt-1 font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
               Veterinarian Verification Queue
             </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Inspect veterinary degrees, registration numbers, clinic addresses, and uploaded
-            documents. Approve, request more information, reject, or suspend practitioner access.
-          </p>
-          <div className="mt-6 divide-y divide-slate-100 dark:divide-slate-800">
-            {vets.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400 py-4">
-                No veterinarian applications submitted yet.
-              </p>
-            ) : (
-              vets.map((v) => {
-                const isSuspended = v.accountStatus === 'suspended';
-                const historyOpen = Boolean(expandedHistoryIds[v.id]);
-                const historyItems = historyByVet[v.id] ?? [];
+            <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+              Inspect veterinary degrees, registration numbers, clinic addresses, and uploaded
+              documents. Approve, request more information, reject, or suspend practitioner access.
+            </p>
 
-                return (
-                  <div key={v.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
-                    <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
-                      <div className="flex items-start gap-3.5">
-                        {v.profilePhotoUrl ? (
-                          <img
-                            src={v.profilePhotoUrl}
-                            alt={v.fullName}
-                            className="w-14 h-14 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-14 h-14 rounded-xl bg-[#F2F6F3] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-display font-bold text-teal-800 dark:text-teal-300 shrink-0">
-                            {v.fullName.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-slate-900 dark:text-slate-100">
-                              Dr. {v.fullName}
-                            </p>
-                            <span
-                              className={`text-xs font-semibold ${
-                                v.verificationStatus === 'verified'
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : v.verificationStatus === 'rejected'
-                                    ? 'text-red-700 dark:text-red-400'
-                                    : v.verificationStatus === 'requires_info'
-                                      ? 'text-sky-700 dark:text-sky-400'
-                                      : 'text-amber-700 dark:text-amber-400'
-                              }`}
-                            >
-                              ·{' '}
-                              {v.verificationStatus === 'requires_info'
-                                ? 'Additional Info Requested'
-                                : v.verificationStatus === 'verified'
-                                  ? 'Approved'
-                                  : v.verificationStatus === 'rejected'
-                                    ? 'Rejected'
-                                    : 'Pending'}
-                            </span>
-                            {isSuspended && (
-                              <span className="text-xs font-semibold text-red-700 dark:text-red-400">
-                                · Account Suspended
-                              </span>
-                            )}
-                            {v.reverificationRequired && (
-                              <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                                · Re-verification Triggered
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400">
-                            {v.email}
-                            {v.phone ? ` · ${v.phone}` : ''}
-                          </p>
-                          <p className="text-xs text-slate-600 dark:text-slate-400">
-                            {v.qualification || 'Qualification not specified'} · {v.specialization}{' '}
-                            · <span className="tabular-nums">{v.yearsExperience}</span> yrs
-                            experience
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Clinic: {v.clinicName || 'Not provided'}
-                            {v.clinicAddress ? ` (${v.clinicAddress})` : ''}
-                            {v.city ? ` · ${v.city}` : ''} · License:{' '}
-                            <span className="font-mono text-slate-800 dark:text-slate-200">
-                              {v.licenseNumber || 'Not provided'}
-                            </span>
-                          </p>
-                          {v.infoRequestedReason && (
-                            <p className="text-xs text-sky-800 dark:text-sky-300">
-                              Info requested: {v.infoRequestedReason}
-                            </p>
-                          )}
-                          {v.rejectionReason && (
-                            <p className="text-xs text-red-700 dark:text-red-400">
-                              Rejection reason: {v.rejectionReason}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+            <div className="mt-6 divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
+              {vets.length === 0 ? (
+                <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-4">
+                  No veterinarian applications submitted yet.
+                </p>
+              ) : (
+                vets.map((v) => {
+                  const isSuspended = v.accountStatus === 'suspended';
+                  const historyOpen = Boolean(expandedHistoryIds[v.id]);
+                  const historyItems = historyByVet[v.id] ?? [];
 
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <input
-                          type="text"
-                          value={reviewNotes[v.id] ?? ''}
-                          onChange={(e) =>
-                            setReviewNotes((prev) => ({ ...prev, [v.id]: e.target.value }))
-                          }
-                          placeholder="Reason / review note..."
-                          className="px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg min-w-48"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void handleVerifyVet(v, 'verified')}
-                          className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 whitespace-nowrap cursor-pointer"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleVerifyVet(v, 'requires_info')}
-                          className="px-3 py-1.5 text-xs font-semibold text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/40 whitespace-nowrap cursor-pointer"
-                        >
-                          Request Info
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleVerifyVet(v, 'rejected')}
-                          className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap cursor-pointer"
-                        >
-                          Reject
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleSuspendVet(v)}
-                          className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
-                        >
-                          {isSuspended ? 'Reactivate Access' : 'Suspend Access'}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 pl-0 sm:pl-17">
-                      {v.documents && v.documents.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {v.documents.map((doc) => (
-                            <a
-                              key={doc.id}
-                              href={doc.signedUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                              <span>
-                                {doc.documentCategory}: {doc.documentName}
-                              </span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400 dark:text-slate-500">
-                          No credential documents uploaded yet.
-                        </span>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => void toggleVetHistory(v.id)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
-                      >
-                        <History className="w-3.5 h-3.5" />
-                        <span>Verification Audit History</span>
-                        {historyOpen ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-
-                    {historyOpen && (
-                      <div className="sm:ml-17 p-3.5 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
-                        {loadingHistoryId === v.id ? (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Loading audit trail...
-                          </p>
-                        ) : historyItems.length === 0 ? (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            No verification transitions recorded yet.
-                          </p>
-                        ) : (
-                          historyItems.map((item) => (
-                            <div
-                              key={item.id}
-                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs border-b border-slate-200/70 dark:border-slate-800 pb-2 last:border-b-0 last:pb-0"
-                            >
-                              <div>
-                                <span className="font-semibold text-slate-800 dark:text-slate-200 capitalize">
-                                  {item.action.replace(/_/g, ' ')}
-                                </span>
-                                {item.summary && (
-                                  <p className="text-slate-600 dark:text-slate-400 mt-0.5">
-                                    {item.summary}
-                                  </p>
-                                )}
-                              </div>
-                              <div className="text-slate-400 dark:text-slate-500 font-mono text-[11px] shrink-0 tabular-nums capitalize">
-                                {item.actorRole.replace(/_/g, ' ')} ·{' '}
-                                {new Date(item.createdAt).toLocaleString()}
-                              </div>
+                  return (
+                    <div key={v.id} className="py-5 first:pt-0 last:pb-0 space-y-3">
+                      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+                        <div className="flex items-start gap-3.5">
+                          {v.profilePhotoUrl ? (
+                            <img
+                              src={v.profilePhotoUrl}
+                              alt={v.fullName}
+                              referrerPolicy="no-referrer"
+                              className="w-14 h-14 rounded-2xl object-cover border border-[#E8D3BF] dark:border-[#57402F] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] flex items-center justify-center font-display font-bold text-[#A95025] dark:text-[#E9B78F] shrink-0">
+                              {v.fullName.slice(0, 2).toUpperCase()}
                             </div>
-                          ))
-                        )}
+                          )}
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                                Dr. {v.fullName}
+                              </p>
+                              <span
+                                className={`text-xs font-semibold ${
+                                  v.verificationStatus === 'verified'
+                                    ? 'text-[#788653] dark:text-[#A1AD75]'
+                                    : v.verificationStatus === 'rejected'
+                                      ? 'text-red-700 dark:text-red-400'
+                                      : 'text-[#A95025] dark:text-[#E9B78F]'
+                                }`}
+                              >
+                                ·{' '}
+                                {v.verificationStatus === 'requires_info'
+                                  ? 'Additional Info Requested'
+                                  : v.verificationStatus === 'verified'
+                                    ? 'Approved'
+                                    : v.verificationStatus === 'rejected'
+                                      ? 'Rejected'
+                                      : 'Pending'}
+                              </span>
+                              {isSuspended && (
+                                <span className="text-xs font-semibold text-red-700 dark:text-red-400">
+                                  · Account Suspended
+                                </span>
+                              )}
+                              {v.reverificationRequired && (
+                                <span className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
+                                  · Re-verification Triggered
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                              {v.email}
+                              {v.phone ? ` · ${v.phone}` : ''}
+                            </p>
+                            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                              {v.qualification || 'Qualification not specified'} ·{' '}
+                              {v.specialization} ·{' '}
+                              <span className="tabular-nums">{v.yearsExperience}</span> yrs
+                              experience
+                            </p>
+                            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                              Clinic: {v.clinicName || 'Not provided'}
+                              {v.clinicAddress ? ` (${v.clinicAddress})` : ''}
+                              {v.city ? ` · ${v.city}` : ''} · License:{' '}
+                              <span className="font-mono text-[#60351F] dark:text-[#FFF1E3]">
+                                {v.licenseNumber || 'Not provided'}
+                              </span>
+                            </p>
+                            {v.infoRequestedReason && (
+                              <p className="text-xs text-[#A95025] dark:text-[#E9B78F]">
+                                Info requested: {v.infoRequestedReason}
+                              </p>
+                            )}
+                            {v.rejectionReason && (
+                              <p className="text-xs text-red-700 dark:text-red-400">
+                                Rejection reason: {v.rejectionReason}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <input
+                            type="text"
+                            value={reviewNotes[v.id] ?? ''}
+                            onChange={(e) =>
+                              setReviewNotes((prev) => ({ ...prev, [v.id]: e.target.value }))
+                            }
+                            placeholder="Reason / review note..."
+                            className="px-3 py-1.5 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl min-w-48 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleVerifyVet(v, 'verified')}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] rounded-xl hover:bg-[#8E411C] dark:hover:bg-[#E28B56] transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleVerifyVet(v, 'requires_info')}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            Request Info
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleVerifyVet(v, 'rejected')}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 rounded-xl hover:bg-red-100/70 dark:hover:bg-red-950/50 transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleSuspendVet(v)}
+                            className="px-3.5 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            {isSuspended ? 'Reactivate Access' : 'Suspend Access'}
+                          </button>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pl-0 sm:pl-17">
+                        {v.documents && v.documents.length > 0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            {v.documents.map((doc) => (
+                              <a
+                                key={doc.id}
+                                href={doc.signedUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors"
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                                <span>
+                                  {doc.documentCategory}: {doc.documentName}
+                                </span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                            No credential documents uploaded yet.
+                          </span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => void toggleVetHistory(v.id)}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors cursor-pointer"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          <span>Verification Audit History</span>
+                          {historyOpen ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      {historyOpen && (
+                        <div className="sm:ml-17 p-4 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-2">
+                          {loadingHistoryId === v.id ? (
+                            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                              Loading audit trail...
+                            </p>
+                          ) : historyItems.length === 0 ? (
+                            <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                              No verification transitions recorded yet.
+                            </p>
+                          ) : (
+                            historyItems.map((item) => (
+                              <div
+                                key={item.id}
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs border-b border-[#E8D3BF] dark:border-[#57402F] pb-2 last:border-b-0 last:pb-0"
+                              >
+                                <div>
+                                  <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3] capitalize">
+                                    {item.action.replace(/_/g, ' ')}
+                                  </span>
+                                  {item.summary && (
+                                    <p className="text-[#876A55] dark:text-[#C5A58C] mt-0.5">
+                                      {item.summary}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="text-[#876A55] dark:text-[#C5A58C] font-mono text-[11px] shrink-0 tabular-nums capitalize">
+                                  {item.actorRole.replace(/_/g, ' ')} ·{' '}
+                                  {new Date(item.createdAt).toLocaleString()}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
         </div>
       )}
 
@@ -574,34 +592,39 @@ export function AdminDashboard() {
       {activeTab === 'platform-settings' && <AdminPlatformSettingsPanel />}
 
       {activeTab === 'reports' && (
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+        <div className="earthy-card rounded-3xl p-6 sm:p-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
+            Public Inbox
+          </p>
+          <h2 className="mt-1 font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Contact &amp; Partnership Inquiries
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             Messages submitted via the public landing page contact form.
           </p>
-          <div className="mt-6 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="mt-6 divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
             {inquiries.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400 py-4">
+              <p className="text-sm text-[#876A55] dark:text-[#C5A58C] py-4">
                 No contact inquiries recorded yet.
               </p>
             ) : (
               inquiries.map((inq) => (
-                <div key={inq.id} className="py-4">
+                <div key={inq.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-4">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {inq.fullName} ·{' '}
-                      <span className="text-teal-800 dark:text-teal-400 font-normal">
+                      <span className="text-[#A95025] dark:text-[#E9B78F] font-medium">
                         {inq.roleInterest}
                       </span>
                     </p>
-                    <span className="text-xs font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                    <span className="text-xs font-mono text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                       {new Date(inq.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{inq.email}</p>
-                  <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{inq.message}</p>
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">{inq.email}</p>
+                  <p className="mt-2 text-sm text-[#60351F] dark:text-[#FFF1E3] leading-relaxed">
+                    {inq.message}
+                  </p>
                 </div>
               ))
             )}

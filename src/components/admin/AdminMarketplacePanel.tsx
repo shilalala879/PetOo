@@ -128,14 +128,18 @@ export function AdminMarketplaceVerificationPanel({
   };
 
   return (
-    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+    <div className="earthy-card rounded-3xl p-6 sm:p-7 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
+            Partner Onboarding
+          </p>
+          <h2 className="mt-1 font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Pet-Care Business Verification Queue
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Inspect registration numbers, signed documents, and service areas before granting verified marketplace visibility.
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
+            Inspect registration numbers, signed documents, and service areas before granting
+            verified marketplace visibility.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -144,10 +148,10 @@ export function AdminMarketplaceVerificationPanel({
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg border capitalize cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border capitalize transition-colors cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-violet-700 text-white border-violet-700'
-                  : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] border-[#A95025] dark:border-[#D77A42]'
+                  : 'bg-[#F0DCC8] dark:bg-[#402B1E] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:bg-[#E8D3BF] dark:hover:bg-[#57402F]'
               }`}
             >
               {st.replace('_', ' ')}
@@ -157,22 +161,30 @@ export function AdminMarketplaceVerificationPanel({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl px-4 py-2.5">
+        <p
+          role="alert"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl px-4 py-2.5"
+        >
           {error}
         </p>
       )}
       {success && (
-        <p role="status" className="text-sm text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-4 py-2.5 flex items-center gap-2">
+        <p
+          role="status"
+          className="text-sm text-[#5B683B] dark:text-[#A1AD75] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/30 dark:border-[#A1AD75]/30 rounded-2xl px-4 py-2.5 flex items-center gap-2"
+        >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
         </p>
       )}
 
-      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
         {loading ? (
-          <p className="py-6 text-sm text-slate-500">Loading business applications...</p>
+          <p className="py-6 text-sm text-[#876A55] dark:text-[#C5A58C]">
+            Loading business applications...
+          </p>
         ) : businesses.length === 0 ? (
-          <p className="py-6 text-sm text-slate-500 dark:text-slate-400">
+          <p className="py-6 text-sm text-[#876A55] dark:text-[#C5A58C]">
             No businesses match this verification status.
           </p>
         ) : (
@@ -181,18 +193,16 @@ export function AdminMarketplaceVerificationPanel({
               <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                       {b.name}
                     </p>
                     <span
                       className={`text-xs font-semibold capitalize ${
                         b.verificationStatus === 'verified'
-                          ? 'text-emerald-700 dark:text-emerald-400'
+                          ? 'text-[#788653] dark:text-[#A1AD75]'
                           : b.verificationStatus === 'rejected'
                             ? 'text-red-700 dark:text-red-400'
-                            : b.verificationStatus === 'requires_info'
-                              ? 'text-sky-700 dark:text-sky-400'
-                              : 'text-amber-700 dark:text-amber-400'
+                            : 'text-[#A95025] dark:text-[#E9B78F]'
                       }`}
                     >
                       · {b.verificationStatus.replace('_', ' ')}
@@ -203,22 +213,22 @@ export function AdminMarketplaceVerificationPanel({
                       </span>
                     )}
                     {b.reverificationRequired && (
-                      <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      <span className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
                         · Re-verification Triggered
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                     Owner: {b.ownerName} ({b.ownerEmail}) · {b.businessType} ·{' '}
                     {b.city || 'No city'} · Reg #: {b.registrationNumber || 'Not provided'}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C] tabular-nums">
                     Services: {b.serviceCount} · Bookings: {b.bookingCount} · Species:{' '}
                     {b.supportedSpecies.join(', ')}
                   </p>
                   {b.infoRequestedReason && (
-                    <p className="text-xs text-sky-800 dark:text-sky-300">
+                    <p className="text-xs text-[#A95025] dark:text-[#E9B78F]">
                       Info requested: {b.infoRequestedReason}
                     </p>
                   )}
@@ -233,37 +243,35 @@ export function AdminMarketplaceVerificationPanel({
                   <input
                     type="text"
                     value={notes[b.id] ?? ''}
-                    onChange={(e) =>
-                      setNotes((prev) => ({ ...prev, [b.id]: e.target.value }))
-                    }
+                    onChange={(e) => setNotes((prev) => ({ ...prev, [b.id]: e.target.value }))}
                     placeholder="Reason / admin note..."
-                    className="px-3 py-1.5 text-xs bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg min-w-44"
+                    className="px-3 py-1.5 text-xs bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl min-w-44 focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
                   />
                   <button
                     type="button"
                     onClick={() => handleVerify(b, 'verified')}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl transition-colors cursor-pointer"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
                     onClick={() => handleVerify(b, 'requires_info')}
-                    className="px-3 py-1.5 text-xs font-semibold text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/40 cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] transition-colors cursor-pointer"
                   >
                     Request Info
                   </button>
                   <button
                     type="button"
                     onClick={() => handleVerify(b, 'rejected')}
-                    className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 rounded-xl hover:bg-red-100/70 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
                   >
                     Reject
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSuspendToggle(b)}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors cursor-pointer"
                   >
                     {b.isSuspended ? 'Reactivate' : 'Suspend'}
                   </button>
@@ -279,7 +287,7 @@ export function AdminMarketplaceVerificationPanel({
                         href={doc.signedUrl || '#'}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-lg"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#A95025] dark:text-[#E9B78F] bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] transition-colors"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>
@@ -290,13 +298,15 @@ export function AdminMarketplaceVerificationPanel({
                     ))}
                   </div>
                 ) : (
-                  <span className="text-xs text-slate-400">No verification documents uploaded yet.</span>
+                  <span className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                    No verification documents uploaded yet.
+                  </span>
                 )}
 
                 <button
                   type="button"
                   onClick={() => toggleHistory(b.id)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-violet-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#876A55] dark:text-[#C5A58C] hover:text-[#A95025] dark:hover:text-[#E9B78F] transition-colors cursor-pointer"
                 >
                   <History className="w-3.5 h-3.5" />
                   <span>Audit History</span>
@@ -309,17 +319,22 @@ export function AdminMarketplaceVerificationPanel({
               </div>
 
               {openHistoryId === b.id && (
-                <div className="p-3 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5">
+                <div className="p-4 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl space-y-2">
                   {(historyMap[b.id] ?? []).length === 0 ? (
-                    <p className="text-xs text-slate-400">No audit entries recorded yet.</p>
+                    <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                      No audit entries recorded yet.
+                    </p>
                   ) : (
                     (historyMap[b.id] ?? []).map((h) => (
-                      <div key={h.id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-slate-700 dark:text-slate-300">
+                      <div
+                        key={h.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs border-b border-[#E8D3BF] dark:border-[#57402F] pb-2 last:border-b-0 last:pb-0"
+                      >
+                        <span className="text-[#60351F] dark:text-[#FFF1E3]">
                           <strong className="capitalize">{h.action.replace(/_/g, ' ')}</strong> ·{' '}
-                          {h.summary}
+                          <span className="text-[#876A55] dark:text-[#C5A58C]">{h.summary}</span>
                         </span>
-                        <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">
+                        <span className="font-mono text-[11px] text-[#876A55] dark:text-[#C5A58C] tabular-nums shrink-0">
                           {new Date(h.createdAt).toLocaleString()}
                         </span>
                       </div>
@@ -410,17 +425,20 @@ export function AdminMarketplaceGovernancePanel() {
   };
 
   return (
-    <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+    <div className="earthy-card rounded-3xl p-6 sm:p-7 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A95025] dark:text-[#E9B78F]">
+            Marketplace Oversight
+          </p>
+          <h2 className="mt-1 font-display text-xl font-semibold text-[#60351F] dark:text-[#FFF1E3]">
             Marketplace Governance
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C]">
             Manage service categories, moderate reported services and reviews, and audit bookings.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {[
             { id: 'categories' as const, label: 'Categories' },
             {
@@ -433,10 +451,10 @@ export function AdminMarketplaceGovernancePanel() {
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer tabular-nums ${
                 subTab === t.id
-                  ? 'bg-violet-700 text-white border-violet-700'
-                  : 'bg-[#FAFBF9] dark:bg-[#0B1120] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] border-[#A95025] dark:border-[#D77A42]'
+                  : 'bg-[#F0DCC8] dark:bg-[#402B1E] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:bg-[#E8D3BF] dark:hover:bg-[#57402F]'
               }`}
             >
               {t.label}
@@ -446,12 +464,18 @@ export function AdminMarketplaceGovernancePanel() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p
+          role="alert"
+          className="text-sm text-red-700 dark:text-red-300 bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-2xl px-4 py-2.5"
+        >
           {error}
         </p>
       )}
       {success && (
-        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
+        <p
+          role="status"
+          className="text-sm text-[#5B683B] dark:text-[#A1AD75] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/30 dark:border-[#A1AD75]/30 rounded-2xl px-4 py-2.5"
+        >
           {success}
         </p>
       )}
@@ -465,7 +489,7 @@ export function AdminMarketplaceGovernancePanel() {
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               placeholder="Category Name"
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className="px-3.5 py-2 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
             />
             <input
               type="text"
@@ -474,12 +498,12 @@ export function AdminMarketplaceGovernancePanel() {
               value={catDesc}
               onChange={(e) => setCatDesc(e.target.value)}
               placeholder="Short description..."
-              className="px-3 py-2 text-sm bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl"
+              className="px-3.5 py-2 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42]"
             />
             <button
               type="submit"
               disabled={savingCat}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] hover:bg-[#8E411C] dark:hover:bg-[#E28B56] rounded-xl transition-colors cursor-pointer disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
               <span>{savingCat ? 'Saving...' : 'Add Category'}</span>
@@ -490,23 +514,23 @@ export function AdminMarketplaceGovernancePanel() {
             {categories.map((c) => (
               <div
                 key={c.id}
-                className="p-4 bg-[#FAFBF9] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-xl flex items-start justify-between gap-2"
+                className="p-4 bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl flex items-start justify-between gap-2"
               >
                 <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                     {c.name}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                  <p className="text-xs text-[#876A55] dark:text-[#C5A58C] mt-0.5 line-clamp-2">
                     {c.description}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleToggleCategory(c)}
-                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border shrink-0 cursor-pointer ${
+                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-xl border shrink-0 transition-colors cursor-pointer ${
                     c.isActive
-                      ? 'text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                      : 'text-slate-500 border-slate-200 dark:border-slate-700'
+                      ? 'text-[#5B683B] dark:text-[#A1AD75] border-[#788653]/40 dark:border-[#A1AD75]/40 bg-[#788653]/10 dark:bg-[#A1AD75]/10'
+                      : 'text-[#876A55] dark:text-[#C5A58C] border-[#E8D3BF] dark:border-[#57402F]'
                   }`}
                 >
                   {c.isActive ? 'Active' : 'Disabled'}
@@ -520,20 +544,25 @@ export function AdminMarketplaceGovernancePanel() {
       {subTab === 'moderation' && (
         <div className="space-y-6">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-2">
+            <h3 className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-2 tabular-nums">
               Reported Services ({reportedServices.length})
             </h3>
             {reportedServices.length === 0 ? (
-              <p className="text-xs text-slate-500">No reported services currently queued.</p>
+              <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                No reported services currently queued.
+              </p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
                 {reportedServices.map((svc) => (
-                  <div key={svc.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div
+                    key={svc.id}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                         {svc.name} · {svc.category}
                       </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                      <p className="text-xs text-[#A95025] dark:text-[#E9B78F]">
                         Report reason: {svc.reportedReason}
                       </p>
                     </div>
@@ -544,7 +573,7 @@ export function AdminMarketplaceGovernancePanel() {
                           await moderateAdminService(svc.id, 'clear_report');
                           await loadGovernance();
                         }}
-                        className="px-3 py-1 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-medium text-[#60351F] dark:text-[#FFF1E3] bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl hover:bg-[#E8D3BF] dark:hover:bg-[#57402F] transition-colors cursor-pointer"
                       >
                         Clear Report
                       </button>
@@ -554,7 +583,7 @@ export function AdminMarketplaceGovernancePanel() {
                           await moderateAdminService(svc.id, 'unpublish');
                           await loadGovernance();
                         }}
-                        className="px-3 py-1 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 rounded-xl hover:bg-red-100/70 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
                       >
                         Unpublish Service
                       </button>
@@ -566,23 +595,28 @@ export function AdminMarketplaceGovernancePanel() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-2">
+            <h3 className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] mb-2 tabular-nums">
               Customer Reviews Moderation ({reviews.length})
             </h3>
             {reviews.length === 0 ? (
-              <p className="text-xs text-slate-500">No marketplace reviews submitted yet.</p>
+              <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                No marketplace reviews submitted yet.
+              </p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
                 {reviews.map((rev) => (
-                  <div key={rev.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div
+                    key={rev.id}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                         {rev.authorName} · {rev.rating}.0★ ·{' '}
-                        <span className="capitalize text-xs font-normal text-slate-500">
+                        <span className="capitalize text-xs font-normal text-[#876A55] dark:text-[#C5A58C]">
                           {rev.moderationStatus}
                         </span>
                       </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                      <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
                         {rev.comment || '(No written comment)'}
                         {rev.reportReason ? ` · Report: ${rev.reportReason}` : ''}
                       </p>
@@ -594,7 +628,7 @@ export function AdminMarketplaceGovernancePanel() {
                           await moderateAdminReview(rev.id, 'approve');
                           await loadGovernance();
                         }}
-                        className="px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-medium text-[#5B683B] dark:text-[#A1AD75] border border-[#788653]/40 dark:border-[#A1AD75]/40 bg-[#788653]/10 dark:bg-[#A1AD75]/10 rounded-xl hover:bg-[#788653]/20 transition-colors cursor-pointer"
                       >
                         Publish
                       </button>
@@ -604,7 +638,7 @@ export function AdminMarketplaceGovernancePanel() {
                           await moderateAdminReview(rev.id, 'hide');
                           await loadGovernance();
                         }}
-                        className="px-3 py-1 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 rounded-xl hover:bg-red-100/70 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
                       >
                         Hide
                       </button>
@@ -618,23 +652,30 @@ export function AdminMarketplaceGovernancePanel() {
       )}
 
       {subTab === 'bookings' && (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-[#E8D3BF] dark:divide-[#57402F]">
           {bookings.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4">No marketplace bookings recorded yet.</p>
+            <p className="text-xs text-[#876A55] dark:text-[#C5A58C] py-4">
+              No marketplace bookings recorded yet.
+            </p>
           ) : (
             bookings.slice(0, 30).map((bk) => (
-              <div key={bk.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div
+                key={bk.id}
+                className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
                 <div>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
                     {bk.serviceName}
                   </span>{' '}
-                  · <span className="text-slate-600 dark:text-slate-400">{bk.businessName}</span> ·{' '}
-                  <span className="text-slate-500">{bk.customerName}</span>
+                  · <span className="text-[#876A55] dark:text-[#C5A58C]">{bk.businessName}</span> ·{' '}
+                  <span className="text-[#876A55] dark:text-[#C5A58C]">{bk.customerName}</span>
                 </div>
-                <div className="font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+                <div className="font-mono text-[#60351F] dark:text-[#FFF1E3] tabular-nums">
                   {bk.bookingDate || bk.scheduledAt.slice(0, 10)} {bk.startTime} ·{' '}
-                  <strong className="capitalize">{bk.status}</strong> ·{' '}
-                  {formatMoneyFromCents(bk.totalPriceCents, bk.currency)}
+                  <strong className="capitalize text-[#A95025] dark:text-[#E9B78F]">
+                    {bk.status}
+                  </strong>{' '}
+                  · {formatMoneyFromCents(bk.totalPriceCents, bk.currency)}
                 </div>
               </div>
             ))
