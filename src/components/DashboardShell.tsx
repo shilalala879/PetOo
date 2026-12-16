@@ -426,25 +426,97 @@ export function DashboardShell({
                 className={`w-full flex items-center ${
                   sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'
                 } py-2.5 text-sm font-medium rounded-xl transition-all whitespace-nowrap cursor-pointer ${
+              active
+                ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] shadow-sm'
+                : 'text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
+            }`}
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Icon
+                className={`w-4 h-4 shrink-0 ${
+                  active ? 'text-[#FFF9F2] dark:text-[#21150F]' : 'text-[#A95025]/80 dark:text-[#E9B78F]'
+                }`}
+              />
+              {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+            </span>
+            {!sidebarCollapsed && typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+              <span
+                className={`ml-2 font-mono text-[11px] font-semibold tabular-nums ${
+                  active ? 'text-[#FFF1E3] dark:text-[#21150F]/85' : 'text-[#A95025] dark:text-[#E9B78F]'
+                }`}
+              >
+                {item.badgeCount}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+
+    {renderSidebarProfileFooter(sidebarCollapsed)}
+  </aside>
+
+  {/* Mobile Sidebar Drawer */}
+  {mobileMenuOpen && (
+    <div className="lg:hidden fixed inset-0 z-50 flex">
+      <div
+        className="fixed inset-0 bg-[#21150F]/60 backdrop-blur-xs"
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <aside className="relative w-72 max-w-[85vw] bg-[#FFF9F2] dark:bg-[#302016] h-full flex flex-col border-r border-[#E8D3BF] dark:border-[#57402F] z-10">
+        <div className="h-14 px-4 flex items-center justify-between border-b border-[#E8D3BF] dark:border-[#57402F]">
+          {renderBrand(false)}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+            className="p-2 rounded-lg text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            handleSearchFormSubmit(e);
+            setMobileMenuOpen(false);
+          }}
+          className="px-3 pt-3"
+        >
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#876A55] dark:text-[#C5A58C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={effectiveSearch}
+              onChange={(e) => setEffectiveSearch(e.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[#F5E6D5]/75 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-xl text-[#60351F] dark:text-[#FFF1E3] placeholder:text-[#876A55]/75 dark:placeholder:text-[#C5A58C]/75 focus:outline-none focus:ring-2 focus:ring-[#A95025]/30 dark:focus:ring-[#D77A42]/35"
+            />
+          </div>
+        </form>
+
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] shadow-sm'
+                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F]'
                     : 'text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#FFF9F2]' : 'text-[#A95025]/80 dark:text-[#E9B78F]'
-                    }`}
-                  />
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
                 </span>
-                {!sidebarCollapsed && typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                  <span
-                    className={`ml-2 font-mono text-[11px] font-semibold tabular-nums ${
-                      active ? 'text-[#FFF1E3]' : 'text-[#A95025] dark:text-[#E9B78F]'
-                    }`}
-                  >
+                {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+                  <span className="font-mono text-[11px] font-semibold tabular-nums">
                     {item.badgeCount}
                   </span>
                 )}
@@ -452,58 +524,6 @@ export function DashboardShell({
             );
           })}
         </nav>
-
-        {renderSidebarProfileFooter(sidebarCollapsed)}
-      </aside>
-
-      {/* Mobile Sidebar Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-[#21150F]/60 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative w-72 max-w-[85vw] bg-[#FFF9F2] dark:bg-[#302016] h-full flex flex-col border-r border-[#E8D3BF] dark:border-[#57402F] z-10">
-            <div className="h-[70px] px-4 flex items-center justify-between border-b border-[#E8D3BF] dark:border-[#57402F]">
-              {renderBrand(false)}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
-                className="p-2 rounded-lg text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8] dark:hover:bg-[#402B1E] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavClick(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
-                      active
-                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2]'
-                        : 'text-[#876A55] dark:text-[#C5A58C] hover:bg-[#F0DCC8]/75 dark:hover:bg-[#402B1E] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                      <span className="font-mono text-[11px] font-semibold tabular-nums">
-                        {item.badgeCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
 
             {renderSidebarProfileFooter(false)}
           </aside>
@@ -516,7 +536,7 @@ export function DashboardShell({
           sidebarCollapsed ? 'lg:pl-[78px]' : 'lg:pl-64'
         }`}
       >
-        <header className="sticky top-0 z-20 h-[70px] bg-[#FFF9F2]/90 dark:bg-[#302016]/90 backdrop-blur-md border-b border-[#E8D3BF] dark:border-[#57402F] px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-14 lg:h-[70px] bg-[#FFF9F2]/90 dark:bg-[#302016]/90 backdrop-blur-md border-b border-[#E8D3BF] dark:border-[#57402F] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -717,20 +737,20 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8 pb-24 lg:pb-10 max-w-6xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-8 pb-20 lg:pb-10 max-w-6xl w-full mx-auto">
           {publicConfig?.maintenanceMode.enabled && (
             <div
               role="status"
-              className="mb-6 p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-800 rounded-2xl flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-200"
+              className="mb-6 p-3.5 bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#A95025]/45 dark:border-[#D77A42]/55 rounded-2xl flex items-start gap-2.5 text-xs text-[#60351F] dark:text-[#FFF1E3]"
             >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#A95025] dark:text-[#E9B78F]" />
               <div>
                 <p className="font-semibold">
                   {user?.role === 'admin'
                     ? 'Maintenance Mode is currently ENABLED (Admin bypass active)'
                     : 'Scheduled Platform Maintenance'}
                 </p>
-                <p className="mt-0.5 text-amber-800 dark:text-amber-300">
+                <p className="mt-0.5 text-[#876A55] dark:text-[#C5A58C]">
                   {publicConfig.maintenanceMode.message}
                 </p>
               </div>
@@ -743,7 +763,7 @@ export function DashboardShell({
         {mobileQuickTabs.length > 0 && (
           <nav
             aria-label="Mobile quick workspace navigation"
-            className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#FFF9F2]/95 dark:bg-[#302016]/95 backdrop-blur-md border-t border-[#E8D3BF] dark:border-[#57402F] grid grid-cols-4 px-2"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-12 bg-[#FFF9F2]/95 dark:bg-[#302016]/95 backdrop-blur-md border-t border-[#E8D3BF] dark:border-[#57402F] grid grid-cols-4 px-2"
           >
             {mobileQuickTabs.map((item) => {
               const Icon = item.icon;
@@ -753,7 +773,7 @@ export function DashboardShell({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer ${
+                  className={`flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[10px] font-medium cursor-pointer ${
                     active
                       ? 'text-[#A95025] dark:text-[#D77A42] font-semibold'
                       : 'text-[#876A55] dark:text-[#C5A58C]'

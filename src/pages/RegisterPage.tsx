@@ -212,8 +212,8 @@ export function RegisterPage() {
           <ThemeToggleButton compact />
         </div>
 
-        <div className="max-w-lg w-full mx-auto my-8 earthy-glass border-amber-400/60 rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-300">
+        <div className="max-w-lg w-full mx-auto my-8 earthy-glass border-[#A95025]/45 dark:border-[#D77A42]/55 rounded-3xl p-6 sm:p-8 space-y-4">
+          <div className="w-11 h-11 rounded-xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#A95025]/35 dark:border-[#D77A42]/45 flex items-center justify-center text-[#A95025] dark:text-[#E9B78F]">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <h1 className="font-display text-xl font-bold">
@@ -575,7 +575,7 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
+            className="w-full py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
           >
             {submitting ? 'Creating Account...' : 'Create Account'}
           </button>

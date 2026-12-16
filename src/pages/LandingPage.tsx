@@ -294,7 +294,7 @@ export function LandingPage() {
             )}
             <Link
               to={firebaseUser ? '/dashboard' : '/register'}
-              className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-xs transition-colors whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shadow-xs transition-colors whitespace-nowrap shrink-0"
             >
               {firebaseUser ? 'Dashboard' : 'Get Started'}
             </Link>
@@ -797,7 +797,7 @@ export function LandingPage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#788653] dark:text-[#A1AD75] mb-2">
                   Veterinarian Network
                 </p>
-                <h2 className="font-display text-3xl font-bold tracking-tight">
+                <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
                   Clinical workspaces built for verified veterinary professionals
                 </h2>
                 <p className="mt-3 text-base text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
@@ -829,7 +829,7 @@ export function LandingPage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A95025] dark:text-[#E9B78F] mb-2">
                   Pet Business Marketplace
                 </p>
-                <h2 className="font-display text-3xl font-bold tracking-tight">
+                <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
                   Connect grooming studios, boarding sanctuaries &amp; trainers with local pet families
                 </h2>
                 <p className="mt-3 text-base text-[#876A55] dark:text-[#C5A58C] leading-relaxed">
@@ -1094,7 +1094,7 @@ export function LandingPage() {
                   )}
 
                   {contactSuccess && (
-                    <p role="status" className="text-sm text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2.5">
+                    <p role="status" className="text-sm text-[#5B683B] dark:text-[#A1AD75] bg-[#788653]/12 dark:bg-[#A1AD75]/15 border border-[#788653]/35 dark:border-[#A1AD75]/40 rounded-xl px-3.5 py-2.5">
                       Thank you! Your inquiry has been recorded and our team will respond shortly.
                     </p>
                   )}
@@ -1102,7 +1102,7 @@ export function LandingPage() {
                   <button
                     type="submit"
                     disabled={contactSubmitting}
-                    className="px-6 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 transition-colors cursor-pointer"
+                    className="px-6 py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {contactSubmitting ? 'Sending Inquiry...' : 'Send Message'}
                   </button>

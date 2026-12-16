@@ -213,7 +213,7 @@ export function PortalMessagesSection({
               type="button"
               disabled={!pickedTargetId || startingConvo}
               onClick={handleStartConversation}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               {startingConvo ? 'Opening...' : 'Start Chat'}
             </button>
@@ -235,7 +235,7 @@ export function PortalMessagesSection({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
-        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E8D3BF] dark:border-[#57402F] divide-y divide-[#E8D3BF]/75 dark:divide-[#57402F]/75 max-h-[520px] overflow-y-auto">
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#E8D3BF] dark:border-[#57402F] divide-y divide-[#E8D3BF]/75 dark:divide-[#57402F]/75 max-h-56 lg:max-h-[520px] overflow-y-auto">
           {loadingConvos ? (
             <div className="p-6 text-sm text-[#876A55] dark:text-[#C5A58C]">
               Loading conversations...
@@ -280,7 +280,7 @@ export function PortalMessagesSection({
                       {counterpartName}
                     </span>
                     {conv.unreadCount > 0 && (
-                      <span className="font-mono text-[11px] font-semibold text-white bg-[#A95025] dark:bg-[#D77A42] px-1.5 py-0.5 rounded-md tabular-nums">
+                      <span className="font-mono text-[11px] font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] dark:bg-[#D77A42] px-1.5 py-0.5 rounded-md tabular-nums">
                         {conv.unreadCount}
                       </span>
                     )}
@@ -350,7 +350,7 @@ export function PortalMessagesSection({
                         <div
                           className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed border ${
                             isMine
-                              ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42] rounded-br-sm'
+                              ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] border-[#A95025] dark:border-[#D77A42] rounded-br-sm'
                               : 'bg-[#FFF9F2] dark:bg-[#302016] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] rounded-bl-sm'
                           }`}
                         >
@@ -398,7 +398,7 @@ export function PortalMessagesSection({
                 <button
                   type="submit"
                   disabled={sending || !messageText.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   <Send className="w-4 h-4" />
                   {sending ? 'Sending...' : 'Send'}

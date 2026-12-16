@@ -104,7 +104,7 @@ export function BusinessMessagesSection({
             Direct service booking &amp; care provider messaging
           </p>
         </div>
-        <div className="flex-1 divide-y divide-[#E8D3BF]/75 dark:divide-[#57402F]/75 overflow-y-auto">
+        <div className="flex-1 max-h-56 md:max-h-[420px] divide-y divide-[#E8D3BF]/75 dark:divide-[#57402F]/75 overflow-y-auto">
           {loadingConvos ? (
             <p className="p-4 text-xs text-[#876A55] dark:text-[#C5A58C]">Loading threads...</p>
           ) : conversations.length === 0 ? (
@@ -133,7 +133,7 @@ export function BusinessMessagesSection({
                     {c.counterpartName}
                   </p>
                   {c.unreadCount > 0 && (
-                    <span className="px-1.5 py-0.5 text-[11px] font-bold bg-[#A95025] dark:bg-[#D77A42] text-white rounded-md font-mono tabular-nums">
+                    <span className="px-1.5 py-0.5 text-[11px] font-bold bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] rounded-md font-mono tabular-nums">
                       {c.unreadCount}
                     </span>
                   )}
@@ -185,14 +185,14 @@ export function BusinessMessagesSection({
                       <div
                         className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm ${
                           isMine
-                            ? 'bg-[#A95025] dark:bg-[#D77A42] text-white rounded-br-sm'
+                            ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] rounded-br-sm'
                             : 'bg-[#FFF9F2] dark:bg-[#302016] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] rounded-bl-sm'
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{m.messageText}</p>
                         <p
                           className={`mt-1 text-[10px] font-mono tabular-nums ${
-                            isMine ? 'text-[#FFF1E3]/80' : 'text-[#876A55] dark:text-[#C5A58C]'
+                            isMine ? 'text-[#FFF1E3]/85 dark:text-[#21150F]/80' : 'text-[#876A55] dark:text-[#C5A58C]'
                           }`}
                         >
                           {new Date(m.createdAt).toLocaleTimeString([], {
@@ -221,7 +221,7 @@ export function BusinessMessagesSection({
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#FFF9F2] dark:text-[#21150F] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <Send className="w-4 h-4" />
                 <span>Send</span>
