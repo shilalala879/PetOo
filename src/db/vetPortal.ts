@@ -20,6 +20,10 @@ import {
 import { getUserByFirebaseUid, syncAuthenticatedUser } from './users.ts';
 import { createSignedMediaUrl, deletePetMediaObject } from '../lib/storage.ts';
 import { addDaysToDateStr, validateTimezone } from './care.ts';
+import {
+  geocodeAddressServer,
+  isValidCoordinatePair,
+} from '../lib/googleMapsServer.ts';
 
 export type VetVerificationStatus = 'pending' | 'verified' | 'rejected' | 'requires_info';
 
@@ -345,6 +349,12 @@ async function serializeVetProfile(
     clinicName: profile.clinicName,
     clinicAddress: profile.clinicAddress,
     city: profile.city,
+    postalCode: profile.postalCode ?? null,
+    latitude: profile.latitude ?? null,
+    longitude: profile.longitude ?? null,
+    googlePlaceId: profile.googlePlaceId ?? null,
+    geocodedAt: profile.geocodedAt ? profile.geocodedAt.toISOString() : null,
+    geocodeSource: profile.geocodeSource ?? null,
     profilePhotoUrl,
     bio: profile.bio,
     consultationFeeCents: profile.consultationFeeCents,
@@ -386,6 +396,10 @@ export interface VetOnboardingInput {
   clinicName: string;
   clinicAddress?: string | null;
   city?: string | null;
+  postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
   bio?: string | null;
   consultationFeeCents?: number | null;
   currency?: string;
@@ -447,6 +461,55 @@ export async function upsertVetOnboardingProfile(
       .where(eq(veterinarians.id, existing.veterinarianId));
   }
 
+  const nextClinicAddress =
+    input.clinicAddress !== undefined ? input.clinicAddress?.trim() || null : existing.clinicAddress;
+  const nextCity = input.city !== undefined ? input.city?.trim() || null : existing.city;
+  const nextPostalCode =
+    input.postalCode !== undefined ? input.postalCode?.trim() || null : existing.postalCode ?? null;
+
+  let nextLat =
+    input.latitude !== undefined
+      ? (isValidCoordinatePair(input.latitude, input.longitude) ? input.latitude : null)
+      : existing.latitude ?? null;
+  let nextLng =
+    input.longitude !== undefined
+      ? (isValidCoordinatePair(input.latitude, input.longitude) ? input.longitude : null)
+      : existing.longitude ?? null;
+  let nextPlaceId =
+    input.googlePlaceId !== undefined
+      ? input.googlePlaceId?.trim() || null
+      : existing.googlePlaceId ?? null;
+  let nextGeocodedAt = existing.geocodedAt ?? null;
+  let nextGeocodeSource = existing.geocodeSource ?? null;
+
+  if (input.latitude !== undefined && isValidCoordinatePair(input.latitude, input.longitude)) {
+    nextGeocodedAt = new Date();
+    nextGeocodeSource = 'provider_manual';
+  } else {
+    const locationChanged =
+      nextClinicAddress !== (existing.clinicAddress ?? null) ||
+      nextCity !== (existing.city ?? null) ||
+      nextPostalCode !== (existing.postalCode ?? null);
+
+    if ((locationChanged || !isValidCoordinatePair(nextLat, nextLng)) && (nextClinicAddress || nextCity || nextPostalCode)) {
+      const geoQuery = [nextClinicAddress, nextCity, nextPostalCode].filter(Boolean).join(', ');
+      if (geoQuery.length >= 3) {
+        try {
+          const matches = await geocodeAddressServer(geoQuery);
+          if (matches[0]) {
+            nextLat = matches[0].latitude;
+            nextLng = matches[0].longitude;
+            nextPlaceId = nextPlaceId ?? matches[0].placeId ?? null;
+            nextGeocodedAt = new Date();
+            nextGeocodeSource = 'google_geocoding';
+          }
+        } catch {
+          // Non-fatal: onboarding save proceeds even if geocoding is unavailable
+        }
+      }
+    }
+  }
+
   const updatedRows = await db
     .update(veterinarianProfiles)
     .set({
@@ -459,9 +522,14 @@ export async function upsertVetOnboardingProfile(
       yearsExperience: Math.max(0, Math.min(80, Math.floor(input.yearsExperience))),
       licenseNumber: normalizedIncomingLicense,
       clinicName: normalizedIncomingClinic,
-      clinicAddress:
-        input.clinicAddress !== undefined ? input.clinicAddress?.trim() || null : existing.clinicAddress,
-      city: input.city !== undefined ? input.city?.trim() || null : existing.city,
+      clinicAddress: nextClinicAddress,
+      city: nextCity,
+      postalCode: nextPostalCode,
+      latitude: nextLat,
+      longitude: nextLng,
+      googlePlaceId: nextPlaceId,
+      geocodedAt: nextGeocodedAt,
+      geocodeSource: nextGeocodeSource,
       bio: input.bio !== undefined ? input.bio?.trim() || null : existing.bio,
       consultationFeeCents:
         input.consultationFeeCents !== undefined

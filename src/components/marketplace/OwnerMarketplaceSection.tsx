@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   Building2,
   CalendarRange,
   CheckCircle2,
   Compass,
   ExternalLink,
   FileText,
+  Info,
   MapPin,
   MessageSquare,
   Search,
   Star,
   X,
 } from 'lucide-react';
+import {
+  fetchNearbyDiscovery,
+  geocodeDiscoveryLocation,
+  reverseGeocodeDiscoveryLocation,
+} from '../../lib/discoveryApi';
 import { extractErrorMessage } from '../../lib/firebase';
 import {
   fetchMarketplaceBusinesses,
@@ -31,11 +38,26 @@ import type {
   BusinessBookingItem,
   BusinessCategoryItem,
   BusinessServiceItem,
+  DiscoveryCategoryKey,
+  DiscoveryLocationResult,
+  DiscoveryNearbyResponse,
+  DiscoveryProviderItem,
   MarketplaceBusinessListing,
   PetRecord,
 } from '../../types/petoo';
 import { BusinessMessagesSection } from '../business/BusinessMessagesSection';
 import { BusinessPublicProfileView } from './BusinessPublicProfileView';
+import { DiscoveryDetailDrawer } from './DiscoveryDetailDrawer';
+import {
+  PetServiceDiscoveryCard,
+  VeterinarianDiscoveryCard,
+} from './DiscoveryResultCards';
+import {
+  type ActiveLocationState,
+  type GeolocationPermissionState,
+  LocationDiscoveryControls,
+} from './LocationDiscoveryControls';
+import { NearbyDiscoveryMap } from './NearbyDiscoveryMap';
 
 interface OwnerMarketplaceSectionProps {
   pets: PetRecord[];
@@ -52,6 +74,11 @@ export function OwnerMarketplaceSection({
   const { businessId } = useParams<{ businessId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const routerLocation = useLocation();
+  const routeDistanceKm =
+    typeof (routerLocation.state as { distanceKm?: unknown } | null)?.distanceKm === 'number'
+      ? ((routerLocation.state as { distanceKm: number }).distanceKm ?? null)
+      : null;
 
   const initialTabParam = searchParams.get('tab');
   const [sectionTab, setSectionTab] = useState<'discover' | 'bookings' | 'messages'>(
@@ -59,8 +86,9 @@ export function OwnerMarketplaceSection({
       ? initialTabParam
       : 'discover',
   );
-  const [discoverMode, setDiscoverMode] = useState<'services' | 'businesses'>('services');
+  const [discoverMode, setDiscoverMode] = useState<'nearby' | 'services' | 'businesses'>('nearby');
 
+  // Existing Service Catalog & Verified Businesses filter state
   const [q, setQ] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [speciesFilter, setSpeciesFilter] = useState('all');
@@ -68,6 +96,30 @@ export function OwnerMarketplaceSection({
   const [minPriceInr, setMinPriceInr] = useState('');
   const [maxPriceInr, setMaxPriceInr] = useState('');
   const [sortBy, setSortBy] = useState('rating');
+
+  // Smart Nearby Location Discovery state
+  const [activeLocation, setActiveLocation] = useState<ActiveLocationState | null>(null);
+  const [geoState, setGeoState] = useState<GeolocationPermissionState>('idle');
+  const [geoMessage, setGeoMessage] = useState<string | null>(null);
+  const [manualQuery, setManualQuery] = useState('');
+  const [manualCityFallback, setManualCityFallback] = useState('');
+  const [manualSearching, setManualSearching] = useState(false);
+  const [manualCandidates, setManualCandidates] = useState<DiscoveryLocationResult[]>([]);
+
+  const [nearbyQuery, setNearbyQuery] = useState('');
+  const [nearbyCategory, setNearbyCategory] = useState<DiscoveryCategoryKey>('all');
+  const [nearbySpecies, setNearbySpecies] = useState('all');
+  const [nearbyRadiusKm, setNearbyRadiusKm] = useState<number>(10);
+  const [nearbySort, setNearbySort] = useState<'nearest' | 'rating' | 'relevant'>('nearest');
+  const [nearbyVerifiedOnly, setNearbyVerifiedOnly] = useState(false);
+  const [nearbyOpenNow, setNearbyOpenNow] = useState(false);
+  const [nearbyViewMode, setNearbyViewMode] = useState<'split' | 'list' | 'map'>('split');
+
+  const [nearbyData, setNearbyData] = useState<DiscoveryNearbyResponse | null>(null);
+  const [loadingNearby, setLoadingNearby] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<DiscoveryProviderItem | null>(null);
+  const [detailProvider, setDetailProvider] = useState<DiscoveryProviderItem | null>(null);
+  const nearbyAbortRef = useRef<number>(0);
 
   const [categories, setCategories] = useState<BusinessCategoryItem[]>([]);
   const [services, setServices] = useState<BusinessServiceItem[]>([]);
@@ -145,6 +197,243 @@ export function OwnerMarketplaceSection({
     }, 180);
     return () => window.clearTimeout(timer);
   }, [loadDiscovery]);
+
+  const loadNearbyProviders = useCallback(async () => {
+    const requestSeq = ++nearbyAbortRef.current;
+    setLoadingNearby(true);
+    setError(null);
+    try {
+      const res = await fetchNearbyDiscovery({
+        lat: activeLocation?.lat ?? null,
+        lng: activeLocation?.lng ?? null,
+        locationLabel: activeLocation?.label ?? null,
+        approximate: activeLocation?.approximate ?? false,
+        radiusKm: nearbyRadiusKm,
+        q: nearbyQuery.trim() || undefined,
+        category: nearbyCategory,
+        species: nearbySpecies,
+        city: !activeLocation && manualCityFallback ? manualCityFallback : undefined,
+        sort: activeLocation ? nearbySort : nearbySort === 'nearest' ? 'relevant' : nearbySort,
+        verifiedOnly: nearbyVerifiedOnly,
+        openNow: nearbyOpenNow,
+        includeExternal: true,
+      });
+      if (requestSeq !== nearbyAbortRef.current) return;
+      setNearbyData(res);
+      setSelectedProvider((prev) =>
+        prev && res.results.some((item) => item.id === prev.id) ? prev : null,
+      );
+    } catch (err) {
+      if (requestSeq !== nearbyAbortRef.current) return;
+      setError(extractErrorMessage(err, 'Unable to load nearby veterinarians and pet services.'));
+    } finally {
+      if (requestSeq === nearbyAbortRef.current) {
+        setLoadingNearby(false);
+      }
+    }
+  }, [
+    activeLocation,
+    manualCityFallback,
+    nearbyRadiusKm,
+    nearbyQuery,
+    nearbyCategory,
+    nearbySpecies,
+    nearbySort,
+    nearbyVerifiedOnly,
+    nearbyOpenNow,
+  ]);
+
+  useEffect(() => {
+    if (sectionTab !== 'discover' || discoverMode !== 'nearby') return;
+    const timer = window.setTimeout(() => {
+      loadNearbyProviders();
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [sectionTab, discoverMode, loadNearbyProviders]);
+
+  const handleRequestCurrentLocation = async () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGeoState('unsupported');
+      setGeoMessage(
+        'Browser geolocation is not supported here. Enter your city, locality, or PIN code below.',
+      );
+      return;
+    }
+
+    // Never repeatedly prompt if permission was already denied
+    if (geoState === 'denied') {
+      setGeoMessage(
+        'Location access was declined. Enable location permission in your browser settings or enter a city/PIN below.',
+      );
+      return;
+    }
+
+    if (navigator.permissions?.query) {
+      try {
+        const perm = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+        if (perm.state === 'denied') {
+          setGeoState('denied');
+          setGeoMessage(
+            'Location permission is currently blocked in browser settings. Enter your city, locality, or PIN code below.',
+          );
+          return;
+        }
+      } catch {
+        // Permissions API unavailable in some browsers; continue to explicit click request
+      }
+    }
+
+    setGeoState('requesting');
+    setGeoMessage(null);
+    setManualCandidates([]);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        const approximate = !Number.isFinite(accuracy) || accuracy > 2000;
+        let label = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+
+        try {
+          const rev = await reverseGeocodeDiscoveryLocation(latitude, longitude);
+          if (rev.location?.formattedAddress) {
+            label = rev.location.city || rev.location.formattedAddress;
+          }
+        } catch {
+          // Keep coordinate label when reverse geocoding isn't available
+        }
+
+        setGeoState('granted');
+        setManualCityFallback('');
+        setActiveLocation({
+          lat: latitude,
+          lng: longitude,
+          label,
+          approximate,
+          accuracyMeters: Number.isFinite(accuracy) ? accuracy : null,
+          source: 'browser_geolocation',
+        });
+        setGeoMessage(
+          approximate
+            ? 'Approximate location detected (±' +
+                `${(accuracy / 1000).toFixed(1)} km). You can refine your locality below.`
+            : 'Using your current location.',
+        );
+      },
+      (geoErr) => {
+        if (geoErr.code === geoErr.PERMISSION_DENIED) {
+          setGeoState('denied');
+          setGeoMessage(
+            'Location permission was denied. You can search by city, locality, or PIN code below.',
+          );
+        } else if (geoErr.code === geoErr.TIMEOUT) {
+          setGeoState('timeout');
+          setGeoMessage(
+            'Location detection timed out. Please try again or enter a city/PIN below.',
+          );
+        } else {
+          setGeoState('unavailable');
+          setGeoMessage(
+            'Location services are unavailable right now. Enter a city, locality, or PIN code below.',
+          );
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10_000,
+        maximumAge: 60_000,
+      },
+    );
+  };
+
+  const handleManualLocationSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = manualQuery.trim();
+    if (cleaned.length < 2) return;
+
+    setManualSearching(true);
+    setGeoMessage(null);
+    setError(null);
+    try {
+      const res = await geocodeDiscoveryLocation(cleaned);
+      if (res.locations.length > 0) {
+        const top = res.locations[0];
+        setManualCandidates(res.locations);
+        setManualCityFallback('');
+        setActiveLocation({
+          lat: top.latitude,
+          lng: top.longitude,
+          label: top.formattedAddress,
+          approximate:
+            top.granularity === 'APPROXIMATE' || top.granularity === 'GEOMETRIC_CENTER',
+          accuracyMeters: null,
+          source: 'manual_search',
+        });
+        setGeoMessage(`Centered on ${top.formattedAddress}`);
+      } else {
+        // Fallback smoothly to city/locality text filtering against PetOo database
+        setManualCandidates([]);
+        setActiveLocation(null);
+        setManualCityFallback(cleaned);
+        setGeoMessage(
+          `Filtering PetOo providers matching "${cleaned}". For exact distances, add Google Maps Geocoding or click "Find pet care near me".`,
+        );
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to look up that location.'));
+    } finally {
+      setManualSearching(false);
+    }
+  };
+
+  const handleSelectManualCandidate = (cand: DiscoveryLocationResult) => {
+    setManualCityFallback('');
+    setActiveLocation({
+      lat: cand.latitude,
+      lng: cand.longitude,
+      label: cand.formattedAddress,
+      approximate: cand.granularity === 'APPROXIMATE',
+      accuracyMeters: null,
+      source: 'manual_search',
+    });
+    setGeoMessage(`Centered on ${cand.formattedAddress}`);
+  };
+
+  const handleClearLocation = () => {
+    setActiveLocation(null);
+    setManualCandidates([]);
+    setManualCityFallback('');
+    setManualQuery('');
+    setGeoMessage(null);
+  };
+
+  const handleSearchThisArea = useCallback(
+    (newCenter: { lat: number; lng: number }, suggestedRadiusKm: number) => {
+      setManualCityFallback('');
+      setActiveLocation({
+        lat: newCenter.lat,
+        lng: newCenter.lng,
+        label: 'Selected map area',
+        approximate: false,
+        accuracyMeters: null,
+        source: 'map_pan',
+      });
+      setNearbyRadiusKm((prev) =>
+        Math.abs(prev - suggestedRadiusKm) >= 2 ? suggestedRadiusKm : prev,
+      );
+      setGeoMessage('Updated search area from map view.');
+    },
+    [],
+  );
+
+  const handleOpenProviderDetail = (item: DiscoveryProviderItem) => {
+    if (item.entityKind === 'business' && item.isPetooVerified && item.internalRecordId) {
+      navigate(`/dashboard/owner/services/${item.internalRecordId}`, {
+        state: { distanceKm: item.distanceKm },
+      });
+      return;
+    }
+    setDetailProvider(item);
+  };
 
   const loadBookings = useCallback(async () => {
     setLoadingBookings(true);
@@ -232,6 +521,7 @@ export function OwnerMarketplaceSection({
         businessId={businessId}
         pets={pets}
         isAuthenticatedOwner
+        distanceKm={routeDistanceKm}
         onBack={() => navigate('/dashboard/owner/services')}
         onAddPetFirst={onAddPetFirst}
         onBooked={() => {
@@ -254,14 +544,14 @@ export function OwnerMarketplaceSection({
       <div className="earthy-card rounded-3xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-[#A95025] dark:text-[#E9B78F]">
-            PetOo Business Marketplace
+            PetOo Location Discovery &amp; Marketplace
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold text-[#60351F] dark:text-[#FFF1E3]">
-            Discover Trusted Pet-Care Services
+            Discover Nearby Vets &amp; Pet-Care Services
           </h2>
           <p className="mt-1 text-sm text-[#876A55] dark:text-[#C5A58C] max-w-2xl">
-            Compare verified groomers, boarders, trainers, sitters, and transport partners across
-            all companion animal species.
+            Find trusted veterinarians, animal hospitals, groomers, boarders, trainers, sitters, and
+            pet-care businesses near your location.
           </p>
         </div>
 
@@ -319,20 +609,277 @@ export function OwnerMarketplaceSection({
 
       {sectionTab === 'discover' && (
         <div className="space-y-6">
-          {/* Category Visual Strip */}
-          {categories.length > 0 && (
-            <div className="flex gap-2.5 overflow-x-auto pb-1">
+          {/* Discover Mode Switcher: Nearby Map & Directory vs Service Catalog vs Verified Businesses */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-2xl bg-[#F0DCC8]/80 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F]">
               <button
                 type="button"
-                onClick={() => setCategoryFilter('all')}
-                className={`px-4 py-2.5 text-xs font-semibold rounded-2xl border shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
-                  categoryFilter === 'all'
-                    ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42]'
-                    : 'earthy-card text-[#60351F] dark:text-[#FFF1E3] hover:border-[#A95025] dark:hover:border-[#D77A42]'
+                onClick={() => setDiscoverMode('nearby')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap ${
+                  discoverMode === 'nearby'
+                    ? 'bg-[#FFF9F2] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] shadow-sm'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
                 }`}
               >
-                All Categories
+                <MapPin className="w-3.5 h-3.5" />
+                <span>
+                  Nearby Care &amp; Map (
+                  <span className="font-mono tabular-nums">
+                    {nearbyData?.results.length ?? 0}
+                  </span>
+                  )
+                </span>
               </button>
+              <button
+                type="button"
+                onClick={() => setDiscoverMode('services')}
+                className={`px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap ${
+                  discoverMode === 'services'
+                    ? 'bg-[#FFF9F2] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] shadow-sm'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
+                }`}
+              >
+                Service Catalog (
+                <span className="font-mono tabular-nums">{services.length}</span>)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDiscoverMode('businesses')}
+                className={`px-4 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap ${
+                  discoverMode === 'businesses'
+                    ? 'bg-[#FFF9F2] dark:bg-[#402B1E] text-[#A95025] dark:text-[#E9B78F] shadow-sm'
+                    : 'text-[#876A55] dark:text-[#C5A58C] hover:text-[#60351F] dark:hover:text-[#FFF1E3]'
+                }`}
+              >
+                Verified Businesses (
+                <span className="font-mono tabular-nums">{businesses.length}</span>)
+              </button>
+            </div>
+          </div>
+
+          {discoverMode === 'nearby' ? (
+            <div className="space-y-5">
+              <LocationDiscoveryControls
+                activeLocation={activeLocation}
+                geoState={geoState}
+                geoMessage={geoMessage}
+                onRequestCurrentLocation={handleRequestCurrentLocation}
+                manualQuery={manualQuery}
+                onManualQueryChange={setManualQuery}
+                onManualLocationSubmit={handleManualLocationSubmit}
+                manualCandidates={manualCandidates}
+                manualSearching={manualSearching}
+                onSelectManualCandidate={handleSelectManualCandidate}
+                onClearLocation={handleClearLocation}
+                searchQuery={nearbyQuery}
+                onSearchQueryChange={setNearbyQuery}
+                category={nearbyCategory}
+                onCategoryChange={setNearbyCategory}
+                species={nearbySpecies}
+                onSpeciesChange={setNearbySpecies}
+                radiusKm={nearbyRadiusKm}
+                onRadiusChange={setNearbyRadiusKm}
+                sortBy={nearbySort}
+                onSortChange={setNearbySort}
+                verifiedOnly={nearbyVerifiedOnly}
+                onVerifiedOnlyChange={setNearbyVerifiedOnly}
+                openNow={nearbyOpenNow}
+                onOpenNowChange={setNearbyOpenNow}
+                viewMode={nearbyViewMode}
+                onViewModeChange={setNearbyViewMode}
+                onResetAll={() => {
+                  setNearbyQuery('');
+                  setNearbyCategory('all');
+                  setNearbySpecies('all');
+                  setNearbyRadiusKm(10);
+                  setNearbySort(activeLocation ? 'nearest' : 'relevant');
+                  setNearbyVerifiedOnly(false);
+                  setNearbyOpenNow(false);
+                }}
+              />
+
+              {nearbyData?.externalWarning && (
+                <div className="rounded-2xl px-4 py-3 bg-[#FDF3E3] dark:bg-[#3A2818] border border-[#E8D3BF] dark:border-[#57402F] flex items-start gap-2.5 text-xs text-[#60351F] dark:text-[#FFF1E3]">
+                  <AlertTriangle className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] shrink-0 mt-0.5" />
+                  <span>{nearbyData.externalWarning}</span>
+                </div>
+              )}
+
+              {/* Split / Map / List Results Workspace */}
+              <div
+                className={
+                  nearbyViewMode === 'split'
+                    ? 'grid grid-cols-1 xl:grid-cols-12 gap-5 items-start'
+                    : 'space-y-5'
+                }
+              >
+                {nearbyViewMode !== 'list' && (
+                  <div
+                    className={
+                      nearbyViewMode === 'split'
+                        ? 'xl:col-span-5 xl:sticky xl:top-20'
+                        : 'w-full'
+                    }
+                  >
+                    <NearbyDiscoveryMap
+                      center={
+                        activeLocation
+                          ? { lat: activeLocation.lat, lng: activeLocation.lng }
+                          : nearbyData?.results.find(
+                                (r) =>
+                                  typeof r.latitude === 'number' &&
+                                  typeof r.longitude === 'number',
+                              )
+                            ? {
+                                lat: nearbyData.results.find(
+                                  (r) =>
+                                    typeof r.latitude === 'number' &&
+                                    typeof r.longitude === 'number',
+                                )!.latitude!,
+                                lng: nearbyData.results.find(
+                                  (r) =>
+                                    typeof r.latitude === 'number' &&
+                                    typeof r.longitude === 'number',
+                                )!.longitude!,
+                              }
+                            : null
+                      }
+                      userLocation={
+                        activeLocation
+                          ? {
+                              lat: activeLocation.lat,
+                              lng: activeLocation.lng,
+                              approximate: activeLocation.approximate,
+                            }
+                          : null
+                      }
+                      items={nearbyData?.results ?? []}
+                      selectedItem={selectedProvider}
+                      onSelectItem={setSelectedProvider}
+                      onOpenDetail={handleOpenProviderDetail}
+                      onSearchThisArea={handleSearchThisArea}
+                    />
+                  </div>
+                )}
+
+                {nearbyViewMode !== 'map' && (
+                  <div
+                    className={
+                      nearbyViewMode === 'split' ? 'xl:col-span-7 space-y-5' : 'space-y-5'
+                    }
+                  >
+                    {loadingNearby ? (
+                      <div className="earthy-card rounded-3xl p-8 text-center text-sm text-[#876A55] dark:text-[#C5A58C]">
+                        Finding nearby veterinarians and pet-care providers...
+                      </div>
+                    ) : !nearbyData || nearbyData.results.length === 0 ? (
+                      <div className="earthy-card rounded-3xl p-8 text-center space-y-2">
+                        <p className="font-display text-base font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                          No nearby providers matched these filters
+                        </p>
+                        <p className="text-xs text-[#876A55] dark:text-[#C5A58C] max-w-md mx-auto">
+                          {activeLocation
+                            ? 'Try expanding your distance radius, clearing the Open Now or Verified Only filters, or switching categories.'
+                            : 'Click "Find pet care near me" or enter a city/PIN code above to discover veterinarians and services around you.'}
+                        </p>
+                      </div>
+                    ) : (
+                      <div
+                        className={`grid gap-4 ${
+                          nearbyViewMode === 'list'
+                            ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+                            : 'grid-cols-1 md:grid-cols-2'
+                        }`}
+                      >
+                        {nearbyData.results.map((item) => {
+                          const isVetCard =
+                            item.entityKind === 'veterinarian' ||
+                            item.categoryKey === 'veterinary_clinic' ||
+                            item.categoryKey === 'pet_hospital';
+                          return isVetCard ? (
+                            <VeterinarianDiscoveryCard
+                              key={item.id}
+                              item={item}
+                              isSelected={selectedProvider?.id === item.id}
+                              approximateLocation={Boolean(activeLocation?.approximate)}
+                              onSelect={setSelectedProvider}
+                              onOpenDetail={handleOpenProviderDetail}
+                            />
+                          ) : (
+                            <PetServiceDiscoveryCard
+                              key={item.id}
+                              item={item}
+                              isSelected={selectedProvider?.id === item.id}
+                              approximateLocation={Boolean(activeLocation?.approximate)}
+                              onSelect={setSelectedProvider}
+                              onOpenDetail={handleOpenProviderDetail}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Unlocated PetOo DB Records: Shown separately without fake distances */}
+                    {nearbyData && nearbyData.unlocatedPetooResults.length > 0 && (
+                      <div className="earthy-card rounded-3xl p-5 space-y-4">
+                        <div className="flex items-start gap-2.5 text-xs">
+                          <Info className="w-4 h-4 text-[#A95025] dark:text-[#E9B78F] shrink-0 mt-0.5" />
+                          <div>
+                            <p className="font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                              Additional PetOo Providers Without Map Coordinates (
+                              {nearbyData.unlocatedPetooResults.length})
+                            </p>
+                            <p className="text-[#876A55] dark:text-[#C5A58C]">
+                              These registered PetOo providers match your filters, but their clinic
+                              or business coordinates have not been verified yet so distance cannot
+                              be measured.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {nearbyData.unlocatedPetooResults.map((item) =>
+                            item.entityKind === 'veterinarian' ? (
+                              <VeterinarianDiscoveryCard
+                                key={item.id}
+                                item={item}
+                                isSelected={selectedProvider?.id === item.id}
+                                onSelect={setSelectedProvider}
+                                onOpenDetail={handleOpenProviderDetail}
+                              />
+                            ) : (
+                              <PetServiceDiscoveryCard
+                                key={item.id}
+                                item={item}
+                                isSelected={selectedProvider?.id === item.id}
+                                onSelect={setSelectedProvider}
+                                onOpenDetail={handleOpenProviderDetail}
+                              />
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Category Visual Strip */}
+              {categories.length > 0 && (
+                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter('all')}
+                    className={`px-4 py-2.5 text-xs font-semibold rounded-2xl border shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                      categoryFilter === 'all'
+                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-white border-[#A95025] dark:border-[#D77A42]'
+                        : 'earthy-card text-[#60351F] dark:text-[#FFF1E3] hover:border-[#A95025] dark:hover:border-[#D77A42]'
+                    }`}
+                  >
+                    All Categories
+                  </button>
               {categories.map((cat) => {
                 const active = categoryFilter === cat.name;
                 return (
@@ -626,6 +1173,8 @@ export function OwnerMarketplaceSection({
               ))}
             </div>
           )}
+            </div>
+          )}
         </div>
       )}
 
@@ -916,6 +1465,29 @@ export function OwnerMarketplaceSection({
             </div>
           </form>
         </div>
+      )}
+
+      {/* Nearby Provider Detail & Booking Modal */}
+      {detailProvider && (
+        <DiscoveryDetailDrawer
+          item={detailProvider}
+          pets={pets}
+          isAuthenticatedOwner
+          onClose={() => setDetailProvider(null)}
+          onAddPetFirst={() => {
+            setDetailProvider(null);
+            onAddPetFirst();
+          }}
+          onBookedAppointment={() => {
+            setSuccess(
+              'Consultation request submitted! Track status under Care & Vet Visits.',
+            );
+          }}
+          onOpenVetChat={() => {
+            setDetailProvider(null);
+            navigate('/dashboard/owner/messages');
+          }}
+        />
       )}
     </div>
   );

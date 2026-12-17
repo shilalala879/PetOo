@@ -218,6 +218,10 @@ export async function saveBusinessOnboarding(payload: {
   address?: string | null;
   city?: string | null;
   location?: string | null;
+  postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
   website?: string | null;
   registrationNumber?: string | null;
   timezone?: string | null;

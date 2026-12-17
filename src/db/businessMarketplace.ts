@@ -20,6 +20,10 @@ import { ensureDefaultBusinessCategories } from './seed.ts';
 import { createSignedMediaUrl, deletePetMediaObject } from '../lib/storage.ts';
 import { validateTimezone } from './care.ts';
 import {
+  geocodeAddressServer,
+  isValidCoordinatePair,
+} from '../lib/googleMapsServer.ts';
+import {
   createPortalNotification,
   PortalAuthorizationError,
   PortalConflictError,
@@ -312,6 +316,12 @@ async function hydrateBusinessRecord(business: typeof businesses.$inferSelect) {
 
   return {
     ...business,
+    postalCode: business.postalCode ?? null,
+    latitude: business.latitude ?? null,
+    longitude: business.longitude ?? null,
+    googlePlaceId: business.googlePlaceId ?? null,
+    geocodedAt: business.geocodedAt ? business.geocodedAt.toISOString() : null,
+    geocodeSource: business.geocodeSource ?? null,
     logoUrl,
     coverPhotoUrl,
     galleryUrls: galleryUrls.filter((u): u is string => Boolean(u)),
@@ -394,6 +404,10 @@ export async function upsertBusinessOnboardingProfile(
     address?: string | null;
     city?: string | null;
     location?: string | null;
+    postalCode?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    googlePlaceId?: string | null;
     website?: string | null;
     registrationNumber?: string | null;
     timezone?: string | null;
@@ -461,6 +475,56 @@ export async function upsertBusinessOnboardingProfile(
     nextInfoRequestedReason = null;
   }
 
+  const nextLocation = input.location?.trim() || null;
+  const nextPostalCode =
+    input.postalCode !== undefined ? input.postalCode?.trim() || null : business.postalCode ?? null;
+
+  let nextLat =
+    input.latitude !== undefined
+      ? (isValidCoordinatePair(input.latitude, input.longitude) ? input.latitude : null)
+      : business.latitude ?? null;
+  let nextLng =
+    input.longitude !== undefined
+      ? (isValidCoordinatePair(input.latitude, input.longitude) ? input.longitude : null)
+      : business.longitude ?? null;
+  let nextPlaceId =
+    input.googlePlaceId !== undefined
+      ? input.googlePlaceId?.trim() || null
+      : business.googlePlaceId ?? null;
+  let nextGeocodedAt = business.geocodedAt ?? null;
+  let nextGeocodeSource = business.geocodeSource ?? null;
+
+  if (input.latitude !== undefined && isValidCoordinatePair(input.latitude, input.longitude)) {
+    nextGeocodedAt = new Date();
+    nextGeocodeSource = 'provider_manual';
+  } else {
+    const locationChanged =
+      trimmedAddress !== (business.address ?? null) ||
+      trimmedCity !== (business.city ?? null) ||
+      nextLocation !== (business.location ?? null) ||
+      nextPostalCode !== (business.postalCode ?? null);
+
+    if ((locationChanged || !isValidCoordinatePair(nextLat, nextLng)) && (trimmedAddress || nextLocation || trimmedCity || nextPostalCode)) {
+      const geoQuery = [trimmedAddress, nextLocation, trimmedCity, nextPostalCode]
+        .filter(Boolean)
+        .join(', ');
+      if (geoQuery.length >= 3) {
+        try {
+          const matches = await geocodeAddressServer(geoQuery);
+          if (matches[0]) {
+            nextLat = matches[0].latitude;
+            nextLng = matches[0].longitude;
+            nextPlaceId = nextPlaceId ?? matches[0].placeId ?? null;
+            nextGeocodedAt = new Date();
+            nextGeocodeSource = 'google_geocoding';
+          }
+        } catch {
+          // Non-fatal geocoding
+        }
+      }
+    }
+  }
+
   const updatedRows = await db
     .update(businesses)
     .set({
@@ -472,7 +536,13 @@ export async function upsertBusinessOnboardingProfile(
       phone: input.phone?.trim() || null,
       address: trimmedAddress,
       city: trimmedCity,
-      location: input.location?.trim() || null,
+      location: nextLocation,
+      postalCode: nextPostalCode,
+      latitude: nextLat,
+      longitude: nextLng,
+      googlePlaceId: nextPlaceId,
+      geocodedAt: nextGeocodedAt,
+      geocodeSource: nextGeocodeSource,
       website: input.website?.trim() || null,
       registrationNumber: trimmedReg,
       timezone,

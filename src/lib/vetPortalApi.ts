@@ -59,6 +59,10 @@ export async function saveVetOnboarding(payload: {
   clinicName: string;
   clinicAddress?: string | null;
   city?: string | null;
+  postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
   bio?: string | null;
   consultationFeeCents?: number | null;
   currency?: string;

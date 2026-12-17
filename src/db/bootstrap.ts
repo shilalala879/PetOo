@@ -69,6 +69,13 @@ CREATE TABLE IF NOT EXISTS public.clinics (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.clinics
+  ADD COLUMN IF NOT EXISTS postal_code text,
+  ADD COLUMN IF NOT EXISTS latitude double precision,
+  ADD COLUMN IF NOT EXISTS longitude double precision,
+  ADD COLUMN IF NOT EXISTS google_place_id text,
+  ADD COLUMN IF NOT EXISTS geocoded_at timestamptz,
+  ADD COLUMN IF NOT EXISTS geocode_source text;
 
 CREATE TABLE IF NOT EXISTS public.storage_objects (
   storage_path text PRIMARY KEY,
@@ -405,6 +412,13 @@ CREATE TABLE IF NOT EXISTS public.veterinarian_profiles (
 );
 ALTER TABLE public.veterinarian_profiles ADD COLUMN IF NOT EXISTS info_requested_reason text;
 ALTER TABLE public.veterinarian_profiles ADD COLUMN IF NOT EXISTS reverification_required boolean NOT NULL DEFAULT false;
+ALTER TABLE public.veterinarian_profiles
+  ADD COLUMN IF NOT EXISTS postal_code text,
+  ADD COLUMN IF NOT EXISTS latitude double precision,
+  ADD COLUMN IF NOT EXISTS longitude double precision,
+  ADD COLUMN IF NOT EXISTS google_place_id text,
+  ADD COLUMN IF NOT EXISTS geocoded_at timestamptz,
+  ADD COLUMN IF NOT EXISTS geocode_source text;
 DO $$
 DECLARE
   constraint_name text;
@@ -795,7 +809,13 @@ ALTER TABLE public.businesses
   ADD COLUMN IF NOT EXISTS reverification_required boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS is_suspended boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS suspended_reason text,
-  ADD COLUMN IF NOT EXISTS verified_by_admin_uid text;
+  ADD COLUMN IF NOT EXISTS verified_by_admin_uid text,
+  ADD COLUMN IF NOT EXISTS postal_code text,
+  ADD COLUMN IF NOT EXISTS latitude double precision,
+  ADD COLUMN IF NOT EXISTS longitude double precision,
+  ADD COLUMN IF NOT EXISTS google_place_id text,
+  ADD COLUMN IF NOT EXISTS geocoded_at timestamptz,
+  ADD COLUMN IF NOT EXISTS geocode_source text;
 
 UPDATE public.businesses b
 SET firebase_uid = u.firebase_uid
@@ -808,6 +828,8 @@ ALTER TABLE public.businesses
   CHECK (verification_status IN ('pending', 'verified', 'rejected', 'requires_info'));
 CREATE INDEX IF NOT EXISTS businesses_firebase_uid_idx ON public.businesses (firebase_uid);
 CREATE INDEX IF NOT EXISTS businesses_city_idx ON public.businesses (city);
+CREATE INDEX IF NOT EXISTS businesses_coords_idx ON public.businesses (latitude, longitude);
+CREATE INDEX IF NOT EXISTS vet_profiles_coords_idx ON public.veterinarian_profiles (latitude, longitude);
 
 ALTER TABLE public.services
   ADD COLUMN IF NOT EXISTS category_id uuid REFERENCES public.business_categories(id) ON DELETE SET NULL,

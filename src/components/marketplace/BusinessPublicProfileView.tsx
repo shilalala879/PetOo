@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  AdvancedMarker,
+  APIProvider,
+  Map as GoogleMap,
+  Pin,
+} from '@vis.gl/react-google-maps';
+import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
@@ -8,6 +14,7 @@ import {
   Globe,
   MapPin,
   MessageSquare,
+  Navigation,
   Phone,
   ShieldCheck,
   Star,
@@ -44,10 +51,16 @@ const DAY_ORDER = [
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 text-sm bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] text-[#60351F] dark:text-[#FFF1E3] placeholder-[#876A55] dark:placeholder-[#C5A58C] rounded-xl focus:outline-none focus:border-[#A95025] dark:focus:border-[#D77A42] transition-colors';
 
+const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
+const MAPS_MAP_ID =
+  (import.meta.env.VITE_GOOGLE_MAPS_MAP_ID as string | undefined)?.trim() || 'DEMO_MAP_ID';
+const ATTRIBUTION_IDS = ['gmp_mcp_codeassist_v1_aistudio'];
+
 interface BusinessPublicProfileViewProps {
   businessId: string;
   pets?: PetRecord[];
   isAuthenticatedOwner?: boolean;
+  distanceKm?: number | null;
   onBack: () => void;
   onAddPetFirst?: () => void;
   onRequireSignIn?: () => void;
@@ -59,6 +72,7 @@ export function BusinessPublicProfileView({
   businessId,
   pets = [],
   isAuthenticatedOwner = false,
+  distanceKm = null,
   onBack,
   onAddPetFirst,
   onRequireSignIn,
@@ -349,9 +363,14 @@ export function BusinessPublicProfileView({
                   {(business.city || business.location || business.address) && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" />
-                      {[business.address, business.location, business.city]
+                      {[business.address, business.location, business.city, business.postalCode]
                         .filter(Boolean)
                         .join(', ')}
+                    </span>
+                  )}
+                  {typeof distanceKm === 'number' && Number.isFinite(distanceKm) && (
+                    <span className="font-mono font-semibold text-[#A95025] dark:text-[#E9B78F] tabular-nums">
+                      {distanceKm.toFixed(1)} km away
                     </span>
                   )}
                   {business.phone && (
@@ -375,14 +394,54 @@ export function BusinessPublicProfileView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleMessageBusiness}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shrink-0 cursor-pointer transition-colors"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>{isAuthenticatedOwner ? 'Message Business' : 'Sign In to Book or Message'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {(() => {
+                const hasValidCoords =
+                  typeof business.latitude === 'number' &&
+                  typeof business.longitude === 'number' &&
+                  Number.isFinite(business.latitude) &&
+                  Number.isFinite(business.longitude) &&
+                  !(Math.abs(business.latitude) < 0.00001 && Math.abs(business.longitude) < 0.00001);
+                const fallbackAddress = [
+                  business.name,
+                  business.address,
+                  business.location,
+                  business.city,
+                  business.postalCode,
+                ]
+                  .filter(Boolean)
+                  .join(', ')
+                  .trim();
+                const dest = hasValidCoords
+                  ? `${business.latitude},${business.longitude}`
+                  : fallbackAddress;
+                if (!dest) return null;
+                const qs = new URLSearchParams({ api: '1', destination: dest });
+                if (business.googlePlaceId) {
+                  qs.set('destination_place_id', business.googlePlaceId);
+                }
+                return (
+                  <a
+                    href={`https://www.google.com/maps/dir/?${qs.toString()}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] bg-[#F5E6D5]/80 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] rounded-xl transition-colors"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-[#A95025] dark:text-[#E9B78F]" />
+                    <span>Directions</span>
+                  </a>
+                );
+              })()}
+
+              <button
+                type="button"
+                onClick={handleMessageBusiness}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl shrink-0 cursor-pointer transition-colors"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>{isAuthenticatedOwner ? 'Message Business' : 'Sign In to Book or Message'}</span>
+              </button>
+            </div>
           </div>
 
           {business.description && (
@@ -447,6 +506,40 @@ export function BusinessPublicProfileView({
               ))}
             </div>
           )}
+
+          {MAPS_API_KEY &&
+            typeof business.latitude === 'number' &&
+            typeof business.longitude === 'number' &&
+            Number.isFinite(business.latitude) &&
+            Number.isFinite(business.longitude) &&
+            !(Math.abs(business.latitude) < 0.00001 && Math.abs(business.longitude) < 0.00001) && (
+              <div className="pt-4 border-t border-[#E8D3BF] dark:border-[#57402F] space-y-2">
+                <p className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3]">
+                  Business Map Location
+                </p>
+                <div className="h-56 w-full rounded-2xl overflow-hidden border border-[#E8D3BF] dark:border-[#57402F]">
+                  <APIProvider apiKey={MAPS_API_KEY} libraries={['marker']}>
+                    <GoogleMap
+                      mapId={MAPS_MAP_ID}
+                      defaultCenter={{ lat: business.latitude, lng: business.longitude }}
+                      defaultZoom={15}
+                      disableDefaultUI
+                      gestureHandling="cooperative"
+                      clickableIcons={false}
+                      internalUsageAttributionIds={ATTRIBUTION_IDS}
+                      className="w-full h-full"
+                    >
+                      <AdvancedMarker
+                        position={{ lat: business.latitude, lng: business.longitude }}
+                        title={business.name}
+                      >
+                        <Pin background="#788653" borderColor="#495438" glyphColor="#FFF9F2" />
+                      </AdvancedMarker>
+                    </GoogleMap>
+                  </APIProvider>
+                </div>
+              </div>
+            )}
         </div>
       </div>
 

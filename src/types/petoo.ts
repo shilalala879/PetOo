@@ -477,6 +477,12 @@ export interface VetPortalProfile {
   clinicName: string | null;
   clinicAddress: string | null;
   city: string | null;
+  postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
+  geocodedAt?: string | null;
+  geocodeSource?: string | null;
   profilePhotoUrl: string | null;
   bio: string | null;
   consultationFeeCents: number | null;
@@ -915,6 +921,12 @@ export interface BusinessPortalProfile {
   address: string | null;
   city: string | null;
   location: string | null;
+  postalCode?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
+  geocodedAt?: string | null;
+  geocodeSource?: string | null;
   phone: string | null;
   email: string | null;
   website: string | null;
@@ -1507,4 +1519,150 @@ export interface PublicPlatformConfig {
   defaultCurrency: string;
 }
 
+// ============================================================================
+// SMART NEARBY VETERINARIAN & PET SERVICE DISCOVERY TYPES
+// ============================================================================
+
+export type DiscoveryVerificationTier =
+  | 'petoo_verified'
+  | 'petoo_registered'
+  | 'external_maps';
+
+export type DiscoveryEntityKind = 'veterinarian' | 'business' | 'external_place';
+
+export type DiscoveryCategoryKey =
+  | 'all'
+  | 'veterinary_clinic'
+  | 'pet_hospital'
+  | 'grooming'
+  | 'boarding'
+  | 'daycare'
+  | 'training'
+  | 'sitting'
+  | 'transport'
+  | 'walking'
+  | 'pet_shop'
+  | 'other';
+
+export interface DiscoveryPhotoAttribution {
+  displayName: string;
+  uri: string | null;
+}
+
+export interface DiscoveryProviderServiceSummary {
+  id: string;
+  name: string;
+  category: string;
+  priceCents: number;
+  currency: string;
+  durationMinutes: number;
+}
+
+export interface DiscoveryProviderItem {
+  id: string;
+  entityKind: DiscoveryEntityKind;
+  source: 'petoo_db' | 'google_places';
+  verificationTier: DiscoveryVerificationTier;
+  petooVerificationStatus: VerificationStatus | 'external_unverified';
+  isPetooVerified: boolean;
+  isPetooRegistered: boolean;
+  isBookableOnPetoo: boolean;
+  internalRecordId: string | null;
+  googlePlaceId: string | null;
+  name: string;
+  clinicName?: string | null;
+  specialization?: string | null;
+  qualification?: string | null;
+  yearsExperience?: number | null;
+  categoryKey: Exclude<DiscoveryCategoryKey, 'all'>;
+  categoryLabel: string;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  distanceKm: number | null;
+  hasValidCoordinates: boolean;
+  averageRating: number | null;
+  reviewCount: number | null;
+  openNow: boolean | null;
+  openingHoursSummary: string | null;
+  weekdayDescriptions: string[] | null;
+  operatingHours?: Record<string, BusinessOperatingHoursEntry> | null;
+  phone: string | null;
+  website: string | null;
+  googleMapsUri: string | null;
+  directionsUrl: string | null;
+  photoUrl: string | null;
+  photoAttributions: DiscoveryPhotoAttribution[];
+  supportedSpecies: string[];
+  consultationFeeCents?: number | null;
+  minPriceCents?: number | null;
+  currency?: string;
+  servicesPreview?: DiscoveryProviderServiceSummary[];
+  description: string | null;
+  dataSourceLabel: string;
+  lastUpdatedAt: string | null;
+}
+
+export interface DiscoveryLocationResult {
+  formattedAddress: string;
+  city: string | null;
+  postalCode: string | null;
+  latitude: number;
+  longitude: number;
+  placeId: string | null;
+  granularity: string | null;
+}
+
+export interface DiscoveryNearbyResponse {
+  center: {
+    lat: number;
+    lng: number;
+    label: string | null;
+    approximate: boolean;
+  } | null;
+  radiusKm: number;
+  results: DiscoveryProviderItem[];
+  unlocatedPetooResults: DiscoveryProviderItem[];
+  mapsEnabled: boolean;
+  externalIncluded: boolean;
+  externalWarning: string | null;
+  quotaExceeded?: boolean;
+  generatedAt: string;
+}
+
+export interface DiscoveryExternalPlaceDetail {
+  placeId: string;
+  name: string;
+  primaryTypeDisplayName: string | null;
+  categoryKey: Exclude<DiscoveryCategoryKey, 'all'>;
+  categoryLabel: string;
+  formattedAddress: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  rating: number | null;
+  userRatingCount: number | null;
+  openNow: boolean | null;
+  weekdayDescriptions: string[];
+  nationalPhoneNumber: string | null;
+  internationalPhoneNumber: string | null;
+  websiteUri: string | null;
+  googleMapsUri: string | null;
+  directionsUrl: string | null;
+  businessStatus: string | null;
+  editorialSummary: string | null;
+  photos: Array<{
+    url: string;
+    attributions: DiscoveryPhotoAttribution[];
+  }>;
+  reviews: Array<{
+    authorName: string;
+    rating: number | null;
+    text: string | null;
+    relativePublishTimeDescription: string | null;
+    publishTime: string | null;
+  }>;
+  fetchedAt: string;
+}
 

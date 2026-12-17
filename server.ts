@@ -248,6 +248,17 @@ import {
   updateBusinessStaffMember,
   upsertBusinessOnboardingProfile,
 } from './src/db/businessMarketplace.ts';
+import { searchNearbyProviders } from './src/db/discovery.ts';
+import {
+  fetchGooglePlacePhotoBinary,
+  geocodeAddressServer,
+  getGooglePlaceDetailServer,
+  GoogleMapsQuotaError,
+  GoogleMapsValidationError,
+  isMapsIntegrationConfigured,
+  isValidCoordinatePair,
+  reverseGeocodeServer,
+} from './src/lib/googleMapsServer.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2843,6 +2854,10 @@ const vetOnboardingSchema = z.object({
   clinicName: z.string().trim().min(2, 'Clinic or hospital name is required.').max(160),
   clinicAddress: z.string().trim().max(300).nullable().optional(),
   city: z.string().trim().max(100).nullable().optional(),
+  postalCode: z.string().trim().max(30).nullable().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  googlePlaceId: z.string().trim().max(200).nullable().optional(),
   bio: z.string().trim().max(2500).nullable().optional(),
   consultationFeeCents: z.number().int().min(0).max(1000000).nullable().optional(),
   currency: z.string().trim().min(3).max(6).optional(),
@@ -4052,6 +4067,186 @@ app.get('/api/marketplace/services', async (req, res) => {
   }
 });
 
+// ============================================================================
+// SMART NEARBY VETERINARIAN & PET SERVICE DISCOVERY ROUTES
+// ============================================================================
+
+const discoveryNearbyQuerySchema = z.object({
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  locationLabel: z.string().trim().max(180).optional(),
+  approximate: z.enum(['true', 'false']).optional(),
+  radiusKm: z.coerce.number().min(1).max(100).optional(),
+  q: z.string().trim().max(160).optional(),
+  category: z
+    .enum([
+      'all',
+      'veterinary_clinic',
+      'pet_hospital',
+      'grooming',
+      'boarding',
+      'daycare',
+      'training',
+      'sitting',
+      'transport',
+      'walking',
+      'pet_shop',
+      'other',
+    ])
+    .optional(),
+  species: z.string().trim().max(80).optional(),
+  city: z.string().trim().max(100).optional(),
+  sort: z.enum(['nearest', 'rating', 'relevant']).optional(),
+  verifiedOnly: z.enum(['true', 'false']).optional(),
+  openNow: z.enum(['true', 'false']).optional(),
+  includeExternal: z.enum(['true', 'false']).optional(),
+});
+
+function handleDiscoveryError(res: express.Response, error: unknown): void {
+  if (error instanceof GoogleMapsQuotaError) {
+    res.status(429).json({
+      error: error.message,
+      code: error.code,
+    });
+    return;
+  }
+  if (error instanceof GoogleMapsValidationError) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+  handlePortalError(res, error);
+}
+
+app.get('/api/discovery/config', (_req, res) => {
+  res.json({
+    mapsEnabled: isMapsIntegrationConfigured(),
+  });
+});
+
+app.get('/api/discovery/geocode', async (req, res) => {
+  const q = typeof req.query['q'] === 'string' ? req.query['q'].trim() : '';
+  if (q.length < 2 || q.length > 200) {
+    res.status(400).json({ error: 'Please enter at least 2 characters for a city, locality, or PIN code.' });
+    return;
+  }
+  try {
+    const locations = await geocodeAddressServer(q);
+    res.json({ locations });
+  } catch (error) {
+    handleDiscoveryError(res, error);
+  }
+});
+
+app.get('/api/discovery/reverse-geocode', async (req, res) => {
+  const lat = Number(req.query['lat']);
+  const lng = Number(req.query['lng']);
+  if (!isValidCoordinatePair(lat, lng)) {
+    res.status(400).json({ error: 'Valid latitude and longitude coordinates are required.' });
+    return;
+  }
+  try {
+    const location = await reverseGeocodeServer(lat, lng);
+    res.json({ location });
+  } catch (error) {
+    handleDiscoveryError(res, error);
+  }
+});
+
+app.get('/api/discovery/nearby', async (req, res) => {
+  const parsed = discoveryNearbyQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid discovery parameters.' });
+    return;
+  }
+  const hasLat = parsed.data.lat !== undefined;
+  const hasLng = parsed.data.lng !== undefined;
+  if (hasLat !== hasLng) {
+    res.status(400).json({ error: 'Both lat and lng must be provided together.' });
+    return;
+  }
+  if (hasLat && !isValidCoordinatePair(parsed.data.lat, parsed.data.lng)) {
+    res.status(400).json({ error: 'Provided coordinates are invalid.' });
+    return;
+  }
+
+  try {
+    const data = await searchNearbyProviders({
+      lat: parsed.data.lat ?? null,
+      lng: parsed.data.lng ?? null,
+      locationLabel: parsed.data.locationLabel ?? null,
+      approximate: parsed.data.approximate === 'true',
+      radiusKm: parsed.data.radiusKm ?? 10,
+      q: parsed.data.q,
+      category: parsed.data.category ?? 'all',
+      species: parsed.data.species,
+      city: parsed.data.city,
+      sort: parsed.data.sort,
+      verifiedOnly: parsed.data.verifiedOnly === 'true',
+      openNow: parsed.data.openNow === 'true',
+      includeExternal: parsed.data.includeExternal !== 'false',
+    });
+    res.json(data);
+  } catch (error) {
+    handleDiscoveryError(res, error);
+  }
+});
+
+app.get('/api/discovery/veterinarians/:profileId', async (req, res) => {
+  const idCheck = uuidParamSchema.safeParse(req.params['profileId']);
+  if (!idCheck.success) {
+    res.status(400).json({ error: 'Invalid veterinarian identifier.' });
+    return;
+  }
+  try {
+    const detail = await getPublicVerifiedVeterinarianDetail(idCheck.data);
+    if (!detail) {
+      res.status(404).json({ error: 'Verified veterinarian profile not found.' });
+      return;
+    }
+    res.json(detail);
+  } catch (error) {
+    handlePortalError(res, error);
+  }
+});
+
+app.get('/api/discovery/places/:placeId', async (req, res) => {
+  try {
+    const detail = await getGooglePlaceDetailServer(String(req.params['placeId'] || ''));
+    if (!detail) {
+      res.status(404).json({ error: 'Place listing not found.' });
+      return;
+    }
+    res.json({ place: detail });
+  } catch (error) {
+    handleDiscoveryError(res, error);
+  }
+});
+
+app.get('/api/discovery/place-photo', async (req, res) => {
+  const name = typeof req.query['name'] === 'string' ? req.query['name'] : '';
+  const maxWidthPx = Number(req.query['maxWidthPx'] ?? 800);
+  try {
+    const { buffer, contentType } = await fetchGooglePlacePhotoBinary(
+      name,
+      Number.isFinite(maxWidthPx) ? maxWidthPx : 800,
+    );
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'private, max-age=1800');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(buffer);
+  } catch (error) {
+    if (error instanceof GoogleMapsValidationError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    if (error instanceof GoogleMapsQuotaError) {
+      res.status(429).json({ error: error.message, code: error.code });
+      return;
+    }
+    res.status(404).json({ error: 'Place photo unavailable.' });
+  }
+});
+
 // Owner Marketplace Bookings, Attachments, Reviews & Reports
 app.get('/api/owner/marketplace-bookings', requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -4240,6 +4435,10 @@ const businessOnboardingSchema = z.object({
   address: z.string().trim().max(300).nullable().optional(),
   city: z.string().trim().max(100).nullable().optional(),
   location: z.string().trim().max(200).nullable().optional(),
+  postalCode: z.string().trim().max(30).nullable().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  googlePlaceId: z.string().trim().max(200).nullable().optional(),
   website: z.string().trim().max(240).nullable().optional(),
   registrationNumber: z.string().trim().max(120).nullable().optional(),
   timezone: z.string().trim().max(80).nullable().optional(),
