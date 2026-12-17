@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
@@ -47,6 +55,7 @@ import {
 } from '../../lib/firestore-service';
 import { fetchOwnerMarketplaceBookings } from '../../lib/marketplaceApi';
 import { formatMoneyFromCents } from '../../lib/marketplaceCategories';
+import { PET_WIZARD_CATEGORIES } from '../../lib/petoo-catalog';
 import {
   fetchOwnerAppointments,
   fetchPortalNotifications,
@@ -160,6 +169,32 @@ function EditPetRoute({
       onSpeciesAdded={onSpeciesAdded}
       onSuccess={onSaved}
       onCancel={() => onCancel(pet.id)}
+    />
+  );
+}
+
+function NewPetRoute({
+  speciesCatalog,
+  onSpeciesAdded,
+  onSaved,
+  onCancel,
+}: {
+  speciesCatalog: PetSpeciesCatalogItem[];
+  onSpeciesAdded: (created: PetSpeciesCatalogItem) => void;
+  onSaved: (petId: string) => void;
+  onCancel: () => void;
+}) {
+  const [searchParams] = useSearchParams();
+  const initialCategory = searchParams.get('category') ?? undefined;
+
+  return (
+    <PetFormView
+      mode="create"
+      initialCategory={initialCategory}
+      speciesCatalog={speciesCatalog}
+      onSpeciesAdded={onSpeciesAdded}
+      onSuccess={onSaved}
+      onCancel={onCancel}
     />
   );
 }
@@ -622,24 +657,45 @@ export function PetOwnerDashboard() {
                   </div>
 
                   {totalPets === 0 && !loadingPets ? (
-                    <div className="bg-[#F5E6D5]/70 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div>
-                        <p className="text-sm font-semibold text-[#60351F] dark:text-[#FFF1E3]">
-                          You haven’t added any pets yet
-                        </p>
-                        <p className="mt-1 text-xs text-[#876A55] dark:text-[#C5A58C]">
-                          Start by creating your first pet profile with species-tailored care notes
-                          and photos.
-                        </p>
+                    <div className="space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-[#60351F] dark:text-[#FFF1E3]">
+                            Who is your companion?
+                          </p>
+                          <p className="text-xs text-[#876A55] dark:text-[#C5A58C]">
+                            Pick a companion category below to start your pet’s tailored profile.
+                          </p>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/dashboard/owner/pets/new')}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl self-start sm:self-auto cursor-pointer whitespace-nowrap"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add Your First Pet
-                      </button>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {PET_WIZARD_CATEGORIES.map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() =>
+                              navigate(`/dashboard/owner/pets/new?category=${encodeURIComponent(cat.id)}`)
+                            }
+                            className="group text-left rounded-2xl overflow-hidden bg-[#F5E6D5]/65 dark:bg-[#21150F] border border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42] transition-all duration-150 cursor-pointer"
+                          >
+                            <div className="aspect-[4/3] w-full overflow-hidden bg-[#F0DCC8] dark:bg-[#402B1E]">
+                              <img
+                                src={getSpeciesPhotoUrl(cat.id)}
+                                alt={cat.label}
+                                referrerPolicy="no-referrer"
+                                loading="lazy"
+                                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
+                              />
+                            </div>
+                            <div className="p-2.5 flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold text-[#60351F] dark:text-[#FFF1E3] truncate">
+                                {cat.label}
+                              </span>
+                              <ArrowRight className="w-3 h-3 text-[#A95025] dark:text-[#D77A42] shrink-0" />
+                            </div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     <div className="space-y-4">
@@ -1024,6 +1080,9 @@ export function PetOwnerDashboard() {
                 setSelectedStatus('All');
               }}
               onAddPet={() => navigate('/dashboard/owner/pets/new')}
+              onAddPetWithCategory={(categoryId) =>
+                navigate(`/dashboard/owner/pets/new?category=${encodeURIComponent(categoryId)}`)
+              }
               onViewPet={(id) => navigate(`/dashboard/owner/pets/${id}`)}
               onEditPet={(pet) => navigate(`/dashboard/owner/pets/${pet.id}/edit`)}
             />
@@ -1033,11 +1092,10 @@ export function PetOwnerDashboard() {
         <Route
           path="pets/new"
           element={
-            <PetFormView
-              mode="create"
+            <NewPetRoute
               speciesCatalog={speciesCatalog}
               onSpeciesAdded={handleSpeciesAdded}
-              onSuccess={(newPetId) => {
+              onSaved={(newPetId) => {
                 triggerRefresh();
                 navigate(`/dashboard/owner/pets/${newPetId}`);
               }}

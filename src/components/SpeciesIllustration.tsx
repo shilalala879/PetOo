@@ -11,11 +11,11 @@ import {
 import dogPhoto from '../assets/images/species_dog_golden_1797430208581.jpg';
 import catPhoto from '../assets/images/species_cat_tabby_1797430208448.jpg';
 import birdPhoto from '../assets/images/species_bird_cockatiel_1797430208691.jpg';
-import aquaticPhoto from '../assets/images/species_exotic_aquatic_1796891677022.jpg';
+import aquaticPhoto from '../assets/images/species_fish_aquatic_1797529136722.jpg';
 import rabbitPhoto from '../assets/images/species_rabbit_lop_1797430208786.jpg';
-import smallMammalPhoto from '../assets/images/cat_pet_sitting_1797254462573.jpg';
+import smallMammalPhoto from '../assets/images/species_small_mammal_1797529136670.jpg';
 import reptilePhoto from '../assets/images/species_reptile_aquatic_1797430209263.jpg';
-import otherCompanionPhoto from '../assets/images/cat_other_pet_care_1797331228063.jpg';
+import otherCompanionPhoto from '../assets/images/species_other_companion_1797529136302.jpg';
 
 export function getCategoryIcon(category: string) {
   const key = category.toLowerCase();
@@ -35,8 +35,17 @@ export function getSpeciesPhotoUrl(categoryOrSlug: string): string {
   if (key.includes('bird') || key.includes('avian')) return birdPhoto;
   if (key.includes('fish') || key.includes('aquatic')) return aquaticPhoto;
   if (key.includes('rabbit') || key.includes('lagomorph')) return rabbitPhoto;
-  if (key.includes('hamster') || key.includes('mammal')) return smallMammalPhoto;
-  if (key.includes('reptile') || key.includes('turtle') || key.includes('herp')) return reptilePhoto;
+  if (
+    key.includes('hamster') ||
+    key.includes('mammal') ||
+    key === 'small_mammals' ||
+    key === 'small-mammals'
+  ) {
+    return smallMammalPhoto;
+  }
+  if (key.includes('reptile') || key.includes('turtle') || key.includes('herp')) {
+    return reptilePhoto;
+  }
   return otherCompanionPhoto;
 }
 

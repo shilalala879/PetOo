@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  PawPrint,
   Pencil,
   Plus,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
+import { type PetWizardCategoryId } from '../../lib/petoo-catalog';
 import { getCategoryIcon, PetAvatar } from '../SpeciesIllustration';
+import { PetCategoryGrid } from './PetCategoryGrid';
 import {
   ANIMAL_CATEGORIES,
   PET_STATUS_OPTIONS,
@@ -27,6 +29,7 @@ interface MyPetsSectionProps {
   onStatusChange: (status: string) => void;
   onResetFilters: () => void;
   onAddPet: () => void;
+  onAddPetWithCategory?: (categoryId: string) => void;
   onViewPet: (petId: string) => void;
   onEditPet: (pet: PetRecord) => void;
 }
@@ -56,9 +59,13 @@ export function MyPetsSection({
   onStatusChange,
   onResetFilters,
   onAddPet,
+  onAddPetWithCategory,
   onViewPet,
   onEditPet,
 }: MyPetsSectionProps) {
+  const [selectedEmptyCategoryId, setSelectedEmptyCategoryId] =
+    useState<PetWizardCategoryId | null>(null);
+
   const totalPets = petsData?.summary.totalPets ?? 0;
   const categoryCounts = petsData?.summary.categoryCounts ?? {};
   const recentPets = petsData?.summary.recentPets ?? [];
@@ -68,6 +75,30 @@ export function MyPetsSection({
   const hasFilters = Boolean(
     searchQuery.trim() || selectedCategory !== 'All' || selectedStatus !== 'All',
   );
+  const isEmptyState = !loading && !error && totalPets === 0 && !hasFilters;
+
+  if (isEmptyState) {
+    return (
+      <div className="space-y-6">
+        <PetCategoryGrid
+          selectedCategoryId={selectedEmptyCategoryId}
+          onSelectCategory={(cat) => setSelectedEmptyCategoryId(cat.id)}
+          onContinue={(cat) => {
+            if (onAddPetWithCategory) {
+              onAddPetWithCategory(cat.id);
+            } else {
+              onAddPet();
+            }
+          }}
+          continueLabel={
+            selectedEmptyCategoryId
+              ? 'Continue to Species & Breed'
+              : 'Continue'
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -87,7 +118,7 @@ export function MyPetsSection({
         <button
           type="button"
           onClick={onAddPet}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap shadow-xs"
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:text-[#21150F] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap shadow-xs"
         >
           <Plus className="w-4 h-4" />
           Add New Pet
@@ -145,7 +176,7 @@ export function MyPetsSection({
                     onClick={() => onCategoryChange(isSelected ? 'All' : cat)}
                     className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] border-[#A95025] dark:border-[#D77A42]'
+                        ? 'bg-[#A95025] dark:bg-[#D77A42] text-[#FFF9F2] dark:text-[#21150F] border-[#A95025] dark:border-[#D77A42]'
                         : 'bg-[#F5E6D5]/70 dark:bg-[#21150F] text-[#60351F] dark:text-[#FFF1E3] border-[#E8D3BF] dark:border-[#57402F] hover:border-[#A95025] dark:hover:border-[#D77A42]'
                     }`}
                   >
@@ -253,7 +284,7 @@ export function MyPetsSection({
         </div>
       )}
 
-      {/* Pet Cards Grid or Empty States */}
+      {/* Pet Cards Grid or Filtered Empty State */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3].map((idx) => (
@@ -266,27 +297,6 @@ export function MyPetsSection({
               </span>
             </div>
           ))}
-        </div>
-      ) : totalPets === 0 ? (
-        <div className="earthy-card rounded-3xl p-10 text-center max-w-xl mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-[#F0DCC8] dark:bg-[#402B1E] border border-[#E8D3BF] dark:border-[#57402F] text-[#A95025] dark:text-[#E9B78F] flex items-center justify-center mx-auto">
-            <PawPrint className="w-6 h-6" />
-          </div>
-          <h3 className="mt-4 font-display text-lg font-bold text-[#60351F] dark:text-[#FFF1E3]">
-            No pets added yet
-          </h3>
-          <p className="mt-1.5 text-sm text-[#876A55] dark:text-[#C5A58C]">
-            Create your first companion profile for a dog, cat, bird, fish, rabbit, small mammal,
-            or reptile. Every profile keeps care preferences, allergies, and photos organized.
-          </p>
-          <button
-            type="button"
-            onClick={onAddPet}
-            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FFF9F2] bg-[#A95025] hover:bg-[#8E411C] dark:bg-[#D77A42] dark:hover:bg-[#E28B56] rounded-xl transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Add Your First Pet
-          </button>
         </div>
       ) : petsList.length === 0 ? (
         <div className="earthy-card rounded-2xl p-8 text-center">

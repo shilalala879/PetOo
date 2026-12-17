@@ -106,6 +106,191 @@ export const DEFAULT_PLATFORM_SPECIES: SpeciesItem[] = [
   },
 ];
 
+export type PetWizardCategoryId =
+  | 'dogs'
+  | 'cats'
+  | 'birds'
+  | 'fish'
+  | 'rabbits'
+  | 'small_mammals'
+  | 'reptiles'
+  | 'other';
+
+export interface PetWizardCategoryMeta {
+  id: PetWizardCategoryId;
+  label: string;
+  shortDescription: string;
+  dbCategories: string[];
+  defaultDbCategory: string;
+  speciesSectionTitle: string;
+  varietyLabel: string;
+  varietyPlaceholder: string;
+  colorPlaceholder: string;
+  foodPlaceholder: string;
+  habitatPlaceholder: string;
+  allowDirectAnimalType: boolean;
+  popularExamples: string[];
+}
+
+export const PET_WIZARD_CATEGORIES: PetWizardCategoryMeta[] = [
+  {
+    id: 'dogs',
+    label: 'Dogs',
+    shortDescription: 'Loyal canine companions, energetic pups & gentle seniors.',
+    dbCategories: ['Dogs'],
+    defaultDbCategory: 'Dogs',
+    speciesSectionTitle: 'Select your dog’s breed',
+    varietyLabel: 'Breed',
+    varietyPlaceholder: 'Enter custom dog breed or mix',
+    colorPlaceholder: 'Golden, Black & Tan, Brindle, Merle...',
+    foodPlaceholder: 'e.g. Grain-free salmon kibble, wet food topper',
+    habitatPlaceholder: 'e.g. Daily walk pace, crate preference, leash sensitivity...',
+    allowDirectAnimalType: false,
+    popularExamples: [
+      'Golden Retriever',
+      'Labrador Retriever',
+      'German Shepherd',
+      'Pomeranian',
+      'Beagle',
+      'Mixed Breed',
+    ],
+  },
+  {
+    id: 'cats',
+    label: 'Cats',
+    shortDescription: 'Curious indoor climbers, serene purrers & playful felines.',
+    dbCategories: ['Cats'],
+    defaultDbCategory: 'Cats',
+    speciesSectionTitle: 'Select your cat’s breed',
+    varietyLabel: 'Breed',
+    varietyPlaceholder: 'Enter custom cat breed or coat mix',
+    colorPlaceholder: 'Orange Tabby, Calico, Tuxedo, Seal Point...',
+    foodPlaceholder: 'e.g. Indoor hairball formula, poultry pate, water fountain',
+    habitatPlaceholder: 'e.g. Indoor-only, preferred litter type, scratching spots...',
+    allowDirectAnimalType: false,
+    popularExamples: [
+      'Persian',
+      'Siamese',
+      'Bengal',
+      'British Shorthair',
+      'Domestic Shorthair',
+    ],
+  },
+  {
+    id: 'birds',
+    label: 'Birds',
+    shortDescription: 'Singing budgies, expressive cockatiels, lovebirds & parrots.',
+    dbCategories: ['Birds'],
+    defaultDbCategory: 'Birds',
+    speciesSectionTitle: 'Choose your bird’s species & variety',
+    varietyLabel: 'Variety / Color Mutation (optional)',
+    varietyPlaceholder: 'Enter bird variety or mutation',
+    colorPlaceholder: 'Lutino Yellow, Sky Blue, Pearl Grey...',
+    foodPlaceholder: 'e.g. Avian pellets, millet spray, chopped leafy greens',
+    habitatPlaceholder: 'e.g. Out-of-cage flight hours, sleep cover time, perch sizes...',
+    allowDirectAnimalType: false,
+    popularExamples: ['Budgerigar', 'Cockatiel', 'Lovebird', 'Parrot'],
+  },
+  {
+    id: 'fish',
+    label: 'Fish & Aquatic Pets',
+    shortDescription: 'Freshwater tropicals, bettas, goldfish, reefs & axolotls.',
+    dbCategories: ['Fish & Aquatic'],
+    defaultDbCategory: 'Fish & Aquatic',
+    speciesSectionTitle: 'Choose your aquatic species & variety',
+    varietyLabel: 'Fin / Color Variety (optional)',
+    varietyPlaceholder: 'Enter specific variety or tank setup',
+    colorPlaceholder: 'Copper Red, Koi Orange, Neon Iridescent...',
+    foodPlaceholder: 'e.g. Betta bio-gold pellets, daphnia, sinking algae wafers',
+    habitatPlaceholder: 'e.g. Tank size (gal/L), target pH 7.0, water temperature 78°F...',
+    allowDirectAnimalType: false,
+    popularExamples: ['Goldfish', 'Betta', 'Guppy', 'Tetra'],
+  },
+  {
+    id: 'rabbits',
+    label: 'Rabbits',
+    shortDescription: 'Floppy-eared lops, tiny dwarfs & indoor free-roam bunnies.',
+    dbCategories: ['Rabbits'],
+    defaultDbCategory: 'Rabbits',
+    speciesSectionTitle: 'Select your rabbit’s breed',
+    varietyLabel: 'Rabbit Breed',
+    varietyPlaceholder: 'Enter rabbit breed or mix',
+    colorPlaceholder: 'Broken Tortoise, Chestnut, Frost Point...',
+    foodPlaceholder: 'e.g. Unlimited Timothy hay, romaine lettuce, oxbow pellets',
+    habitatPlaceholder: 'e.g. Free-roam hours, litter box substrate, chew wood preferences...',
+    allowDirectAnimalType: false,
+    popularExamples: ['Holland Lop', 'Netherland Dwarf', 'Lionhead'],
+  },
+  {
+    id: 'small_mammals',
+    label: 'Small Mammals',
+    shortDescription: 'Gentle hamsters, guinea pigs, gerbils, chinchillas & ferrets.',
+    dbCategories: ['Hamsters', 'Other Small Mammals'],
+    defaultDbCategory: 'Other Small Mammals',
+    speciesSectionTitle: 'Choose your small mammal species & variety',
+    varietyLabel: 'Breed / Coat Type (optional)',
+    varietyPlaceholder: 'Enter coat type or variety',
+    colorPlaceholder: 'Golden Honey, Tricolor, Cream Agouti...',
+    foodPlaceholder: 'e.g. Meadow hay, Vitamin C greens, seed & pellet forage',
+    habitatPlaceholder: 'e.g. Deep paper bedding, wheel size, dust bath schedule...',
+    allowDirectAnimalType: false,
+    popularExamples: ['Hamster', 'Guinea Pig', 'Gerbil', 'Chinchilla'],
+  },
+  {
+    id: 'reptiles',
+    label: 'Reptiles',
+    shortDescription: 'Basking turtles, tortoises, geckos, bearded dragons & snakes.',
+    dbCategories: ['Reptiles'],
+    defaultDbCategory: 'Reptiles',
+    speciesSectionTitle: 'Choose your reptile species & morph',
+    varietyLabel: 'Subspecies / Morph (optional)',
+    varietyPlaceholder: 'Enter subspecies or color morph',
+    colorPlaceholder: 'Tangerine Flame, Hypo Citrus, Emerald Shell...',
+    foodPlaceholder: 'e.g. Gut-loaded crickets, collard greens, calcium D3 dusting',
+    habitatPlaceholder: 'e.g. Basking temp 95°F, UVB replacement date, humidity range...',
+    allowDirectAnimalType: false,
+    popularExamples: ['Turtle', 'Tortoise', 'Gecko', 'Bearded Dragon'],
+  },
+  {
+    id: 'other',
+    label: 'Other Companion Animals',
+    shortDescription: 'Hedgehogs, miniature pigs, frogs, backyard hens & unique pets.',
+    dbCategories: ['Other Companion Animals'],
+    defaultDbCategory: 'Other Companion Animals',
+    speciesSectionTitle: 'Specify your companion animal type',
+    varietyLabel: 'Subtype / Notes (optional)',
+    varietyPlaceholder: 'Optional subtype, coloration, or lineage',
+    colorPlaceholder: 'Salt & Pepper, Cinnamon, Spotted...',
+    foodPlaceholder: 'e.g. Insectivore kibble, balanced forage, fresh produce',
+    habitatPlaceholder: 'e.g. Ambient temperature, bedding type, enrichment setup...',
+    allowDirectAnimalType: true,
+    popularExamples: ['African Pygmy Hedgehog', 'Miniature Pig', 'Backyard Chicken', 'Tree Frog'],
+  },
+];
+
+export function resolveWizardCategory(categoryOrDbCategory?: string | null): PetWizardCategoryMeta {
+  const normalized = (categoryOrDbCategory ?? '').trim().toLowerCase();
+  if (!normalized) return PET_WIZARD_CATEGORIES[0];
+
+  const byId = PET_WIZARD_CATEGORIES.find((c) => c.id === normalized);
+  if (byId) return byId;
+
+  const byDb = PET_WIZARD_CATEGORIES.find(
+    (c) =>
+      c.label.toLowerCase() === normalized ||
+      c.dbCategories.some((dbCat) => dbCat.toLowerCase() === normalized),
+  );
+  if (byDb) return byDb;
+
+  if (normalized.includes('hamster') || normalized.includes('mammal')) {
+    return PET_WIZARD_CATEGORIES.find((c) => c.id === 'small_mammals')!;
+  }
+  if (normalized.includes('fish') || normalized.includes('aquatic')) {
+    return PET_WIZARD_CATEGORIES.find((c) => c.id === 'fish')!;
+  }
+  return PET_WIZARD_CATEGORIES[PET_WIZARD_CATEGORIES.length - 1];
+}
+
 export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
   {
     id: 'default-dog',
@@ -115,13 +300,14 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
       'Golden Retriever',
       'Labrador Retriever',
       'German Shepherd',
+      'Pomeranian',
+      'Beagle',
+      'Mixed Breed',
       'French Bulldog',
       'Poodle',
-      'Beagle',
       'Australian Shepherd',
       'Pembroke Welsh Corgi',
       'Dachshund',
-      'Mixed Breed',
     ],
     careHints: {
       supportsMicrochip: true,
@@ -138,14 +324,14 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     category: 'Cats',
     speciesName: 'Cat',
     defaultBreeds: [
+      'Persian',
+      'Siamese',
+      'Bengal',
+      'British Shorthair',
       'Domestic Shorthair',
       'Domestic Longhair',
       'Maine Coon',
-      'Siamese',
-      'British Shorthair',
       'Ragdoll',
-      'Bengal',
-      'Persian',
       'Sphynx',
       'Mixed Breed',
     ],
@@ -162,14 +348,14 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
   {
     id: 'default-budgie',
     category: 'Birds',
-    speciesName: 'Parakeet / Budgie',
-    defaultBreeds: ['English Budgerigar', 'Australian Budgerigar', 'Albino / Lutino'],
+    speciesName: 'Budgerigar',
+    defaultBreeds: ['Australian Budgerigar', 'English Budgerigar', 'Lutino / Albino', 'Pied'],
     careHints: {
       supportsMicrochip: false,
       supportsSterilization: false,
       weightUnit: 'g',
       activityLabel: 'Flight & Vocal Activity',
-      habitatHint: 'Draft-free room, 10-12h sleep cover, natural wood perches',
+      habitatHint: 'Draft-free room, 10–12h sleep cover, natural wood perches',
     },
     isCustom: false,
     isActive: true,
@@ -192,10 +378,32 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
+    id: 'default-lovebird',
+    category: 'Birds',
+    speciesName: 'Lovebird',
+    defaultBreeds: ['Peach-Faced Lovebird', 'Fischer’s Lovebird', 'Masked Lovebird'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'g',
+      activityLabel: 'Foraging & Social Activity',
+      habitatHint: 'Shreddable chew toys, clean bath dish, and daily out-of-cage bonding',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
     id: 'default-parrot',
     category: 'Birds',
-    speciesName: 'Parrot / Conure / Macaw',
-    defaultBreeds: ['African Grey', 'Green-Cheek Conure', 'Sun Conure', 'Blue-and-Gold Macaw', 'Lovebird'],
+    speciesName: 'Parrot',
+    defaultBreeds: [
+      'African Grey',
+      'Green-Cheek Conure',
+      'Sun Conure',
+      'Blue-and-Gold Macaw',
+      'Amazon Parrot',
+    ],
     careHints: {
       supportsMicrochip: true,
       supportsSterilization: false,
@@ -208,32 +416,80 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
-    id: 'default-freshwater-fish',
+    id: 'default-goldfish',
     category: 'Fish & Aquatic',
-    speciesName: 'Freshwater Fish',
-    defaultBreeds: ['Betta Splendens', 'Goldfish', 'Guppy', 'Neon Tetra', 'Koi', 'Angelfish', 'Cichlid'],
+    speciesName: 'Goldfish',
+    defaultBreeds: ['Common Goldfish', 'Fantail', 'Oranda', 'Ryukin', 'Koi'],
     careHints: {
       supportsMicrochip: false,
       supportsSterilization: false,
       weightUnit: 'cm',
-      activityLabel: 'Swimming & Schooling Behavior',
-      habitatHint: 'Track tank volume, pH, ammonia/nitrite, and weekly water changes',
+      activityLabel: 'Swimming Activity',
+      habitatHint: 'Cool freshwater (65–72°F), strong filtration, weekly water changes',
     },
     isCustom: false,
     isActive: true,
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
-    id: 'default-aquatic-amphibian',
+    id: 'default-betta',
     category: 'Fish & Aquatic',
-    speciesName: 'Aquatic Amphibian / Invertebrate',
-    defaultBreeds: ['Axolotl', 'Cherry Shrimp', 'Mystery Snail', 'African Dwarf Frog'],
+    speciesName: 'Betta',
+    defaultBreeds: ['Halfmoon Betta', 'Veiltail Betta', 'Crowntail Betta', 'Plakat Betta'],
     careHints: {
       supportsMicrochip: false,
       supportsSterilization: false,
-      weightUnit: 'g',
-      activityLabel: 'Tank Activity Level',
-      habitatHint: 'Cool water chiller needs, dechlorinated water, gentle filtration',
+      weightUnit: 'cm',
+      activityLabel: 'Tank Activity & Fin Flare',
+      habitatHint: 'Heated 5+ gal tank (78–80°F), gentle filter flow, smooth plants',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'default-guppy',
+    category: 'Fish & Aquatic',
+    speciesName: 'Guppy',
+    defaultBreeds: ['Fancy Guppy', 'Cobra / Snakeskin', 'Endler’s Livebearer', 'Tuxedo Guppy'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'cm',
+      activityLabel: 'Schooling & Tank Activity',
+      habitatHint: 'Warm freshwater (72–78°F), live plants, balanced pH 7.0–7.8',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'default-tetra',
+    category: 'Fish & Aquatic',
+    speciesName: 'Tetra',
+    defaultBreeds: ['Neon Tetra', 'Cardinal Tetra', 'Ember Tetra', 'Rummy-Nose Tetra'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'cm',
+      activityLabel: 'Schooling Behavior',
+      habitatHint: 'Keep in schools of 6+, soft slightly acidic water, planted cover',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'default-freshwater-fish',
+    category: 'Fish & Aquatic',
+    speciesName: 'Other Freshwater Fish',
+    defaultBreeds: ['Angelfish', 'Cichlid', 'Mollies & Platies', 'Corydoras Catfish', 'Discus'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'cm',
+      activityLabel: 'Swimming & Schooling Behavior',
+      habitatHint: 'Track tank volume, pH, ammonia/nitrite, and weekly water changes',
     },
     isCustom: false,
     isActive: true,
@@ -256,10 +512,33 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
+    id: 'default-aquatic-amphibian',
+    category: 'Fish & Aquatic',
+    speciesName: 'Aquatic Amphibian / Invertebrate',
+    defaultBreeds: ['Axolotl', 'Cherry Shrimp', 'Mystery Snail', 'African Dwarf Frog'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'g',
+      activityLabel: 'Tank Activity Level',
+      habitatHint: 'Cool water chiller needs, dechlorinated water, gentle filtration',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
     id: 'default-rabbit',
     category: 'Rabbits',
     speciesName: 'Rabbit',
-    defaultBreeds: ['Holland Lop', 'Mini Rex', 'Netherland Dwarf', 'Lionhead', 'Flemish Giant', 'Mixed / Rescue'],
+    defaultBreeds: [
+      'Holland Lop',
+      'Netherland Dwarf',
+      'Lionhead',
+      'Mini Rex',
+      'Flemish Giant',
+      'Mixed / Rescue',
+    ],
     careHints: {
       supportsMicrochip: true,
       supportsSterilization: true,
@@ -304,10 +583,42 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
+    id: 'default-gerbil',
+    category: 'Other Small Mammals',
+    speciesName: 'Gerbil',
+    defaultBreeds: ['Mongolian Gerbil', 'Fat-Tailed Gerbil', 'Agouti / Pied'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'g',
+      activityLabel: 'Burrowing & Play Activity',
+      habitatHint: 'Deep burrowing substrate, chewable cardboard, sand bath hygiene',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'default-chinchilla',
+    category: 'Other Small Mammals',
+    speciesName: 'Chinchilla',
+    defaultBreeds: ['Standard Grey', 'White Mosaic', 'Beige / Violet', 'Black Velvet'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: true,
+      weightUnit: 'g',
+      activityLabel: 'Evening Hop & Wheel Activity',
+      habitatHint: 'Cool climate (<72°F), volcanic dust baths, kiln-dried wood ledges',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
     id: 'default-small-mammal',
     category: 'Other Small Mammals',
-    speciesName: 'Ferret / Chinchilla / Small Mammal',
-    defaultBreeds: ['Domestic Ferret', 'Chinchilla', 'Fancy Rat', 'Mongolian Gerbil', 'African Pygmy Hedgehog'],
+    speciesName: 'Ferret / Other Small Mammal',
+    defaultBreeds: ['Domestic Ferret', 'Fancy Rat', 'Fancy Mouse', 'Degus'],
     careHints: {
       supportsMicrochip: true,
       supportsSterilization: true,
@@ -320,16 +631,64 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
+    id: 'default-turtle',
+    category: 'Reptiles',
+    speciesName: 'Turtle',
+    defaultBreeds: ['Red-Eared Slider', 'Painted Turtle', 'Box Turtle', 'Musk Turtle'],
+    careHints: {
+      supportsMicrochip: true,
+      supportsSterilization: false,
+      weightUnit: 'g',
+      activityLabel: 'Basking & Swimming Activity',
+      habitatHint: 'Clean aquatic filtration, dry basking dock, UVB + heat lamp',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'default-tortoise',
+    category: 'Reptiles',
+    speciesName: 'Tortoise',
+    defaultBreeds: ['Russian Tortoise', 'Hermanns Tortoise', 'Sulcata Tortoise', 'Greek Tortoise'],
+    careHints: {
+      supportsMicrochip: true,
+      supportsSterilization: false,
+      weightUnit: 'g',
+      activityLabel: 'Grazing & Basking Activity',
+      habitatHint: 'High-fiber greens, UVB gradient, warm dry substrate + soak schedule',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
     id: 'default-lizard',
     category: 'Reptiles',
-    speciesName: 'Lizard / Gecko',
-    defaultBreeds: ['Bearded Dragon', 'Leopard Gecko', 'Crested Gecko', 'Blue-Tongue Skink', 'Veiled Chameleon'],
+    speciesName: 'Gecko',
+    defaultBreeds: ['Leopard Gecko', 'Crested Gecko', 'Gargoyle Gecko', 'Day Gecko'],
+    careHints: {
+      supportsMicrochip: false,
+      supportsSterilization: false,
+      weightUnit: 'g',
+      activityLabel: 'Climbing & Feeding Activity',
+      habitatHint: 'Thermal gradient, moist shedding hide, calcium + vitamin dusting',
+    },
+    isCustom: false,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'default-bearded-dragon',
+    category: 'Reptiles',
+    speciesName: 'Bearded Dragon',
+    defaultBreeds: ['Central Bearded Dragon', 'Leatherback', 'Zero / Hypo Morph', 'Citrus Tiger'],
     careHints: {
       supportsMicrochip: false,
       supportsSterilization: false,
       weightUnit: 'g',
       activityLabel: 'Basking & Hunting Activity',
-      habitatHint: 'Warm/cool thermal gradient, UVB bulb schedule, calcium dusting',
+      habitatHint: 'Hot basking zone (95–105°F), linear T5 UVB bulb, greens + insects',
     },
     isCustom: false,
     isActive: true,
@@ -352,26 +711,16 @@ export const DEFAULT_PET_SPECIES_CATALOG: PetSpeciesCatalogItem[] = [
     createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
-    id: 'default-turtle',
-    category: 'Reptiles',
-    speciesName: 'Turtle / Tortoise',
-    defaultBreeds: ['Red-Eared Slider', 'Russian Tortoise', 'Hermanns Tortoise', 'Box Turtle'],
-    careHints: {
-      supportsMicrochip: true,
-      supportsSterilization: false,
-      weightUnit: 'g',
-      activityLabel: 'Basking & Foraging Activity',
-      habitatHint: 'UVB exposure, aquatic filtration or dry tortoise substrate',
-    },
-    isCustom: false,
-    isActive: true,
-    createdAt: '2026-01-01T00:00:00.000Z',
-  },
-  {
     id: 'default-other-companion',
     category: 'Other Companion Animals',
     speciesName: 'Other Companion',
-    defaultBreeds: ['Backyard Chicken', 'Miniature Pig', 'Hermit Crab', 'Tree Frog', 'Custom Companion'],
+    defaultBreeds: [
+      'African Pygmy Hedgehog',
+      'Miniature Pig',
+      'Backyard Chicken',
+      'Tree Frog',
+      'Hermit Crab',
+    ],
     careHints: {
       supportsMicrochip: false,
       supportsSterilization: false,

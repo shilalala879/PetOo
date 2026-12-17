@@ -18,6 +18,11 @@ import {
   timeToMinutes,
 } from '../src/db/vetPortal.ts';
 import { computeTaskOverdue, doesScheduleMatchDate } from '../src/db/care.ts';
+import {
+  DEFAULT_PET_SPECIES_CATALOG,
+  PET_WIZARD_CATEGORIES,
+  resolveWizardCategory,
+} from '../src/lib/petoo-catalog.ts';
 
 test('sanitizeAuditMetadata strips sensitive credentials while keeping audit context', () => {
   const sanitized = sanitizeAuditMetadata({
@@ -163,4 +168,65 @@ test('vet time utilities and care planner schedule/overdue rules behave determin
     }),
     false,
   );
+});
+
+test('Add Pet wizard catalog covers all 8 categories, species/breeds, and DB mappings', () => {
+  assert.equal(PET_WIZARD_CATEGORIES.length, 8);
+  assert.deepEqual(
+    PET_WIZARD_CATEGORIES.map((c) => c.label),
+    [
+      'Dogs',
+      'Cats',
+      'Birds',
+      'Fish & Aquatic Pets',
+      'Rabbits',
+      'Small Mammals',
+      'Reptiles',
+      'Other Companion Animals',
+    ],
+  );
+
+  // Verify category resolution across wizard IDs, labels, and DB categories
+  assert.equal(resolveWizardCategory('dogs').id, 'dogs');
+  assert.equal(resolveWizardCategory('Hamsters').id, 'small_mammals');
+  assert.equal(resolveWizardCategory('Other Small Mammals').id, 'small_mammals');
+  assert.equal(resolveWizardCategory('Fish & Aquatic').id, 'fish');
+  assert.equal(resolveWizardCategory('Reptiles').id, 'reptiles');
+  assert.equal(resolveWizardCategory('Other Companion Animals').allowDirectAnimalType, true);
+
+  // Verify requested breeds and species exist cleanly in catalog
+  const dogEntry = DEFAULT_PET_SPECIES_CATALOG.find((s) => s.category === 'Dogs');
+  assert.ok(dogEntry?.defaultBreeds.includes('Golden Retriever'));
+  assert.ok(dogEntry?.defaultBreeds.includes('Pomeranian'));
+  assert.ok(dogEntry?.defaultBreeds.includes('Mixed Breed'));
+
+  const catEntry = DEFAULT_PET_SPECIES_CATALOG.find((s) => s.category === 'Cats');
+  assert.ok(catEntry?.defaultBreeds.includes('Persian'));
+  assert.ok(catEntry?.defaultBreeds.includes('British Shorthair'));
+
+  const birdSpecies = DEFAULT_PET_SPECIES_CATALOG.filter((s) => s.category === 'Birds').map(
+    (s) => s.speciesName,
+  );
+  assert.deepEqual(birdSpecies, ['Budgerigar', 'Cockatiel', 'Lovebird', 'Parrot']);
+
+  const fishSpecies = DEFAULT_PET_SPECIES_CATALOG.filter(
+    (s) => s.category === 'Fish & Aquatic',
+  ).map((s) => s.speciesName);
+  for (const requiredFish of ['Goldfish', 'Betta', 'Guppy', 'Tetra']) {
+    assert.ok(fishSpecies.includes(requiredFish), `Missing aquatic species: ${requiredFish}`);
+  }
+
+  const smallMammalSpecies = DEFAULT_PET_SPECIES_CATALOG.filter((s) =>
+    ['Hamsters', 'Other Small Mammals'].includes(s.category),
+  ).map((s) => s.speciesName);
+  for (const reqMammal of ['Hamster', 'Guinea Pig', 'Gerbil', 'Chinchilla']) {
+    assert.ok(smallMammalSpecies.includes(reqMammal), `Missing small mammal: ${reqMammal}`);
+  }
+
+  const reptileSpecies = DEFAULT_PET_SPECIES_CATALOG.filter(
+    (s) => s.category === 'Reptiles',
+  ).map((s) => s.speciesName);
+  for (const reqReptile of ['Turtle', 'Tortoise', 'Gecko', 'Bearded Dragon']) {
+    assert.ok(reptileSpecies.includes(reqReptile), `Missing reptile species: ${reqReptile}`);
+  }
 });
