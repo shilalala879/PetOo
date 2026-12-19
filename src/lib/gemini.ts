@@ -41,7 +41,7 @@ let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey: string | null = null;
 
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env['GEMINI_API_KEY']?.trim();
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new GeminiConfigError(
       'GEMINI_API_KEY is not configured in the server environment. Add a valid key to use PetOo AI Assistant.',

@@ -1397,7 +1397,7 @@ export async function adminGetPlatformSettingsAndHealth() {
       },
       integrations: {
         firebaseAuthConfigured: true,
-        geminiApiConfigured: Boolean(process.env['GEMINI_API_KEY']?.trim()),
+        geminiApiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
         mediaSigningConfigured:
           Boolean(process.env['MEDIA_SIGNING_SECRET']?.trim()) &&
           (process.env['MEDIA_SIGNING_SECRET']?.trim().length ?? 0) >= 32,

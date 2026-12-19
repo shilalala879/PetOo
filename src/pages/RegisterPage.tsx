@@ -20,7 +20,7 @@ import {
   useAuth,
   type PublicRegistrationRole,
 } from '../context/AuthContext';
-import { mapFirebaseAuthError, registerWithEmail, signInWithGoogle } from '../lib/firebase';
+import { auth, mapFirebaseAuthError, registerWithEmail, signInWithGoogle } from '../lib/firebase';
 import { MARKETPLACE_CATEGORIES } from '../lib/marketplaceCategories';
 
 function parseInitialRoleParam(raw: string | null): PublicRegistrationRole {
@@ -142,7 +142,9 @@ export function RegisterPage() {
     try {
       await registerWithEmail(trimmedEmail, password, fullName.trim());
     } catch (err) {
-      setPendingOnboardingPayload(null);
+      if (!auth.currentUser) {
+        setPendingOnboardingPayload(null);
+      }
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code: unknown }).code)

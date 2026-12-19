@@ -285,6 +285,16 @@ async function performAuthoritativeSync(
     };
   }
 
+  if (meRes.status === 404 && !meBody.error) {
+    return {
+      profile: null,
+      needsRoleSelection: false,
+      roleConflict: null,
+      errorMessage:
+        'Backend API endpoint /api/auth/me was not found (404). Make sure the Express backend is running and /api/* is proxied (or set VITE_API_BASE_URL for split hosting).',
+    };
+  }
+
   return {
     profile: null,
     needsRoleSelection: false,

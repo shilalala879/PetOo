@@ -66,6 +66,9 @@ export function isMockDbActive(): boolean {
   if (isIsolatedMockDbAllowed()) {
     return true;
   }
+  if (process.env['NODE_ENV'] === 'production') {
+    return false;
+  }
   return getDatabaseConfigurationError() !== null;
 }
 
@@ -333,7 +336,16 @@ export async function verifyDatabaseConnection(): Promise<DatabaseHealthStatus> 
   let config: ResolvedDatabaseConfig;
   try {
     config = resolveDatabaseConfig();
-  } catch {
+  } catch (error) {
+    if (process.env['NODE_ENV'] === 'production') {
+      return {
+        mode: 'postgres',
+        configured: false,
+        connected: false,
+        sslEnabled: false,
+        error: formatPgConnectionError(error),
+      };
+    }
     return {
       mode: 'isolated-test-mock',
       configured: true,
@@ -406,14 +418,20 @@ if (isIsolatedMockDbAllowed()) {
 } else {
   const configError = getDatabaseConfigurationError();
   if (configError) {
-    console.warn(`[AI Studio] PostgreSQL not configured — using in-memory database.`);
+    if (process.env['NODE_ENV'] === 'production') {
+      throw configError;
+    }
+    console.warn(`[PetOo Dev] PostgreSQL not configured — using in-memory database.`);
     db = createMockDb() as unknown as NodePgDatabase<typeof schema>;
   } else {
     try {
       const pool = createPool();
       db = drizzle(pool, { schema });
     } catch (err) {
-      console.warn('[AI Studio] PostgreSQL pool failed — falling back to in-memory database:', err);
+      if (process.env['NODE_ENV'] === 'production') {
+        throw err instanceof Error ? err : new DatabaseConnectionError(String(err));
+      }
+      console.warn('[PetOo Dev] PostgreSQL pool failed — falling back to in-memory database:', err);
       db = createMockDb() as unknown as NodePgDatabase<typeof schema>;
     }
   }

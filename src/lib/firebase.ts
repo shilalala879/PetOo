@@ -152,10 +152,16 @@ export async function registerWithEmail(email: string, password: string, fullNam
   if (fullName.trim()) {
     await updateProfile(credential.user, { displayName: fullName.trim() });
   }
-  await sendEmailVerification(credential.user, {
-    url: `${window.location.origin}/login`,
-    handleCodeInApp: false,
-  });
+  try {
+    await sendEmailVerification(credential.user, {
+      url: `${window.location.origin}/login`,
+      handleCodeInApp: false,
+    });
+  } catch (verifyErr) {
+    // Do not abort account creation or backend profile sync if the initial
+    // verification email is rate-limited or rejected; the user can resend on /verify-email.
+    console.warn('Initial verification email could not be sent:', verifyErr);
+  }
   return credential;
 }
 
@@ -198,6 +204,16 @@ export async function logOut() {
   return signOut(auth);
 }
 
+function resolveApiUrl(input: string): string {
+  if (!input.startsWith('/')) return input;
+  const rawBase =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? (import.meta.env.VITE_API_BASE_URL as string | undefined)
+      : undefined;
+  const base = rawBase?.trim().replace(/\/+$/, '') || '';
+  return base ? `${base}${input}` : input;
+}
+
 export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
   await auth.authStateReady();
   const user = auth.currentUser;
@@ -210,7 +226,7 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  return fetch(input, { ...init, headers });
+  return fetch(resolveApiUrl(input), { ...init, headers });
 }
 
 export function mapFirebaseAuthError(error: unknown): string {
