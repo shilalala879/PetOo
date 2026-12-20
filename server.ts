@@ -5486,6 +5486,19 @@ async function startServer() {
   });
 }
 
+let backendInitPromise: Promise<void> | null = null;
+
+export async function ensureBackendReady(): Promise<void> {
+  if (!backendInitPromise) {
+    backendInitPromise = verifyStartupInfrastructure().catch((err) => {
+      // Clear cached rejection so a subsequent invocation can retry after transient errors.
+      backendInitPromise = null;
+      throw err;
+    });
+  }
+  return backendInitPromise;
+}
+
 if (
   process.env['PETOO_DISABLE_SERVER_LISTEN'] !== 'true' &&
   (process.env['NODE_ENV'] !== 'test' || process.env['PETOO_START_SERVER'] === 'true')

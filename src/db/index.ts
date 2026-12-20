@@ -83,7 +83,11 @@ function isLoopbackOrSocketHost(host: string): boolean {
 }
 
 const __dbDirname = path.dirname(fileURLToPath(import.meta.url));
-const SUPABASE_CA_CERT_PATH = path.resolve(__dbDirname, 'certs/prod-ca-2021.crt');
+const SUPABASE_CA_CERT_CANDIDATES = [
+  path.resolve(__dbDirname, 'certs/prod-ca-2021.crt'),
+  path.resolve(process.cwd(), 'src/db/certs/prod-ca-2021.crt'),
+  path.resolve(__dbDirname, '../src/db/certs/prod-ca-2021.crt'),
+];
 let cachedSupabaseCaPem: string | null | undefined;
 
 function getBundledSupabaseCaPem(): string | null {
@@ -91,9 +95,11 @@ function getBundledSupabaseCaPem(): string | null {
     return cachedSupabaseCaPem;
   }
   try {
-    if (fs.existsSync(SUPABASE_CA_CERT_PATH)) {
-      cachedSupabaseCaPem = fs.readFileSync(SUPABASE_CA_CERT_PATH, 'utf8');
-      return cachedSupabaseCaPem;
+    for (const candidate of SUPABASE_CA_CERT_CANDIDATES) {
+      if (fs.existsSync(candidate)) {
+        cachedSupabaseCaPem = fs.readFileSync(candidate, 'utf8');
+        return cachedSupabaseCaPem;
+      }
     }
   } catch {
     // Fall through if certificate file cannot be read
@@ -223,6 +229,7 @@ function resolveDatabaseConfig(): ResolvedDatabaseConfig {
       );
     }
 
+    const isServerless = Boolean(process.env['VERCEL']);
     const ssl = resolveSslConfig(urlHost);
     return {
       mode: 'postgres',
@@ -238,9 +245,9 @@ function resolveDatabaseConfig(): ResolvedDatabaseConfig {
         user: urlUser,
         password: urlPassword,
         ssl,
-        max: 10,
+        max: isServerless ? 2 : 10,
         connectionTimeoutMillis: 15000,
-        idleTimeoutMillis: 30000,
+        idleTimeoutMillis: isServerless ? 10000 : 30000,
       },
     };
   }
@@ -278,6 +285,7 @@ function resolveDatabaseConfig(): ResolvedDatabaseConfig {
     );
   }
 
+  const isServerless = Boolean(process.env['VERCEL']);
   const port = parsePort(process.env['SQL_PORT']);
   const ssl = resolveSslConfig(host);
 
@@ -295,9 +303,9 @@ function resolveDatabaseConfig(): ResolvedDatabaseConfig {
       password,
       database: dbName,
       ssl,
-      max: 10,
+      max: isServerless ? 2 : 10,
       connectionTimeoutMillis: 15000,
-      idleTimeoutMillis: 30000,
+      idleTimeoutMillis: isServerless ? 10000 : 30000,
     },
   };
 }
