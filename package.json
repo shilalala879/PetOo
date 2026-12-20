@@ -13,6 +13,9 @@
     "lint": "tsc --noEmit",
     "test": "NODE_ENV=test PETOO_TEST_USE_MOCK_DB=true tsx --test tests/*.test.ts"
   },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@google/genai": "^3.9.0",
     "@supabase/supabase-js": "^2.120.0",
@@ -27,7 +30,7 @@
     "drizzle-orm": "^0.45.4",
     "express": "^4.21.2",
     "firebase": "^13.5.0",
-    "firebase-admin": "^14.6.0",
+    "firebase-admin": "^13.10.0",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "multer": "^2.5.0",
@@ -46,7 +49,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.0",
     "eslint": "^10.16.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
