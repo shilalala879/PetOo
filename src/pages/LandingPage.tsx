@@ -10,7 +10,9 @@ import {
   X,
 } from 'lucide-react';
 import { ImageWithFallback, PetOoWordmark } from '../components/BrandMark';
+import { ThemeToggleButton } from '../components/ThemeToggleButton';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { extractErrorMessage } from '../lib/firebase';
 import { listPlatformSpeciesFs, submitContactInquiryFs } from '../lib/firestore-service';
 import type { SpeciesItem } from '../types/petoo';
@@ -213,6 +215,7 @@ function RevealBlock({
 
 export function LandingPage() {
   const { firebaseUser } = useAuth();
+  const { isDark } = useTheme();
   const reduceMotion = useReducedMotion();
 
   const [scrolled, setScrolled] = useState(false);
@@ -327,66 +330,98 @@ export function LandingPage() {
     }
   };
 
+  const useDarkHeaderChrome = !scrolled && !mobileNavOpen ? true : isDark;
+
   return (
-    <div className="cinema-editorial-page min-h-screen overflow-x-clip bg-[#24251F] text-[#F8F1E7] selection:bg-[#E8D5BC]/30 selection:text-[#FFFFFF]">
+    <div className="cinema-editorial-page min-h-screen overflow-x-clip bg-[#F1DEC6] dark:bg-[#28180F] text-[#493020] dark:text-[#F7EDE1] selection:bg-[#A9542C]/25 dark:selection:bg-[#D77B42]/30 selection:text-[#493020] dark:selection:text-[#F7EDE1]">
       {/* Fixed 3-Zone Editorial Navigation */}
       <header
         className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
           scrolled || mobileNavOpen
-            ? 'bg-[#24251F]/90 backdrop-blur-md border-b border-[#E8D5BC]/14'
-            : 'bg-gradient-to-b from-[#24251F]/72 via-[#24251F]/32 to-transparent border-b border-transparent'
+            ? 'bg-[#FFF9F1]/92 dark:bg-[#352116]/92 backdrop-blur-md border-b border-[#E5D2BB] dark:border-[#59402F]'
+            : 'bg-gradient-to-b from-[#28180F]/74 via-[#28180F]/34 to-transparent border-b border-transparent'
         }`}
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-8">
           <Link
             to="/"
-            className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8D5BC]"
+            className="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A9542C] dark:focus-visible:outline-[#D77B42]"
           >
-            <PetOoWordmark variant="cinemaLight" />
+            <PetOoWordmark variant={useDarkHeaderChrome ? 'cinemaLight' : 'cinemaDark'} />
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-8 text-[13px] font-medium tracking-[0.04em] text-[#F8F1E7]/85"
+            className={`hidden md:flex items-center gap-8 text-[13px] font-medium tracking-[0.04em] transition-colors ${
+              useDarkHeaderChrome ? 'text-[#F7EDE1]/88' : 'text-[#493020]/88'
+            }`}
           >
             <a
               href="#smart-care"
-              className="hover:text-[#E8D5BC] transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline decoration-[#E8D5BC]/50"
+              className={`transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline ${
+                useDarkHeaderChrome
+                  ? 'hover:text-[#D77B42] decoration-[#D77B42]/60'
+                  : 'hover:text-[#A9542C] decoration-[#A9542C]/60'
+              }`}
             >
               Features
             </a>
             <a
               href="#species"
-              className="hover:text-[#E8D5BC] transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline decoration-[#E8D5BC]/50"
+              className={`transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline ${
+                useDarkHeaderChrome
+                  ? 'hover:text-[#D77B42] decoration-[#D77B42]/60'
+                  : 'hover:text-[#A9542C] decoration-[#A9542C]/60'
+              }`}
             >
               Species
             </a>
             <a
               href="#health-companion"
-              className="hover:text-[#E8D5BC] transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline decoration-[#E8D5BC]/50"
+              className={`transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline ${
+                useDarkHeaderChrome
+                  ? 'hover:text-[#D77B42] decoration-[#D77B42]/60'
+                  : 'hover:text-[#A9542C] decoration-[#A9542C]/60'
+              }`}
             >
               Health
             </a>
             <a
               href="#veterinary"
-              className="hover:text-[#E8D5BC] transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline decoration-[#E8D5BC]/50"
+              className={`transition-colors whitespace-nowrap shrink-0 underline-offset-8 hover:underline ${
+                useDarkHeaderChrome
+                  ? 'hover:text-[#D77B42] decoration-[#D77B42]/60'
+                  : 'hover:text-[#A9542C] decoration-[#A9542C]/60'
+              }`}
             >
               Veterinary
             </a>
           </nav>
 
-          <div className="flex items-center gap-5 shrink-0">
+          <div className="flex items-center gap-3.5 shrink-0">
+            <ThemeToggleButton
+              compact
+              className={
+                !scrolled && !mobileNavOpen
+                  ? '!rounded-full !border-[#E5D2BB]/35 !bg-[#28180F]/45 !text-[#F7EDE1] hover:!bg-[#28180F]/70'
+                  : '!rounded-full !border-[#E5D2BB] !bg-[#F8EBDD] !text-[#493020] hover:!bg-[#F7EBDD] dark:!border-[#59402F] dark:!bg-[#40291D] dark:!text-[#F7EDE1] dark:hover:!bg-[#21140E]'
+              }
+            />
             {!firebaseUser && (
               <Link
                 to="/login"
-                className="hidden sm:inline-flex text-[13px] font-medium tracking-[0.03em] text-[#F8F1E7]/88 hover:text-[#E8D5BC] transition-colors whitespace-nowrap shrink-0"
+                className={`hidden sm:inline-flex text-[13px] font-medium tracking-[0.03em] transition-colors whitespace-nowrap shrink-0 ${
+                  useDarkHeaderChrome
+                    ? 'text-[#F7EDE1]/90 hover:text-[#D77B42]'
+                    : 'text-[#493020] hover:text-[#A9542C]'
+                }`}
               >
                 Sign In
               </Link>
             )}
             <Link
               to={firebaseUser ? '/dashboard' : '/register'}
-              className="hidden sm:inline-flex items-center justify-center px-5 py-2 text-[13px] font-medium tracking-[0.03em] text-[#24251F] bg-[#F8F1E7] hover:bg-[#E8D5BC] rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5BC]"
+              className="hidden sm:inline-flex items-center justify-center px-5 py-2 text-[13px] font-medium tracking-[0.03em] text-[#FFF9F1] dark:text-[#21140E] bg-[#A9542C] hover:bg-[#8E4422] dark:bg-[#D77B42] dark:hover:bg-[#E48A53] rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A9542C] dark:focus-visible:outline-[#D77B42]"
             >
               {firebaseUser ? 'Dashboard' : 'Get Started'}
             </Link>
@@ -395,7 +430,11 @@ export function LandingPage() {
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileNavOpen}
-              className="md:hidden p-2 -mr-2 text-[#F8F1E7] hover:text-[#E8D5BC] transition-colors cursor-pointer"
+              className={`md:hidden p-2 -mr-2 transition-colors cursor-pointer ${
+                useDarkHeaderChrome
+                  ? 'text-[#F7EDE1] hover:text-[#D77B42]'
+                  : 'text-[#493020] hover:text-[#A9542C]'
+              }`}
             >
               {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -409,28 +448,28 @@ export function LandingPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="md:hidden bg-[#24251F]/96 backdrop-blur-lg border-t border-[#E8D5BC]/14 px-5 py-6 space-y-4"
+              className="md:hidden bg-[#FFF9F1]/96 dark:bg-[#352116]/96 backdrop-blur-lg border-t border-[#E5D2BB] dark:border-[#59402F] px-5 py-6 space-y-4"
             >
-              <nav className="flex flex-col space-y-3 text-base text-[#F8F1E7]">
-                <a href="#smart-care" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#E8D5BC]">
+              <nav className="flex flex-col space-y-3 text-base text-[#493020] dark:text-[#F7EDE1]">
+                <a href="#smart-care" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#A9542C] dark:hover:text-[#D77B42]">
                   Features
                 </a>
-                <a href="#species" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#E8D5BC]">
+                <a href="#species" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#A9542C] dark:hover:text-[#D77B42]">
                   Species
                 </a>
-                <a href="#health-companion" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#E8D5BC]">
+                <a href="#health-companion" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#A9542C] dark:hover:text-[#D77B42]">
                   Health Companion
                 </a>
-                <a href="#veterinary" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#E8D5BC]">
+                <a href="#veterinary" onClick={() => setMobileNavOpen(false)} className="py-1.5 hover:text-[#A9542C] dark:hover:text-[#D77B42]">
                   Veterinary Care
                 </a>
               </nav>
-              <div className="pt-4 border-t border-[#E8D5BC]/15 flex items-center gap-3">
+              <div className="pt-4 border-t border-[#E5D2BB] dark:border-[#59402F] flex items-center gap-3">
                 {!firebaseUser && (
                   <Link
                     to="/login"
                     onClick={() => setMobileNavOpen(false)}
-                    className="flex-1 text-center py-2.5 text-sm font-medium text-[#F8F1E7] border border-[#E8D5BC]/35 rounded-full hover:bg-[#F8F1E7]/10 transition-colors"
+                    className="flex-1 text-center py-2.5 text-sm font-medium text-[#493020] dark:text-[#F7EDE1] border border-[#E5D2BB] dark:border-[#59402F] rounded-full hover:bg-[#F7EBDD] dark:hover:bg-[#40291D] transition-colors"
                   >
                     Sign In
                   </Link>
@@ -438,7 +477,7 @@ export function LandingPage() {
                 <Link
                   to={firebaseUser ? '/dashboard' : '/register'}
                   onClick={() => setMobileNavOpen(false)}
-                  className="flex-1 text-center py-2.5 text-sm font-medium text-[#24251F] bg-[#F8F1E7] rounded-full hover:bg-[#E8D5BC] transition-colors"
+                  className="flex-1 text-center py-2.5 text-sm font-medium text-[#FFF9F1] dark:text-[#21140E] bg-[#A9542C] hover:bg-[#8E4422] dark:bg-[#D77B42] dark:hover:bg-[#E48A53] rounded-full transition-colors"
                 >
                   {firebaseUser ? 'Dashboard' : 'Get Started'}
                 </Link>
@@ -452,7 +491,7 @@ export function LandingPage() {
         {/* SECTION 1: Cinematic Hero / Welcome Screen */}
         <section
           ref={heroSectionRef}
-          className="relative min-h-[100svh] w-full overflow-hidden flex items-end sm:items-center bg-[#24251F]"
+          className="relative min-h-[100svh] w-full overflow-hidden flex items-end sm:items-center bg-[#28180F]"
         >
           <motion.div
             style={reduceMotion ? undefined : { y: heroBgY }}
@@ -468,14 +507,14 @@ export function LandingPage() {
             />
           </motion.div>
 
-          {/* Warm dark cinematic scrims for crisp readability */}
+          {/* Warm chocolate cinematic scrims for crisp readability */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#24251F]/84 via-[#24251F]/48 to-[#24251F]/16"
+            className="absolute inset-0 bg-gradient-to-r from-[#28180F]/84 via-[#28180F]/46 to-[#28180F]/14"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#24251F] via-[#24251F]/22 to-[#24251F]/36"
+            className="absolute inset-0 bg-gradient-to-t from-[#28180F]/92 via-[#28180F]/22 to-[#28180F]/38"
           />
 
           <motion.div
@@ -500,7 +539,7 @@ export function LandingPage() {
                 initial={reduceMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.85, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="font-normal tracking-[-0.015em] text-[#F8F1E7] text-balance"
+                className="font-normal tracking-[-0.015em] text-[#F7EDE1] text-balance"
                 style={{
                   fontSize: 'clamp(3rem, 6.2vw, 5.4rem)',
                   lineHeight: 1.03,
@@ -513,7 +552,7 @@ export function LandingPage() {
                 initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.85, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-5 text-lg sm:text-xl font-normal text-[#E8D5BC] leading-relaxed max-w-xl"
+                className="mt-5 text-lg sm:text-xl font-normal text-[#F1DEC6] leading-relaxed max-w-xl"
               >
                 Every pet deserves a happier, healthier life.
               </motion.p>
@@ -526,7 +565,7 @@ export function LandingPage() {
               >
                 <a
                   href="#smart-care"
-                  className="group inline-flex items-center gap-3 px-7 py-3.5 text-sm font-medium tracking-[0.04em] text-[#F8F1E7] bg-[#263B32]/82 hover:bg-[#263B32] border border-[#E8D5BC]/40 hover:border-[#E8D5BC]/75 rounded-full backdrop-blur-sm transition-all duration-300 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5BC]"
+                  className="group inline-flex items-center gap-3 px-7 py-3.5 text-sm font-medium tracking-[0.04em] text-[#FFF9F1] dark:text-[#21140E] bg-[#A9542C] hover:bg-[#8E4422] dark:bg-[#D77B42] dark:hover:bg-[#E48A53] border border-[#E5D2BB]/30 dark:border-[#F7EDE1]/20 rounded-full transition-all duration-300 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7EDE1]"
                 >
                   <span>Explore PetOo</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -539,17 +578,17 @@ export function LandingPage() {
           <a
             href="#smart-care"
             aria-label="Scroll to explore Smart Pet Care"
-            className="hidden sm:flex absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex-col items-center gap-2 text-[#E8D5BC]/70 hover:text-[#F8F1E7] transition-colors"
+            className="hidden sm:flex absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex-col items-center gap-2 text-[#E5D2BB]/75 hover:text-[#F7EDE1] transition-colors"
           >
             <span className="text-[11px] tracking-[0.18em]">Scroll</span>
-            <span className="block w-px h-8 bg-gradient-to-b from-[#E8D5BC]/70 to-transparent" />
+            <span className="block w-px h-8 bg-gradient-to-b from-[#E5D2BB]/75 to-transparent" />
           </a>
         </section>
 
         {/* SECTION 2: Smart Pet Care, Made Simple */}
         <section
           id="smart-care"
-          className="relative min-h-[82vh] w-full flex items-center overflow-hidden bg-[#24251F]"
+          className="relative min-h-[82vh] w-full flex items-center overflow-hidden bg-[#FFF9F1] dark:bg-[#28180F] transition-colors duration-300"
         >
           <div className="absolute inset-0">
             <ImageWithFallback
@@ -560,23 +599,24 @@ export function LandingPage() {
             />
           </div>
 
+          {/* Theme-aware gradient scrims: warm cream wash in light mode, deep chocolate wash in dark mode */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#24251F]/94 via-[#24251F]/76 to-[#24251F]/22"
+            className="absolute inset-0 bg-gradient-to-r from-[#FFF9F1]/96 via-[#F7EBDD]/84 to-[#F7EBDD]/12 dark:from-[#28180F]/95 dark:via-[#28180F]/78 dark:to-[#28180F]/18 transition-colors duration-300"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#24251F]/65 via-transparent to-[#24251F]/70"
+            className="absolute inset-0 bg-gradient-to-b from-[#FFF9F1]/40 via-transparent to-[#F1DEC6]/65 dark:from-[#28180F]/65 dark:via-transparent dark:to-[#28180F]/72 transition-colors duration-300"
           />
 
           <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-12 py-24 lg:py-32">
             <div className="max-w-xl">
               <RevealBlock>
-                <p className="text-xs font-medium tracking-[0.18em] text-[#E8D5BC]/85">
+                <p className="text-xs font-medium tracking-[0.18em] text-[#A9542C] dark:text-[#D77B42]">
                   Daily care, quietly organised
                 </p>
                 <h2
-                  className="mt-4 font-normal text-[#F8F1E7] text-balance"
+                  className="mt-4 font-normal text-[#493020] dark:text-[#F7EDE1] text-balance"
                   style={{
                     fontSize: 'clamp(2.25rem, 4.4vw, 3.75rem)',
                     lineHeight: 1.08,
@@ -584,31 +624,31 @@ export function LandingPage() {
                 >
                   Smart Pet Care, Made Simple
                 </h2>
-                <p className="mt-5 text-base sm:text-lg text-[#E8D5BC]/90 leading-relaxed">
+                <p className="mt-5 text-base sm:text-lg text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                   Everything your pet needs, thoughtfully brought together in one place.
                 </p>
               </RevealBlock>
 
-              <div className="mt-12 divide-y divide-[#E8D5BC]/18 border-t border-b border-[#E8D5BC]/18">
+              <div className="mt-12 divide-y divide-[#E5D2BB] dark:divide-[#59402F] border-t border-b border-[#E5D2BB] dark:border-[#59402F]">
                 {SMART_CARE_PILLARS.map((pillar, index) => {
                   const Icon = pillar.icon;
                   return (
                     <RevealBlock key={pillar.id} delay={index * 0.08}>
                       <Link
                         to={firebaseUser ? pillar.authPath : '/register'}
-                        className="group flex items-start gap-5 py-6 px-3 -mx-3 rounded-xl bg-transparent hover:bg-[#F8F1E7]/[0.06] backdrop-blur-[2px] transition-colors duration-300"
+                        className="group flex items-start gap-5 py-6 px-3 -mx-3 rounded-xl bg-transparent hover:bg-[#F8EBDD]/80 dark:hover:bg-[#352116]/70 backdrop-blur-[2px] transition-colors duration-300"
                       >
-                        <div className="mt-0.5 w-10 h-10 rounded-full bg-[#263B32]/75 border border-[#E8D5BC]/25 flex items-center justify-center text-[#E8D5BC] shrink-0 transition-transform duration-300 group-hover:scale-105">
+                        <div className="mt-0.5 w-10 h-10 rounded-full bg-[#F8EBDD] dark:bg-[#21140E] border border-[#E5D2BB] dark:border-[#59402F] flex items-center justify-center text-[#A9542C] dark:text-[#D77B42] shrink-0 transition-transform duration-300 group-hover:scale-105">
                           <Icon className="w-[18px] h-[18px] stroke-[1.6]" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-4">
-                            <h3 className="text-xl font-normal text-[#F8F1E7] tracking-[0.01em]">
+                            <h3 className="text-xl font-normal text-[#493020] dark:text-[#F7EDE1] tracking-[0.01em]">
                               {pillar.title}
                             </h3>
-                            <ArrowRight className="w-4 h-4 text-[#E8D5BC]/60 group-hover:text-[#E8D5BC] group-hover:translate-x-1 transition-all shrink-0" />
+                            <ArrowRight className="w-4 h-4 text-[#A9542C]/70 dark:text-[#D77B42]/75 group-hover:text-[#A9542C] dark:group-hover:text-[#D77B42] group-hover:translate-x-1 transition-all shrink-0" />
                           </div>
-                          <p className="mt-1.5 text-sm text-[#E8D5BC]/80 leading-relaxed">
+                          <p className="mt-1.5 text-sm text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                             {pillar.description}
                           </p>
                         </div>
@@ -624,15 +664,15 @@ export function LandingPage() {
         {/* SECTION 3: For Every Furry, Feathery & Scaly Friend */}
         <section
           id="species"
-          className="bg-[#F8F1E7] text-[#24251F] py-24 sm:py-28 lg:py-36"
+          className="bg-[#F1DEC6] dark:bg-[#28180F] text-[#493020] dark:text-[#F7EDE1] py-24 sm:py-28 lg:py-36 transition-colors duration-300"
         >
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
             <RevealBlock className="max-w-3xl mx-auto text-center">
-              <p className="text-xs font-medium tracking-[0.18em] text-[#80634B]">
+              <p className="text-xs font-medium tracking-[0.18em] text-[#A9542C] dark:text-[#D77B42]">
                 All companions welcome
               </p>
               <h2
-                className="mt-4 font-normal text-[#263B32] text-balance"
+                className="mt-4 font-normal text-[#493020] dark:text-[#F7EDE1] text-balance"
                 style={{
                   fontSize: 'clamp(2.2rem, 4.2vw, 3.6rem)',
                   lineHeight: 1.09,
@@ -640,7 +680,7 @@ export function LandingPage() {
               >
                 For Every Furry, Feathery &amp; Scaly Friend
               </h2>
-              <p className="mt-5 text-base sm:text-lg text-[#45452E]/85 leading-relaxed max-w-2xl mx-auto">
+              <p className="mt-5 text-base sm:text-lg text-[#806B59] dark:text-[#C5A991] leading-relaxed max-w-2xl mx-auto">
                 Whether your home is filled with paws, wings, fins, or scales, PetOo adapts its health
                 logs, routines, and guidance to every species you love.
               </p>
@@ -654,13 +694,13 @@ export function LandingPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedSpeciesSlug(species.slug)}
-                      className="group w-full flex flex-col items-center text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#263B32] rounded-2xl"
+                      className="group w-full flex flex-col items-center text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#A9542C] dark:focus-visible:outline-[#D77B42] rounded-2xl"
                     >
                       <div
                         className={`relative w-full max-w-[216px] aspect-square rounded-full overflow-hidden transition-all duration-500 ${
                           isSelected
-                            ? 'ring-2 ring-[#263B32] ring-offset-4 ring-offset-[#F8F1E7]'
-                            : 'ring-1 ring-[#80634B]/22 group-hover:ring-[#263B32]/55 ring-offset-0'
+                            ? 'ring-2 ring-[#A9542C] dark:ring-[#D77B42] ring-offset-4 ring-offset-[#F1DEC6] dark:ring-offset-[#28180F]'
+                            : 'ring-1 ring-[#E5D2BB] dark:ring-[#59402F] group-hover:ring-[#A9542C]/65 dark:group-hover:ring-[#D77B42]/65 ring-offset-0'
                         }`}
                       >
                         <ImageWithFallback
@@ -673,10 +713,10 @@ export function LandingPage() {
                         />
                       </div>
 
-                      <h3 className="mt-5 text-xl sm:text-[1.35rem] font-medium text-[#24251F] group-hover:text-[#263B32] transition-colors">
+                      <h3 className="mt-5 text-xl sm:text-[1.35rem] font-medium text-[#493020] dark:text-[#F7EDE1] group-hover:text-[#A9542C] dark:group-hover:text-[#D77B42] transition-colors">
                         {species.name}
                       </h3>
-                      <p className="mt-1 text-xs font-medium tracking-[0.06em] text-[#80634B]">
+                      <p className="mt-1 text-xs font-medium tracking-[0.06em] text-[#806B59] dark:text-[#C5A991]">
                         {species.tagline}
                       </p>
                     </button>
@@ -693,23 +733,23 @@ export function LandingPage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
                 transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-16 pt-10 border-t border-[#80634B]/25 max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6"
+                className="mt-16 pt-10 border-t border-[#E5D2BB] dark:border-[#59402F] max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6"
               >
                 <div className="max-w-xl">
-                  <p className="text-xs font-medium tracking-[0.14em] text-[#80634B]">
+                  <p className="text-xs font-medium tracking-[0.14em] text-[#A9542C] dark:text-[#D77B42]">
                     {liveSpeciesRecord?.careDomain || selectedSpecies.careFocus}
                   </p>
-                  <h3 className="mt-2 text-2xl sm:text-3xl font-normal text-[#263B32]">
+                  <h3 className="mt-2 text-2xl sm:text-3xl font-normal text-[#493020] dark:text-[#F7EDE1]">
                     Thoughtful care for {selectedSpecies.name.toLowerCase()}
                   </h3>
-                  <p className="mt-2.5 text-sm sm:text-base text-[#45452E]/88 leading-relaxed">
+                  <p className="mt-2.5 text-sm sm:text-base text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                     {liveSpeciesRecord?.description || selectedSpecies.description}
                   </p>
                 </div>
 
                 <Link
                   to={firebaseUser ? '/dashboard/owner/pets' : '/register?role=pet_owner'}
-                  className="group inline-flex items-center gap-2.5 pb-1 border-b border-[#263B32]/45 hover:border-[#263B32] text-sm font-medium text-[#263B32] whitespace-nowrap shrink-0 self-start sm:self-end transition-colors"
+                  className="group inline-flex items-center gap-2.5 pb-1 border-b border-[#A9542C]/55 dark:border-[#D77B42]/55 hover:border-[#A9542C] dark:hover:border-[#D77B42] text-sm font-medium text-[#A9542C] dark:text-[#D77B42] whitespace-nowrap shrink-0 self-start sm:self-end transition-colors"
                 >
                   <span>Add your pet</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -722,12 +762,12 @@ export function LandingPage() {
         {/* SECTION 4: Care That Understands Your Pet */}
         <section
           id="health-companion"
-          className="bg-[#263B32] text-[#F8F1E7] py-24 sm:py-28 lg:py-36 overflow-hidden"
+          className="bg-[#FFF9F1] dark:bg-[#352116] text-[#493020] dark:text-[#F7EDE1] border-y border-[#E5D2BB] dark:border-[#59402F] py-24 sm:py-28 lg:py-36 overflow-hidden transition-colors duration-300"
         >
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-stretch">
               <RevealBlock className="lg:col-span-5">
-                <div className="group relative h-full min-h-[420px] sm:min-h-[520px] lg:min-h-[640px] rounded-2xl overflow-hidden bg-[#24251F]">
+                <div className="group relative h-full min-h-[420px] sm:min-h-[520px] lg:min-h-[640px] rounded-2xl overflow-hidden bg-[#F7EBDD] dark:bg-[#21140E] border border-[#E5D2BB] dark:border-[#59402F]">
                   <ImageWithFallback
                     src={ownerPetBondImg}
                     alt="Pet owner smiling warmly while holding her golden dog near sunlit foliage"
@@ -736,18 +776,18 @@ export function LandingPage() {
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#24251F]/40 via-transparent to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-[#28180F]/28 via-transparent to-transparent"
                   />
                 </div>
               </RevealBlock>
 
               <div className="lg:col-span-7 flex flex-col justify-center">
                 <RevealBlock>
-                  <p className="text-xs font-medium tracking-[0.18em] text-[#E8D5BC]/80">
+                  <p className="text-xs font-medium tracking-[0.18em] text-[#A9542C] dark:text-[#D77B42]">
                     Your pet’s health companion
                   </p>
                   <h2
-                    className="mt-4 font-normal text-[#F8F1E7] text-balance"
+                    className="mt-4 font-normal text-[#493020] dark:text-[#F7EDE1] text-balance"
                     style={{
                       fontSize: 'clamp(2.25rem, 4.1vw, 3.6rem)',
                       lineHeight: 1.08,
@@ -755,7 +795,7 @@ export function LandingPage() {
                   >
                     Care That Understands Your Pet
                   </h2>
-                  <p className="mt-5 text-base sm:text-lg text-[#E8D5BC]/88 leading-relaxed max-w-xl">
+                  <p className="mt-5 text-base sm:text-lg text-[#806B59] dark:text-[#C5A991] leading-relaxed max-w-xl">
                     Built around the quiet daily habits and clinical milestones that keep your companion
                     feeling safe, nourished, and deeply cared for.
                   </p>
@@ -766,25 +806,25 @@ export function LandingPage() {
                     <RevealBlock
                       key={item.title}
                       delay={idx * 0.05}
-                      className="py-6 border-t border-[#E8D5BC]/20"
+                      className="py-6 border-t border-[#E5D2BB] dark:border-[#59402F]"
                     >
-                      <span className="text-xs tracking-[0.14em] text-[#E8D5BC]/60 tabular-nums">
+                      <span className="text-xs tracking-[0.14em] text-[#A9542C] dark:text-[#D77B42] tabular-nums">
                         {item.number}
                       </span>
-                      <h3 className="mt-2 text-lg sm:text-xl font-normal text-[#F8F1E7]">
+                      <h3 className="mt-2 text-lg sm:text-xl font-normal text-[#493020] dark:text-[#F7EDE1]">
                         {item.title}
                       </h3>
-                      <p className="mt-2 text-sm text-[#E8D5BC]/78 leading-relaxed">
+                      <p className="mt-2 text-sm text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                         {item.description}
                       </p>
                     </RevealBlock>
                   ))}
                 </div>
 
-                <RevealBlock delay={0.2} className="mt-8 pt-6 border-t border-[#E8D5BC]/20 flex flex-wrap items-center gap-6">
+                <RevealBlock delay={0.2} className="mt-8 pt-6 border-t border-[#E5D2BB] dark:border-[#59402F] flex flex-wrap items-center gap-6">
                   <Link
                     to={firebaseUser ? '/dashboard/owner' : '/register?role=pet_owner'}
-                    className="group inline-flex items-center gap-2.5 text-sm font-medium tracking-[0.03em] text-[#F8F1E7] hover:text-[#E8D5BC] transition-colors"
+                    className="group inline-flex items-center gap-2.5 text-sm font-medium tracking-[0.03em] text-[#A9542C] dark:text-[#D77B42] hover:text-[#493020] dark:hover:text-[#F7EDE1] transition-colors"
                   >
                     <span>{firebaseUser ? 'Open your companion workspace' : 'Start your pet profile'}</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -798,7 +838,7 @@ export function LandingPage() {
         {/* SECTION 5: Trusted Veterinary Care */}
         <section
           id="veterinary"
-          className="relative min-h-[78vh] w-full flex items-center overflow-hidden bg-[#24251F]"
+          className="relative min-h-[78vh] w-full flex items-center overflow-hidden bg-[#F7EBDD] dark:bg-[#28180F] transition-colors duration-300"
         >
           <div className="absolute inset-0">
             <ImageWithFallback
@@ -811,20 +851,20 @@ export function LandingPage() {
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#24251F]/92 via-[#24251F]/70 to-[#24251F]/16"
+            className="absolute inset-0 bg-gradient-to-r from-[#F7EBDD]/96 via-[#F7EBDD]/84 to-[#F7EBDD]/14 dark:from-[#28180F]/94 dark:via-[#28180F]/74 dark:to-[#28180F]/18 transition-colors duration-300"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#24251F]/45 via-transparent to-[#24251F]/60"
+            className="absolute inset-0 bg-gradient-to-b from-[#FFF9F1]/30 via-transparent to-[#F1DEC6]/45 dark:from-[#28180F]/45 dark:via-transparent dark:to-[#28180F]/65 transition-colors duration-300"
           />
 
           <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 lg:px-12 py-24 lg:py-32">
             <RevealBlock className="max-w-xl">
-              <p className="text-xs font-medium tracking-[0.18em] text-[#E8D5BC]/85">
+              <p className="text-xs font-medium tracking-[0.18em] text-[#A9542C] dark:text-[#D77B42]">
                 Trusted veterinary care
               </p>
               <h2
-                className="mt-4 font-normal text-[#F8F1E7] text-balance"
+                className="mt-4 font-normal text-[#493020] dark:text-[#F7EDE1] text-balance"
                 style={{
                   fontSize: 'clamp(2.25rem, 4.4vw, 3.75rem)',
                   lineHeight: 1.08,
@@ -832,7 +872,7 @@ export function LandingPage() {
               >
                 Expert Care, When You Need It
               </h2>
-              <p className="mt-5 text-base sm:text-lg text-[#E8D5BC]/90 leading-relaxed">
+              <p className="mt-5 text-base sm:text-lg text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                 Connect with veterinary professionals, manage appointments and keep your pet’s
                 healthcare organised.
               </p>
@@ -840,24 +880,24 @@ export function LandingPage() {
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Link
                   to={firebaseUser ? '/dashboard/owner/discovery' : '/register?role=pet_owner'}
-                  className="group inline-flex items-center gap-3 px-7 py-3.5 text-sm font-medium tracking-[0.03em] text-[#F8F1E7] bg-[#24251F]/55 hover:bg-[#263B32] border border-[#E8D5BC]/45 hover:border-[#E8D5BC]/80 rounded-full backdrop-blur-sm transition-all duration-300 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5BC]"
+                  className="group inline-flex items-center gap-3 px-7 py-3.5 text-sm font-medium tracking-[0.03em] text-[#FFF9F1] dark:text-[#21140E] bg-[#A9542C] hover:bg-[#8E4422] dark:bg-[#D77B42] dark:hover:bg-[#E48A53] rounded-full transition-all duration-300 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A9542C] dark:focus-visible:outline-[#D77B42]"
                 >
                   <span>Find Veterinary Care</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
               </div>
 
-              <div className="mt-10 pt-6 border-t border-[#E8D5BC]/20 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tracking-[0.04em] text-[#E8D5BC]/80">
+              <div className="mt-10 pt-6 border-t border-[#E5D2BB] dark:border-[#59402F] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tracking-[0.04em] text-[#806B59] dark:text-[#C5A991]">
                 <Link
                   to="/register?role=veterinarian"
-                  className="hover:text-[#F8F1E7] underline underline-offset-4 decoration-[#E8D5BC]/30 hover:decoration-[#F8F1E7] transition-colors whitespace-nowrap"
+                  className="hover:text-[#A9542C] dark:hover:text-[#F7EDE1] underline underline-offset-4 decoration-[#A9542C]/35 dark:decoration-[#C5A991]/35 hover:decoration-[#A9542C] dark:hover:decoration-[#F7EDE1] transition-colors whitespace-nowrap"
                 >
                   Join as a Veterinarian
                 </Link>
-                <span aria-hidden="true" className="text-[#E8D5BC]/35">·</span>
+                <span aria-hidden="true" className="text-[#E5D2BB] dark:text-[#59402F]">·</span>
                 <Link
                   to="/register?role=business_owner"
-                  className="hover:text-[#F8F1E7] underline underline-offset-4 decoration-[#E8D5BC]/30 hover:decoration-[#F8F1E7] transition-colors whitespace-nowrap"
+                  className="hover:text-[#A9542C] dark:hover:text-[#F7EDE1] underline underline-offset-4 decoration-[#A9542C]/35 dark:decoration-[#C5A991]/35 hover:decoration-[#A9542C] dark:hover:decoration-[#F7EDE1] transition-colors whitespace-nowrap"
                 >
                   Partner as a Pet Business
                 </Link>
@@ -870,7 +910,7 @@ export function LandingPage() {
         <section
           ref={meadowSectionRef}
           id="community"
-          className="relative min-h-[82vh] w-full flex items-end sm:items-center overflow-hidden bg-[#24251F]"
+          className="relative min-h-[82vh] w-full flex items-end sm:items-center overflow-hidden bg-[#28180F]"
         >
           <motion.div
             style={reduceMotion ? undefined : { y: meadowBgY }}
@@ -886,16 +926,16 @@ export function LandingPage() {
 
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#24251F]/90 via-[#24251F]/44 to-[#24251F]/28"
+            className="absolute inset-0 bg-gradient-to-t from-[#28180F]/88 via-[#28180F]/44 to-[#28180F]/28"
           />
 
           <div className="relative z-10 max-w-4xl mx-auto w-full px-5 sm:px-8 lg:px-12 py-24 sm:py-32 text-center">
             <RevealBlock>
-              <p className="text-xs font-medium tracking-[0.18em] text-[#E8D5BC]">
+              <p className="text-xs font-medium tracking-[0.18em] text-[#E5D2BB]">
                 Care. Connect. Love.
               </p>
               <h2
-                className="mt-4 font-normal text-[#F8F1E7] text-balance"
+                className="mt-4 font-normal text-[#F7EDE1] text-balance"
                 style={{
                   fontSize: 'clamp(2.5rem, 5.2vw, 4.4rem)',
                   lineHeight: 1.05,
@@ -903,14 +943,14 @@ export function LandingPage() {
               >
                 A Healthier, Happier Life Together
               </h2>
-              <p className="mt-5 text-base sm:text-xl text-[#E8D5BC] leading-relaxed max-w-xl mx-auto">
+              <p className="mt-5 text-base sm:text-xl text-[#F1DEC6] leading-relaxed max-w-xl mx-auto">
                 Join a community that puts your pet’s happiness first.
               </p>
 
               <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link
                   to={firebaseUser ? '/dashboard' : '/register'}
-                  className="group inline-flex items-center gap-3 px-8 py-4 text-sm font-medium tracking-[0.03em] text-[#263B32] bg-[#F8F1E7] hover:bg-[#E8D5BC] rounded-full transition-colors duration-300 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5BC]"
+                  className="group inline-flex items-center gap-3 px-8 py-4 text-sm font-medium tracking-[0.03em] text-[#FFF9F1] dark:text-[#21140E] bg-[#A9542C] hover:bg-[#8E4422] dark:bg-[#D77B42] dark:hover:bg-[#E48A53] rounded-full transition-colors duration-300 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7EDE1]"
                 >
                   <span>{firebaseUser ? 'Go to Dashboard' : 'Get Started with PetOo'}</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -922,13 +962,13 @@ export function LandingPage() {
       </main>
 
       {/* SECTION 7: Minimal Premium Footer */}
-      <footer className="bg-[#24251F] border-t border-[#E8D5BC]/14 text-[#E8D5BC]">
+      <footer className="bg-[#F7EBDD] dark:bg-[#21140E] border-t border-[#E5D2BB] dark:border-[#59402F] text-[#806B59] dark:text-[#C5A991] transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-16">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-10">
             <div>
               <Link to="/" className="inline-flex">
                 <PetOoWordmark
-                  variant="cinemaLight"
+                  variant={isDark ? 'cinemaLight' : 'cinemaDark'}
                   showTagline
                   taglineText="Care. Connect. Love."
                 />
@@ -937,12 +977,12 @@ export function LandingPage() {
 
             <nav
               aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-[#E8D5BC]/85"
+              className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-[#493020]/85 dark:text-[#C5A991]"
             >
-              <a href="#health-companion" className="hover:text-[#FFFFFF] transition-colors whitespace-nowrap">
+              <a href="#health-companion" className="hover:text-[#A9542C] dark:hover:text-[#D77B42] transition-colors whitespace-nowrap">
                 About
               </a>
-              <a href="#smart-care" className="hover:text-[#FFFFFF] transition-colors whitespace-nowrap">
+              <a href="#smart-care" className="hover:text-[#A9542C] dark:hover:text-[#D77B42] transition-colors whitespace-nowrap">
                 Features
               </a>
               <button
@@ -952,41 +992,41 @@ export function LandingPage() {
                   setContactSuccess(false);
                   setActiveDialog('contact');
                 }}
-                className="hover:text-[#FFFFFF] transition-colors whitespace-nowrap cursor-pointer"
+                className="hover:text-[#A9542C] dark:hover:text-[#D77B42] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Contact
               </button>
               <button
                 type="button"
                 onClick={() => setActiveDialog('privacy')}
-                className="hover:text-[#FFFFFF] transition-colors whitespace-nowrap cursor-pointer"
+                className="hover:text-[#A9542C] dark:hover:text-[#D77B42] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Privacy Policy
               </button>
               <button
                 type="button"
                 onClick={() => setActiveDialog('terms')}
-                className="hover:text-[#FFFFFF] transition-colors whitespace-nowrap cursor-pointer"
+                className="hover:text-[#A9542C] dark:hover:text-[#D77B42] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Terms and Conditions
               </button>
             </nav>
           </div>
 
-          <div className="mt-10 pt-8 border-t border-[#E8D5BC]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#80634B]">
-            <p className="text-[#E8D5BC]/55">
+          <div className="mt-10 pt-8 border-t border-[#E5D2BB] dark:border-[#59402F] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#806B59] dark:text-[#C5A991]/75">
+            <p>
               &copy; {new Date().getFullYear()} PetOo. All rights reserved.
             </p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[#E8D5BC]/65">
-              <Link to="/login" className="hover:text-[#F8F1E7] transition-colors whitespace-nowrap">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Link to="/login" className="hover:text-[#A9542C] dark:hover:text-[#F7EDE1] transition-colors whitespace-nowrap">
                 Sign In
               </Link>
-              <span aria-hidden="true" className="text-[#E8D5BC]/25">·</span>
-              <Link to="/register?role=veterinarian" className="hover:text-[#F8F1E7] transition-colors whitespace-nowrap">
+              <span aria-hidden="true" className="text-[#E5D2BB] dark:text-[#59402F]">·</span>
+              <Link to="/register?role=veterinarian" className="hover:text-[#A9542C] dark:hover:text-[#F7EDE1] transition-colors whitespace-nowrap">
                 Veterinarians
               </Link>
-              <span aria-hidden="true" className="text-[#E8D5BC]/25">·</span>
-              <Link to="/register?role=business_owner" className="hover:text-[#F8F1E7] transition-colors whitespace-nowrap">
+              <span aria-hidden="true" className="text-[#E5D2BB] dark:text-[#59402F]">·</span>
+              <Link to="/register?role=business_owner" className="hover:text-[#A9542C] dark:hover:text-[#F7EDE1] transition-colors whitespace-nowrap">
                 Pet Businesses
               </Link>
             </div>
@@ -1002,7 +1042,7 @@ export function LandingPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 bg-[#24251F]/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 bg-[#28180F]/72 backdrop-blur-sm"
             onClick={() => setActiveDialog(null)}
             role="dialog"
             aria-modal="true"
@@ -1020,14 +1060,14 @@ export function LandingPage() {
               exit={{ opacity: 0, y: 10, scale: 0.98 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[#F8F1E7] text-[#24251F] border border-[#80634B]/25 p-7 sm:p-9 shadow-2xl"
+              className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl bg-[#F8EBDD] dark:bg-[#21140E] text-[#493020] dark:text-[#F7EDE1] border border-[#E5D2BB] dark:border-[#59402F] p-7 sm:p-9 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium tracking-[0.16em] text-[#80634B]">
+                  <p className="text-xs font-medium tracking-[0.16em] text-[#A9542C] dark:text-[#D77B42]">
                     PetOo
                   </p>
-                  <h2 className="cinema-serif mt-1.5 text-2xl sm:text-3xl font-normal text-[#263B32]">
+                  <h2 className="cinema-serif mt-1.5 text-2xl sm:text-3xl font-normal text-[#493020] dark:text-[#F7EDE1]">
                     {activeDialog === 'contact' && 'Get in Touch'}
                     {activeDialog === 'privacy' && 'Privacy Policy'}
                     {activeDialog === 'terms' && 'Terms and Conditions'}
@@ -1037,7 +1077,7 @@ export function LandingPage() {
                   type="button"
                   onClick={() => setActiveDialog(null)}
                   aria-label="Close dialog"
-                  className="p-2 -mr-2 -mt-1 text-[#45452E] hover:text-[#263B32] rounded-full hover:bg-[#E8D5BC]/45 transition-colors cursor-pointer"
+                  className="p-2 -mr-2 -mt-1 text-[#806B59] dark:text-[#C5A991] hover:text-[#493020] dark:hover:text-[#F7EDE1] rounded-full hover:bg-[#F1DEC6] dark:hover:bg-[#40291D] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1045,12 +1085,12 @@ export function LandingPage() {
 
               {activeDialog === 'contact' && (
                 <form onSubmit={handleContactSubmit} className="mt-6 space-y-4">
-                  <p className="text-sm text-[#45452E]/85 leading-relaxed">
+                  <p className="text-sm text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                     Questions about multi-species pet care, veterinary onboarding, or clinic partnerships?
                     Send a message to our team.
                   </p>
                   <div>
-                    <label htmlFor="cinema-contact-name" className="block text-xs font-medium text-[#45452E] mb-1.5">
+                    <label htmlFor="cinema-contact-name" className="block text-xs font-medium text-[#493020] dark:text-[#F7EDE1] mb-1.5">
                       Full Name
                     </label>
                     <input
@@ -1060,11 +1100,11 @@ export function LandingPage() {
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full px-4 py-2.5 text-sm bg-[#FFFFFF] text-[#24251F] border border-[#80634B]/28 rounded-xl focus:outline-none focus:border-[#263B32]"
+                      className="w-full px-4 py-2.5 text-sm bg-[#FFF9F1] dark:bg-[#352116] text-[#493020] dark:text-[#F7EDE1] placeholder:text-[#806B59]/70 dark:placeholder:text-[#C5A991]/60 border border-[#E5D2BB] dark:border-[#59402F] rounded-xl focus:outline-none focus:border-[#A9542C] dark:focus:border-[#D77B42]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cinema-contact-email" className="block text-xs font-medium text-[#45452E] mb-1.5">
+                    <label htmlFor="cinema-contact-email" className="block text-xs font-medium text-[#493020] dark:text-[#F7EDE1] mb-1.5">
                       Email Address
                     </label>
                     <input
@@ -1074,11 +1114,11 @@ export function LandingPage() {
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-4 py-2.5 text-sm bg-[#FFFFFF] text-[#24251F] border border-[#80634B]/28 rounded-xl focus:outline-none focus:border-[#263B32]"
+                      className="w-full px-4 py-2.5 text-sm bg-[#FFF9F1] dark:bg-[#352116] text-[#493020] dark:text-[#F7EDE1] placeholder:text-[#806B59]/70 dark:placeholder:text-[#C5A991]/60 border border-[#E5D2BB] dark:border-[#59402F] rounded-xl focus:outline-none focus:border-[#A9542C] dark:focus:border-[#D77B42]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="cinema-contact-role" className="block text-xs font-medium text-[#45452E] mb-1.5">
+                    <label htmlFor="cinema-contact-role" className="block text-xs font-medium text-[#493020] dark:text-[#F7EDE1] mb-1.5">
                       I am reaching out as a
                     </label>
                     <select
@@ -1089,7 +1129,7 @@ export function LandingPage() {
                           e.target.value as 'pet_owner' | 'veterinarian' | 'business_owner' | 'partner'
                         )
                       }
-                      className="w-full px-4 py-2.5 text-sm bg-[#FFFFFF] text-[#24251F] border border-[#80634B]/28 rounded-xl focus:outline-none focus:border-[#263B32]"
+                      className="w-full px-4 py-2.5 text-sm bg-[#FFF9F1] dark:bg-[#352116] text-[#493020] dark:text-[#F7EDE1] border border-[#E5D2BB] dark:border-[#59402F] rounded-xl focus:outline-none focus:border-[#A9542C] dark:focus:border-[#D77B42]"
                     >
                       <option value="pet_owner">Pet Owner</option>
                       <option value="veterinarian">Veterinarian</option>
@@ -1098,7 +1138,7 @@ export function LandingPage() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="cinema-contact-message" className="block text-xs font-medium text-[#45452E] mb-1.5">
+                    <label htmlFor="cinema-contact-message" className="block text-xs font-medium text-[#493020] dark:text-[#F7EDE1] mb-1.5">
                       Message
                     </label>
                     <textarea
@@ -1108,18 +1148,18 @@ export function LandingPage() {
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
                       placeholder="How can we help?"
-                      className="w-full px-4 py-2.5 text-sm bg-[#FFFFFF] text-[#24251F] border border-[#80634B]/28 rounded-xl focus:outline-none focus:border-[#263B32]"
+                      className="w-full px-4 py-2.5 text-sm bg-[#FFF9F1] dark:bg-[#352116] text-[#493020] dark:text-[#F7EDE1] placeholder:text-[#806B59]/70 dark:placeholder:text-[#C5A991]/60 border border-[#E5D2BB] dark:border-[#59402F] rounded-xl focus:outline-none focus:border-[#A9542C] dark:focus:border-[#D77B42]"
                     />
                   </div>
 
                   {contactError && (
-                    <p role="alert" className="text-sm text-[#7A271A] bg-[#7A271A]/10 rounded-xl px-3.5 py-2.5">
+                    <p role="alert" className="text-sm text-[#8E2B1E] dark:text-[#F5A89D] bg-[#8E2B1E]/10 dark:bg-[#8E2B1E]/25 border border-[#8E2B1E]/20 dark:border-[#F5A89D]/25 rounded-xl px-3.5 py-2.5">
                       {contactError}
                     </p>
                   )}
 
                   {contactSuccess && (
-                    <p role="status" className="text-sm text-[#263B32] bg-[#263B32]/10 rounded-xl px-3.5 py-2.5">
+                    <p role="status" className="text-sm text-[#493020] dark:text-[#F7EDE1] bg-[#A9542C]/12 dark:bg-[#D77B42]/20 border border-[#A9542C]/25 dark:border-[#D77B42]/35 rounded-xl px-3.5 py-2.5">
                       Thank you — your message has been received and our team will reply soon.
                     </p>
                   )}
@@ -1128,14 +1168,14 @@ export function LandingPage() {
                     <button
                       type="button"
                       onClick={() => setActiveDialog(null)}
-                      className="px-5 py-2.5 text-sm font-medium text-[#45452E] hover:text-[#24251F] cursor-pointer"
+                      className="px-5 py-2.5 text-sm font-medium text-[#806B59] dark:text-[#C5A991] hover:text-[#493020] dark:hover:text-[#F7EDE1] cursor-pointer"
                     >
                       Close
                     </button>
                     <button
                       type="submit"
                       disabled={contactSubmitting}
-                      className="px-6 py-2.5 text-sm font-medium text-[#F8F1E7] bg-[#263B32] hover:bg-[#45452E] rounded-full disabled:opacity-60 transition-colors cursor-pointer"
+                      className="px-6 py-2.5 text-sm font-medium text-[#FFF9F1] dark:text-[#21140E] bg-[#A9542C] hover:bg-[#8E4422] dark:bg-[#D77B42] dark:hover:bg-[#E48A53] rounded-full disabled:opacity-60 transition-colors cursor-pointer"
                     >
                       {contactSubmitting ? 'Sending...' : 'Send Message'}
                     </button>
@@ -1144,7 +1184,7 @@ export function LandingPage() {
               )}
 
               {activeDialog === 'privacy' && (
-                <div className="mt-6 space-y-4 text-sm text-[#45452E] leading-relaxed">
+                <div className="mt-6 space-y-4 text-sm text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                   <p>
                     PetOo collects only the information needed to manage your account, pet profiles,
                     care schedules, veterinary records, and service bookings securely.
@@ -1162,7 +1202,7 @@ export function LandingPage() {
               )}
 
               {activeDialog === 'terms' && (
-                <div className="mt-6 space-y-4 text-sm text-[#45452E] leading-relaxed">
+                <div className="mt-6 space-y-4 text-sm text-[#806B59] dark:text-[#C5A991] leading-relaxed">
                   <p>
                     By using PetOo, you agree to provide accurate account and pet-care information and
                     to keep your login credentials secure.

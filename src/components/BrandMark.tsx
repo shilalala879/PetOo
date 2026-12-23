@@ -14,12 +14,12 @@ export function PetOoWordmark({
 }) {
   if (variant === 'cinemaLight' || variant === 'cinemaDark') {
     const isLight = variant === 'cinemaLight';
-    const textColor = isLight ? 'text-[#F8F1E7]' : 'text-[#24251F]';
-    const taglineColor = isLight ? 'text-[#E8D5BC]/85' : 'text-[#80634B]';
-    const padFill = isLight ? '#F8F1E7' : '#263B32';
-    const accentDot = isLight ? '#E8D5BC' : '#80634B';
-    const ringStroke = isLight ? 'rgba(232, 213, 188, 0.38)' : 'rgba(38, 59, 50, 0.28)';
-    const bgFill = isLight ? 'rgba(38, 59, 50, 0.72)' : 'rgba(232, 213, 188, 0.55)';
+    const textColor = isLight ? 'text-[#F7EDE1]' : 'text-[#493020]';
+    const taglineColor = isLight ? 'text-[#E5D2BB]/90' : 'text-[#806B59]';
+    const padFill = isLight ? '#F7EDE1' : '#A9542C';
+    const accentDot = isLight ? '#D77B42' : '#493020';
+    const ringStroke = isLight ? 'rgba(215, 123, 66, 0.55)' : 'rgba(169, 84, 44, 0.35)';
+    const bgFill = isLight ? 'rgba(40, 24, 15, 0.72)' : 'rgba(248, 235, 221, 0.85)';
 
     return (
       <span className={`inline-flex items-center gap-3 whitespace-nowrap shrink-0 ${className}`}>

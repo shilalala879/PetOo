@@ -22,6 +22,19 @@
   --petoo-border: #E8D3BF;
   --petoo-glass: rgba(255, 249, 242, 0.88);
   --petoo-shadow: 0 18px 40px -24px rgba(96, 53, 31, 0.22);
+
+  /* Landing page light mode theme (warm cream & beige) */
+  --lp-bg: #F1DEC6;
+  --lp-section: #FFF9F1;
+  --lp-secondary: #F7EBDD;
+  --lp-card: #F8EBDD;
+  --lp-text: #493020;
+  --lp-muted: #806B59;
+  --lp-border: #E5D2BB;
+  --lp-accent: #A9542C;
+  --lp-btn: #A9542C;
+  --lp-btn-hover: #8E4422;
+  --lp-btn-text: #FFF9F1;
 }
 
 .dark {
@@ -37,6 +50,19 @@
   --petoo-border: #57402F;
   --petoo-glass: rgba(48, 32, 22, 0.90);
   --petoo-shadow: 0 22px 48px -24px rgba(10, 5, 2, 0.82);
+
+  /* Landing page dark mode theme (deep chocolate & espresso) */
+  --lp-bg: #28180F;
+  --lp-section: #352116;
+  --lp-secondary: #40291D;
+  --lp-card: #21140E;
+  --lp-text: #F7EDE1;
+  --lp-muted: #C5A991;
+  --lp-border: #59402F;
+  --lp-accent: #D77B42;
+  --lp-btn: #D77B42;
+  --lp-btn-hover: #E48A53;
+  --lp-btn-text: #21140E;
 }
 
 @layer base {
@@ -151,8 +177,9 @@
 
 .cinema-editorial-page {
   font-family: var(--font-manrope);
-  background-color: #24251F;
-  color: #F8F1E7;
+  background-color: var(--lp-bg);
+  color: var(--lp-text);
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 .cinema-editorial-page h1,
