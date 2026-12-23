@@ -4,10 +4,63 @@ import { PawPrint } from 'lucide-react';
 export function PetOoWordmark({
   className = '',
   showTagline = false,
+  taglineText = 'One Platform. Every Pet. Smarter Care.',
+  variant = 'default',
 }: {
   className?: string;
   showTagline?: boolean;
+  taglineText?: string;
+  variant?: 'default' | 'cinemaLight' | 'cinemaDark';
 }) {
+  if (variant === 'cinemaLight' || variant === 'cinemaDark') {
+    const isLight = variant === 'cinemaLight';
+    const textColor = isLight ? 'text-[#F8F1E7]' : 'text-[#24251F]';
+    const taglineColor = isLight ? 'text-[#E8D5BC]/85' : 'text-[#80634B]';
+    const padFill = isLight ? '#F8F1E7' : '#263B32';
+    const accentDot = isLight ? '#E8D5BC' : '#80634B';
+    const ringStroke = isLight ? 'rgba(232, 213, 188, 0.38)' : 'rgba(38, 59, 50, 0.28)';
+    const bgFill = isLight ? 'rgba(38, 59, 50, 0.72)' : 'rgba(232, 213, 188, 0.55)';
+
+    return (
+      <span className={`inline-flex items-center gap-3 whitespace-nowrap shrink-0 ${className}`}>
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 36 36"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+          className="shrink-0"
+        >
+          <circle cx="18" cy="18" r="17" fill={bgFill} stroke={ringStroke} strokeWidth="1" />
+          <circle cx="12.2" cy="13.8" r="2.15" fill={padFill} />
+          <circle cx="23.8" cy="13.8" r="2.15" fill={padFill} />
+          <circle cx="18" cy="10.7" r="2.0" fill={accentDot} />
+          <path
+            d="M18 16.4C14.4 16.4 11.9 19.1 11.9 22C11.9 24.4 13.8 25.8 16.1 25.8C17 25.8 17.5 25.6 18 25.6C18.5 25.6 19 25.8 19.9 25.8C22.2 25.8 24.1 24.4 24.1 22C24.1 19.1 21.6 16.4 18 16.4Z"
+            fill={padFill}
+          />
+        </svg>
+        <span className="flex flex-col leading-none">
+          <span
+            className={`text-[1.4rem] font-medium tracking-[0.02em] ${textColor}`}
+            style={{ fontFamily: 'var(--font-editorial)' }}
+          >
+            PetOo
+          </span>
+          {showTagline && (
+            <span
+              className={`mt-1 text-[11px] font-medium tracking-[0.14em] ${taglineColor}`}
+              style={{ fontFamily: 'var(--font-manrope)' }}
+            >
+              {taglineText}
+            </span>
+          )}
+        </span>
+      </span>
+    );
+  }
+
   return (
     <span className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
       <svg
@@ -51,7 +104,7 @@ export function PetOoWordmark({
         </span>
         {showTagline && (
           <span className="mt-1 text-[10px] font-medium tracking-wide text-[#876A55] dark:text-[#C5A58C]">
-            One Platform. Every Pet. Smarter Care.
+            {taglineText}
           </span>
         )}
       </span>

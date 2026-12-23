@@ -5,6 +5,8 @@
   --font-display: "Sora", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-editorial: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-manrope: "Manrope", system-ui, -apple-system, sans-serif;
 }
 
 :root {
@@ -130,11 +132,43 @@
   background: rgba(215, 122, 66, 0.32);
 }
 
+@keyframes cinemaKenBurns {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+.cinema-ken-burns {
+  animation: cinemaKenBurns 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cinema-editorial-page {
+  font-family: var(--font-manrope);
+  background-color: #24251F;
+  color: #F8F1E7;
+}
+
+.cinema-editorial-page h1,
+.cinema-editorial-page h2,
+.cinema-editorial-page h3,
+.cinema-serif {
+  font-family: var(--font-editorial);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .earthy-skeleton {
+  .earthy-skeleton,
+  .cinema-ken-burns {
     animation: none !important;
+    transform: none !important;
   }
 }
